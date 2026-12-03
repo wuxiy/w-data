@@ -1,0 +1,648 @@
+import * as React from 'react'
+
+import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { cn } from 'cn'
+import { FileText, Folder, MousePointerClick } from 'lucide-react'
+import { z } from 'zod'
+
+import { EntityDrawer } from '@/components/entity-drawer'
+import { ParentTreeSelect } from '@/components/parent-tree-select'
+import { QueryState } from '@/components/query-state'
+import { RequiredMark } from '@/components/required-mark'
+import { StatusBadge } from '@/components/status-cell'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { DrawerFooter } from '@/components/ui/drawer'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { toast } from '@/components/ui/toast'
+import { useFillFormOnce } from '@/hooks/use-fill-form-once'
+import { refreshMenus } from '@/hooks/use-menu'
+import {
+  createMenu,
+  getMenu,
+  MENU_TYPE,
+  menuKeys,
+  type MenuReq,
+  type MenuResp,
+  type MenuType,
+  updateMenu
+} from '@/lib/api/menu'
+
+import { createParentNodeMapper, findMenuNodeById, isValidParent, nextSortValue, parentErrorMessage } from './menu-tree'
+
+const IconPicker = React.lazy(() => import('./icon-picker').then(mod => ({ default: mod.IconPicker })))
+
+const EDIT_TITLES: Record<MenuType, string> = {
+  [MENU_TYPE.DIRECTORY]: '修改目录',
+  [MENU_TYPE.MENU]: '修改菜单',
+  [MENU_TYPE.BUTTON]: '修改按钮权限'
+}
+
+const formSchema = z
+  .object({
+    type: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    title: z.string().min(1, '标题不能为空').max(30, '标题长度不能超过 30 个字符'),
+    parentId: z.union([z.string(), z.number()]).nullable().optional(),
+    icon: z.string().nullable().optional(),
+    sort: z.number().int().min(1, '排序最小值为 1'),
+    status: z.union([z.literal(1), z.literal(2)]),
+    path: z.string().max(255, '路由地址不能超过 255 个字符').optional().nullable(),
+    name: z.string().max(50, '组件名称不能超过 50 个字符').optional().nullable(),
+    component: z.string().max(255, '组件路径不能超过 255 个字符').optional().nullable(),
+    redirect: z.string().max(255, '重定向地址不能超过 255 个字符').optional().nullable(),
+    permission: z.string().max(100, '权限标识不能超过 100 个字符').optional().nullable(),
+    isExternal: z.boolean(),
+    isCache: z.boolean(),
+    isHidden: z.boolean()
+  })
+  .superRefine((data, ctx) => {
+    if (data.type === MENU_TYPE.MENU && !data.path?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['path'],
+        message: '菜单类型必须填写路由地址'
+      })
+    }
+
+    if (data.isExternal && data.path && !/^https?:\/\//i.test(data.path)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['path'],
+        message: '外链地址格式不正确，请以 http:// 或 https:// 开头'
+      })
+    }
+  })
+
+type FormValues = z.infer<typeof formSchema>
+type TextFieldName = 'path' | 'name' | 'component' | 'redirect' | 'permission'
+type SwitchFieldName = 'isHidden' | 'isExternal' | 'isCache'
+
+const DEFAULT_FORM_VALUES: FormValues = {
+  type: 2,
+  title: '',
+  parentId: null,
+  icon: null,
+  sort: 1,
+  status: 1,
+  path: '',
+  name: '',
+  component: '',
+  redirect: '',
+  permission: '',
+  isExternal: false,
+  isCache: false,
+  isHidden: false
+}
+
+const MENU_TYPE_OPTIONS = [
+  {
+    value: 1,
+    label: '目录',
+    icon: Folder,
+    selectedClass: cn(
+      'has-data-checked:border-sky-500/50 has-data-checked:bg-sky-500/10 has-data-checked:shadow-2xs',
+      'has-data-checked:text-sky-700 dark:has-data-checked:text-sky-300'
+    )
+  },
+  {
+    value: 2,
+    label: '菜单',
+    icon: FileText,
+    selectedClass: cn(
+      'has-data-checked:border-emerald-500/50 has-data-checked:bg-emerald-500/10 has-data-checked:shadow-2xs',
+      'has-data-checked:text-emerald-700 dark:has-data-checked:text-emerald-300'
+    )
+  },
+  {
+    value: 3,
+    label: '按钮',
+    icon: MousePointerClick,
+    selectedClass: cn(
+      'has-data-checked:border-purple-500/50 has-data-checked:bg-purple-500/10 has-data-checked:shadow-2xs',
+      'has-data-checked:text-purple-700 dark:has-data-checked:text-purple-300'
+    )
+  }
+] as const
+
+interface MenuFormDrawerProps {
+  readonly menuId: string | number | null
+  readonly defaultParentId?: string | number | null
+  readonly defaultType?: MenuType
+  readonly lockType?: boolean
+  readonly open: boolean
+  readonly onClose: () => void
+  readonly menuTree: MenuResp[]
+}
+
+export function MenuFormDrawer({
+  menuId,
+  defaultParentId,
+  defaultType = MENU_TYPE.MENU,
+  lockType = false,
+  open,
+  onClose,
+  menuTree
+}: MenuFormDrawerProps) {
+  const queryClient = useQueryClient()
+  const isEdit = Boolean(menuId)
+  const formRef = React.useRef<HTMLFormElement>(null)
+  const idPrefix = React.useId()
+
+  const form = useForm({
+    defaultValues: DEFAULT_FORM_VALUES,
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: formSchema },
+    onSubmit: async ({ value }) => {
+      const payload: MenuReq = {
+        type: value.type,
+        title: value.title.trim(),
+        parentId: value.parentId ? value.parentId : null,
+        icon: value.type !== MENU_TYPE.BUTTON ? value.icon || null : null,
+        sort: value.sort,
+        status: value.status,
+        path: value.type !== MENU_TYPE.BUTTON ? value.path?.trim() || null : null,
+        name: value.type === MENU_TYPE.MENU ? value.name?.trim() || null : null,
+        component: value.type === MENU_TYPE.MENU ? value.component?.trim() || null : null,
+        redirect: value.type !== MENU_TYPE.BUTTON ? value.redirect?.trim() || null : null,
+        permission: value.type !== MENU_TYPE.DIRECTORY ? value.permission?.trim() || null : null,
+        isExternal: value.type !== MENU_TYPE.BUTTON ? value.isExternal : false,
+        isCache: value.type === MENU_TYPE.MENU ? value.isCache : false,
+        isHidden: value.type !== MENU_TYPE.BUTTON ? value.isHidden : false
+      }
+
+      try {
+        if (menuId === null) {
+          await createMenu(payload)
+        } else {
+          await updateMenu(menuId, payload)
+        }
+      } catch {
+        // The HTTP layer already reported the failure.
+        return
+      }
+
+      toast.add({ title: isEdit ? '修改成功' : '新增成功', type: 'success' })
+      void refreshMenus(queryClient)
+      onClose()
+    }
+  })
+
+  const menuType = useSelector(form.store, state => state.values.type)
+  const isExternal = useSelector(form.store, state => state.values.isExternal)
+  const isSubmitting = useSelector(form.store, state => state.isSubmitting)
+  const parentNodeMapper = React.useMemo(() => createParentNodeMapper(menuType), [menuType])
+
+  const {
+    data: menuDetail,
+    dataUpdatedAt: menuDetailUpdatedAt,
+    isLoading: isLoadingDetail,
+    isError: isDetailError,
+    refetch: refetchDetail
+  } = useQuery({
+    queryKey: menuKeys.detail(menuId),
+    queryFn: ({ signal }) => getMenu(menuId!, signal),
+    enabled: open && isEdit
+  })
+
+  useFillFormOnce({
+    open,
+    isEdit,
+    entityKey: `${menuId ?? 'new'}-${defaultParentId ?? 'root'}-${defaultType}-${lockType}`,
+    record: menuDetail,
+    version: menuDetailUpdatedAt,
+    buildValues: ({ isEdit: editing, record }) => {
+      if (editing && record) {
+        return {
+          type: record.type,
+          title: record.title,
+          parentId: record.parentId ?? null,
+          icon: record.icon ?? null,
+          sort: record.sort,
+          status: record.status,
+          path: record.path ?? '',
+          name: record.name ?? '',
+          component: record.component ?? '',
+          redirect: record.redirect ?? '',
+          permission: record.permission ?? '',
+          isExternal: Boolean(record.isExternal),
+          isCache: Boolean(record.isCache),
+          isHidden: Boolean(record.isHidden)
+        }
+      }
+
+      const parentNode = defaultParentId != null ? findMenuNodeById(menuTree, defaultParentId) : null
+      const siblings = defaultParentId != null ? (parentNode?.children ?? []) : menuTree
+
+      return {
+        ...DEFAULT_FORM_VALUES,
+        type: defaultType,
+        parentId: defaultParentId ?? null,
+        sort: nextSortValue(siblings, defaultType)
+      }
+    },
+    apply: values => form.reset(values, { keepDefaultValues: true })
+  })
+
+  const submit = async () => {
+    await form.validate('submit')
+    await form.handleSubmit()
+
+    requestAnimationFrame(() => {
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    })
+  }
+
+  const isQuickButtonCreate = !isEdit && lockType && menuType === MENU_TYPE.BUTTON
+  const parentMenu = defaultParentId != null ? findMenuNodeById(menuTree, defaultParentId) : null
+
+  let drawerTitle: string
+  if (isEdit) {
+    drawerTitle = EDIT_TITLES[menuType]
+  } else if (isQuickButtonCreate) {
+    drawerTitle = '新增按钮权限'
+  } else {
+    drawerTitle = '新增菜单'
+  }
+
+  const renderTextField = (
+    name: TextFieldName,
+    label: React.ReactNode,
+    placeholder: string,
+    options: { mono?: boolean; description?: string } = {}
+  ) => (
+    <form.Field name={name} validators={{ onDynamic: formSchema.shape[name] }}>
+      {field => {
+        const invalid = field.state.meta.errors.length > 0
+        const controlId = `${idPrefix}-${name}`
+
+        return (
+          <Field data-invalid={invalid}>
+            <FieldLabel htmlFor={controlId}>{label}</FieldLabel>
+            <Input
+              id={controlId}
+              name={name}
+              value={field.state.value ?? ''}
+              onChange={event => field.handleChange(event.target.value)}
+              onBlur={field.handleBlur}
+              placeholder={placeholder}
+              disabled={isSubmitting}
+              aria-invalid={invalid}
+              className={cn('max-[769px]:text-base!', options.mono && 'font-mono')}
+            />
+            {options.description && <FieldDescription>{options.description}</FieldDescription>}
+            <FieldError errors={field.state.meta.errors} />
+          </Field>
+        )
+      }}
+    </form.Field>
+  )
+
+  const renderSwitchField = (name: SwitchFieldName, label: string, describe: (checked: boolean) => string) => (
+    <form.Field name={name}>
+      {field => {
+        const switchId = `${idPrefix}-${name}`
+        const labelId = `${switchId}-label`
+
+        return (
+          <Field
+            orientation="horizontal"
+            className="items-center justify-between gap-4 rounded-xl border bg-muted/20 px-4 py-3"
+          >
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <FieldLabel id={labelId} htmlFor={switchId}>
+                  {label}
+                </FieldLabel>
+                <StatusBadge
+                  tone={field.state.value ? 'primary' : 'neutral'}
+                  label={field.state.value ? '开启' : '关闭'}
+                />
+              </div>
+              <FieldDescription>{describe(field.state.value)}</FieldDescription>
+            </div>
+            <Switch
+              id={switchId}
+              aria-labelledby={labelId}
+              checked={field.state.value}
+              onCheckedChange={field.handleChange}
+              disabled={isSubmitting}
+            />
+          </Field>
+        )
+      }}
+    </form.Field>
+  )
+
+  return (
+    <EntityDrawer open={open} onClose={onClose} title={drawerTitle} width={32} closeDisabled={isSubmitting}>
+      {isEdit && isLoadingDetail ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+        </div>
+      ) : isEdit && isDetailError ? (
+        <QueryState state="error" className="p-6" onRetry={() => void refetchDetail()} />
+      ) : (
+        <form
+          ref={formRef}
+          noValidate
+          className="flex min-h-0 flex-1 flex-col"
+          onSubmit={event => {
+            event.preventDefault()
+            void submit()
+          }}
+        >
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+            <FieldGroup className="gap-4">
+              {isQuickButtonCreate && parentMenu && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border bg-muted/20 px-3.5 py-2.5 text-sm">
+                  <span className="text-muted-foreground">所属菜单</span>
+                  <Badge variant="secondary">{parentMenu.title}</Badge>
+                </div>
+              )}
+
+              {!isQuickButtonCreate && (
+                <form.Field name="type">
+                  {field => {
+                    const isTypeDisabled = isEdit || lockType || isSubmitting
+                    const typeLabelId = `${idPrefix}-type-label`
+
+                    return (
+                      <Field>
+                        <FieldLabel id={typeLabelId}>菜单类型</FieldLabel>
+                        <RadioGroup
+                          aria-labelledby={typeLabelId}
+                          value={String(field.state.value)}
+                          onValueChange={value => {
+                            const nextType = Number(value) as FormValues['type']
+                            field.handleChange(nextType)
+                            // A parent picked for the previous type may not be allowed for the new one.
+                            const parent = findMenuNodeById(menuTree, form.getFieldValue('parentId'))
+                            if (!isValidParent(parent, nextType)) form.setFieldValue('parentId', null)
+                          }}
+                          disabled={isTypeDisabled}
+                          className="grid grid-cols-3 gap-2"
+                        >
+                          {MENU_TYPE_OPTIONS.map(option => (
+                            <Label
+                              key={option.value}
+                              className={cn(
+                                'flex w-full items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-medium transition-colors',
+                                'border-border/60 bg-muted/30 text-muted-foreground',
+                                'has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50',
+                                isTypeDisabled
+                                  ? 'cursor-not-allowed opacity-50'
+                                  : 'cursor-pointer hover:bg-muted/60 hover:text-foreground',
+                                option.selectedClass
+                              )}
+                            >
+                              <RadioGroupItem value={String(option.value)} className="absolute size-0 opacity-0" />
+                              <option.icon className="size-4 shrink-0" />
+                              <span>{option.label}</span>
+                            </Label>
+                          ))}
+                        </RadioGroup>
+                      </Field>
+                    )
+                  }}
+                </form.Field>
+              )}
+
+              {!isQuickButtonCreate && (
+                <form.Field
+                  name="parentId"
+                  validators={{
+                    onDynamic: ({ value, fieldApi }) => {
+                      const type = fieldApi.form.getFieldValue('type')
+                      return isValidParent(findMenuNodeById(menuTree, value), type)
+                        ? undefined
+                        : { message: parentErrorMessage(type) }
+                    }
+                  }}
+                >
+                  {field => {
+                    const invalid = field.state.meta.errors.length > 0
+                    const parentIdControlId = `${idPrefix}-parentId`
+
+                    return (
+                      <Field data-invalid={invalid}>
+                        <FieldLabel htmlFor={parentIdControlId}>上级菜单</FieldLabel>
+                        <ParentTreeSelect
+                          id={parentIdControlId}
+                          value={field.state.value}
+                          onChange={field.handleChange}
+                          data={menuTree}
+                          currentId={menuId}
+                          toNodeData={parentNodeMapper}
+                          disabled={isSubmitting}
+                          invalid={invalid}
+                          placeholder={menuType === MENU_TYPE.BUTTON ? '选择所属菜单' : '选择上级菜单（默认根目录）'}
+                          searchPlaceholder="搜索上级菜单"
+                          emptyText="未找到相关菜单"
+                          allOptionLabel={menuType === MENU_TYPE.BUTTON ? undefined : '根目录'}
+                        />
+                        <FieldError errors={field.state.meta.errors} />
+                      </Field>
+                    )
+                  }}
+                </form.Field>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <form.Field name="title" validators={{ onDynamic: formSchema.shape.title }}>
+                  {field => {
+                    const invalid = field.state.meta.errors.length > 0
+                    const titleId = `${idPrefix}-title`
+
+                    return (
+                      <Field data-invalid={invalid}>
+                        <FieldLabel htmlFor={titleId}>
+                          {menuType === MENU_TYPE.BUTTON ? '按钮名称' : '菜单名称'}
+                          <RequiredMark />
+                        </FieldLabel>
+                        <Input
+                          id={titleId}
+                          name="title"
+                          value={field.state.value}
+                          onChange={event => field.handleChange(event.target.value)}
+                          onBlur={field.handleBlur}
+                          placeholder={menuType === MENU_TYPE.BUTTON ? '例如：新增' : '例如：用户管理'}
+                          disabled={isSubmitting}
+                          aria-invalid={invalid}
+                          className="max-[769px]:text-base!"
+                        />
+                        <FieldError errors={field.state.meta.errors} />
+                      </Field>
+                    )
+                  }}
+                </form.Field>
+
+                <form.Field name="sort" validators={{ onDynamic: formSchema.shape.sort }}>
+                  {field => {
+                    const invalid = field.state.meta.errors.length > 0
+                    const sortId = `${idPrefix}-sort`
+
+                    return (
+                      <Field data-invalid={invalid}>
+                        <FieldLabel htmlFor={sortId}>
+                          排序
+                          <RequiredMark />
+                        </FieldLabel>
+                        <Input
+                          id={sortId}
+                          name="sort"
+                          type="number"
+                          min={1}
+                          value={field.state.value}
+                          onChange={event => field.handleChange(event.target.valueAsNumber || 1)}
+                          onBlur={field.handleBlur}
+                          placeholder="数值越小越靠前"
+                          disabled={isSubmitting}
+                          aria-invalid={invalid}
+                          className="max-[769px]:text-base!"
+                        />
+                        <FieldError errors={field.state.meta.errors} />
+                      </Field>
+                    )
+                  }}
+                </form.Field>
+              </div>
+
+              {menuType !== MENU_TYPE.BUTTON && (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {renderTextField(
+                    'path',
+                    <>
+                      路由地址
+                      {menuType === MENU_TYPE.MENU && <RequiredMark />}
+                    </>,
+                    isExternal ? 'https://example.com' : '/system/user',
+                    {
+                      mono: true,
+                      description: isExternal
+                        ? '外部网页完整链接，以 http:// 或 https:// 开头'
+                        : '前端路由路径，以 / 开头；页面由该路径对应的路由文件决定'
+                    }
+                  )}
+
+                  <form.Field name="icon">
+                    {field => {
+                      const iconControlId = `${idPrefix}-icon`
+                      return (
+                        <Field>
+                          <FieldLabel htmlFor={iconControlId}>菜单图标</FieldLabel>
+                          <React.Suspense fallback={<Skeleton className="h-9 w-full" />}>
+                            <IconPicker
+                              id={iconControlId}
+                              value={field.state.value}
+                              onChange={field.handleChange}
+                              disabled={isSubmitting}
+                            />
+                          </React.Suspense>
+                        </Field>
+                      )
+                    }}
+                  </form.Field>
+                </div>
+              )}
+
+              {menuType === MENU_TYPE.BUTTON &&
+                renderTextField('permission', '权限标识', '例如：system:user:create', {
+                  mono: true,
+                  description: '接口鉴权代码，需与后端权限码一致'
+                })}
+
+              {menuType === MENU_TYPE.MENU && (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {renderTextField('name', '组件名称', '例如：SystemUser', {
+                    mono: true,
+                    description: '仅登记，前端路由不依赖；不可与其他目录或菜单重复'
+                  })}
+                  {renderTextField('component', '组件路径', '例如：system/user/index', {
+                    mono: true,
+                    description: '仅登记，页面由路由地址对应的路由文件决定'
+                  })}
+                  {renderTextField('permission', '权限标识', '选填', { mono: true })}
+                  {renderTextField('redirect', '重定向地址', '选填', { mono: true })}
+                </div>
+              )}
+
+              {menuType === MENU_TYPE.DIRECTORY && renderTextField('redirect', '重定向地址', '选填', { mono: true })}
+
+              <form.Field name="status">
+                {field => {
+                  const statusId = `${idPrefix}-status`
+                  const statusLabelId = `${statusId}-label`
+                  const enabled = field.state.value === 1
+
+                  return (
+                    <Field
+                      orientation="horizontal"
+                      className="items-center justify-between gap-4 rounded-xl border bg-muted/20 px-4 py-3"
+                    >
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <FieldLabel id={statusLabelId} htmlFor={statusId}>
+                            菜单状态
+                          </FieldLabel>
+                          <StatusBadge tone={enabled ? 'success' : 'danger'} label={enabled ? '启用' : '禁用'} />
+                        </div>
+                        <FieldDescription>
+                          {enabled ? '启用后在导航与权限中生效' : '禁用后该节点及其下级按钮权限不可用'}
+                        </FieldDescription>
+                      </div>
+                      <Switch
+                        id={statusId}
+                        aria-labelledby={statusLabelId}
+                        checked={enabled}
+                        onCheckedChange={checked => field.handleChange(checked ? 1 : 2)}
+                        disabled={isSubmitting}
+                      />
+                    </Field>
+                  )
+                }}
+              </form.Field>
+
+              {menuType !== MENU_TYPE.BUTTON &&
+                renderSwitchField('isHidden', '隐藏菜单', hidden =>
+                  hidden ? '不在侧边栏展示，但路由仍可直接访问' : '在侧边栏正常展示'
+                )}
+              {menuType !== MENU_TYPE.BUTTON &&
+                renderSwitchField('isExternal', '是否外链', external =>
+                  external ? '点击后在新标签页打开外部链接' : '内部前端路由页面'
+                )}
+              {menuType === MENU_TYPE.MENU &&
+                renderSwitchField('isCache', '是否缓存', () => '仅登记，当前页签切换没有组件级缓存')}
+            </FieldGroup>
+          </div>
+
+          <DrawerFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
+              取消
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Spinner />
+                  保存中
+                </>
+              ) : (
+                '保存'
+              )}
+            </Button>
+          </DrawerFooter>
+        </form>
+      )}
+    </EntityDrawer>
+  )
+}
