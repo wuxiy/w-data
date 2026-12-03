@@ -1,0 +1,89 @@
+digraph WDataArchitecture {
+  graph [
+    rankdir=TB, bgcolor="#ffffff", fontname="Arial Unicode MS", fontsize=23,
+    label="w-data 系统架构（设计稿 · 待审核）", labelloc=t,
+    pad="0.4", nodesep="0.65", ranksep="1.0", splines=polyline,
+    compound=true, newrank=true, outputorder=edgesfirst
+  ];
+  node [shape=box, style="rounded,filled", color="#cad5e2", fillcolor="#ffffff",
+        fontname="Arial Unicode MS", fontsize=15, fontcolor="#17263c",
+        margin="0.22,0.15", penwidth=1.1];
+  edge [color="#6b7c93", fontcolor="#475b75", fontname="Arial Unicode MS",
+        fontsize=11, arrowsize=0.8, penwidth=1.5];
+
+  user [label="数据开发者 / 管理员", shape=ellipse, width=3.6, fillcolor="#f5f7fa", color="#b8c6d7"];
+  legend [shape=plain, label=<
+    <TABLE BORDER="1" COLOR="#dce4ee" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" BGCOLOR="#f8fafc">
+      <TR><TD WIDTH="300" ALIGN="LEFT"><B>图例与范围</B></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#496a99">蓝色：任务控制 / 状态对账</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#43816b">绿色：数据读取 / 写入 / 查询</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#886f43">金色：业务与状态持久化</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">现阶段不新增消息队列</TD></TR>
+      <TR><TD ALIGN="LEFT">MongoDB / Neo4j 替代方案待定</TD></TR>
+    </TABLE>
+  >];
+  {rank=same; user; legend;}
+  user -> legend [style=invis];
+  ui [label="React 统一工作台\n项目 · 任务 · 治理 · 数仓 · 智能分析", width=5.3, fillcolor="#eaf1ff", color="#a3bde9", penwidth=1.4];
+
+  subgraph cluster_app {
+    graph [label="平台与业务应用", labelloc=t, labeljust=l, color="#dce4ee",
+           style="rounded,filled", fillcolor="#f8fafc", margin=20, fontcolor="#36506f", fontsize=16];
+    admin [label="w-continew 跟踪底座\nContiNew Admin\n登录 · 用户 · 角色 · 菜单\n基础权限 / 租户", width=3.8, fillcolor="#eef3fb", color="#abc0de"];
+    app [shape=plain, label=<
+      <TABLE BORDER="1" COLOR="#8fb4e8" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8" BGCOLOR="#ffffff">
+        <TR><TD COLSPAN="2" BGCOLOR="#eaf1ff" ALIGN="LEFT"><B>w-data 业务应用</B>　·　依赖 ContiNew Starter</TD></TR>
+        <TR><TD WIDTH="235" ALIGN="LEFT">项目 / 成员 / 授权</TD><TD WIDTH="235" ALIGN="LEFT">数据源 / 连接 / 发现</TD></TR>
+        <TR><TD ALIGN="LEFT">任务设计 / 数据研发</TD><TD ALIGN="LEFT">任务运行 / 状态对账</TD></TR>
+        <TR><TD ALIGN="LEFT">元数据 / 血缘 / 治理</TD><TD ALIGN="LEFT">建模 / 质量 / 资产 / 服务</TD></TR>
+        <TR><TD COLSPAN="2" ALIGN="LEFT">智能分析：AgentScope　（语言及模型待定）</TD></TR>
+      </TABLE>
+    >];
+    {rank=same; admin; app;}
+  }
+  model [label="模型服务\n本地或外部", width=2.3, fillcolor="#f3eefb", color="#cbb9e8"];
+  {rank=same; app; model;}
+
+  subgraph cluster_engine {
+    graph [label="任务调度与数据执行（含外部数据源）", labelloc=t, labeljust=l, color="#dce4ee",
+           style="rounded,filled", fillcolor="#f8fafc", margin=20, fontcolor="#36506f", fontsize=16];
+    ds [label="DolphinScheduler\n工作流 · 定时 · 实例", width=3.4, fillcolor="#edf3fd", color="#a8bfdf"];
+    worker [label="DS Worker\nShell 启动器", width=2.9, fillcolor="#edf3fd", color="#a8bfdf"];
+    source [label="外部数据源\n数据库 / 文件等", width=2.9, fillcolor="#e9f6f1", color="#a2cdbf"];
+    zeta [label="SeaTunnel Zeta\n批处理 / CDC", width=2.9, fillcolor="#e9f6f1", color="#a2cdbf"];
+    doris [label="Apache Doris\n分析数据 / 数仓", width=2.9, fillcolor="#e9f6f1", color="#a2cdbf"];
+    {rank=same; ds; worker; source; zeta; doris;}
+    worker -> source [style=invis, weight=2];
+  }
+
+  subgraph cluster_storage {
+    graph [label="持久化与基础设施", labelloc=t, labeljust=l, color="#dce4ee",
+           style="rounded,filled", fillcolor="#f8fafc", margin=20, fontcolor="#36506f", fontsize=16];
+    redis [label="Redis\n底座会话 / 缓存", width=2.9, fillcolor="#fffaf0", color="#e1c99b"];
+    pg [label="PostgreSQL 平台库\nAdmin 表 / w-data 业务数据\n各自负责表及权限边界", width=4.2, fillcolor="#fffaf0", color="#e1c99b"];
+    pgds [label="PostgreSQL 调度库\nDS 管理自身元数据", width=3.6, fillcolor="#fffaf0", color="#e1c99b"];
+    check [label="Zeta 恢复点\ncheckpoint / savepoint", width=3.2, fillcolor="#fffaf0", color="#e1c99b"];
+    mapstore [label="Zeta 状态存储\nMapStore / WAL", width=3.2, fillcolor="#fffaf0", color="#e1c99b"];
+    {rank=same; redis; pg; pgds; check; mapstore;}
+  }
+
+  user -> ui;
+  ui -> admin [label="登录 / 系统管理"];
+  ui -> app [label="业务操作"];
+  app -> admin [label="身份 / 权限核验\n方案待验证", color="#6b8fc5", fontcolor="#4a6996", style=dashed, constraint=false];
+  app -> model [label="模型调用", color="#a588c5", fontcolor="#795a9a", style=dashed, constraint=false];
+  app -> ds [label="发布 / 查询", color="#668dc2", fontcolor="#496a99"];
+  ds -> worker [label="调度 Shell", color="#668dc2", fontcolor="#496a99"];
+  worker -> app [xlabel="登记 / 许可", color="#668dc2", fontcolor="#496a99", style=dashed, constraint=false];
+  worker -> zeta [xlabel="提交作业", color="#668dc2", fontcolor="#496a99"];
+  app -> zeta [xlabel="状态 / 日志对账", color="#668dc2", fontcolor="#496a99", style=dashed, constraint=false];
+  source -> zeta [label="读取", color="#65a38c", fontcolor="#43816b"];
+  zeta -> doris [label="写入", color="#65a38c", fontcolor="#43816b"];
+  app -> doris [xlabel="授权查询", color="#65a38c", fontcolor="#43816b", style=dashed, constraint=false];
+  admin -> redis [color="#b39a6c"];
+  admin -> pg [color="#b39a6c"];
+  app -> pg [color="#b39a6c"];
+  ds -> pgds [color="#b39a6c"];
+  zeta -> check [color="#b39a6c"];
+  zeta -> mapstore [color="#b39a6c"];
+}

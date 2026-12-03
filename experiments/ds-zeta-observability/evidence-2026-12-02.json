@@ -1,0 +1,280 @@
+{
+  "recordedAt": "2026-12-02T01:45:01.602688+08:00",
+  "scope": "isolated test; sanitized API snapshots; no credentials",
+  "cases": {
+    "manual": {
+      "projectCode": 191195883566144,
+      "workflowCode": 191195883839552,
+      "taskCode": 191195883679808,
+      "faultMode": "normal",
+      "lastView": {
+        "workflowId": 4,
+        "workflowState": "SUCCESS",
+        "workflowCount": 3,
+        "tasks": [
+          {
+            "id": 4,
+            "state": "SUCCESS",
+            "name": "observe-shell",
+            "logMarkerCount": 40,
+            "logDistinctMarkers": 40,
+            "utf8MarkerCount": 40,
+            "replacementCharacters": 0,
+            "registrationSeen": true,
+            "uncertainSeen": false,
+            "clientExitZero": true,
+            "zetaJobId": "8000000000000000004",
+            "zetaState": "FINISHED"
+          }
+        ]
+      }
+    },
+    "drop": {
+      "projectCode": 191196198043232,
+      "workflowCode": 191196198405728,
+      "taskCode": 191196198261344,
+      "faultMode": "drop",
+      "lastView": {
+        "workflowId": 3,
+        "workflowState": "FAILURE",
+        "workflowCount": 1,
+        "tasks": [
+          {
+            "id": 3,
+            "state": "FAILURE",
+            "name": "observe-shell",
+            "logMarkerCount": 0,
+            "logDistinctMarkers": 0,
+            "utf8MarkerCount": 0,
+            "replacementCharacters": 0,
+            "registrationSeen": false,
+            "uncertainSeen": true,
+            "clientExitZero": false,
+            "zetaJobId": "8000000000000000003",
+            "zetaState": "UNKNOWN"
+          }
+        ]
+      }
+    },
+    "offline": {
+      "projectCode": 191196925255264,
+      "workflowCode": 191196925376096,
+      "taskCode": 191196925316704,
+      "faultMode": "normal",
+      "lastView": {
+        "workflowId": 5,
+        "workflowState": "SUCCESS",
+        "workflowCount": 1,
+        "tasks": [
+          {
+            "id": 5,
+            "state": "SUCCESS",
+            "name": "observe-shell",
+            "logMarkerCount": 40,
+            "logDistinctMarkers": 40,
+            "utf8MarkerCount": 40,
+            "replacementCharacters": 0,
+            "registrationSeen": true,
+            "uncertainSeen": false,
+            "clientExitZero": true,
+            "zetaJobId": "8000000000000000005",
+            "zetaState": "FINISHED"
+          }
+        ]
+      }
+    },
+    "scheduled": {
+      "projectCode": 191197008659040,
+      "workflowCode": 191197008744032,
+      "taskCode": 191197008703072,
+      "faultMode": "normal",
+      "scheduleId": 1,
+      "lastView": {
+        "workflowId": 6,
+        "workflowState": "FAILURE",
+        "workflowCount": 1,
+        "tasks": [
+          {
+            "id": 6,
+            "state": "FAILURE",
+            "name": "observe-shell",
+            "logMarkerCount": 0,
+            "logDistinctMarkers": 0,
+            "utf8MarkerCount": 0,
+            "replacementCharacters": 0,
+            "registrationSeen": false,
+            "uncertainSeen": true,
+            "clientExitZero": false,
+            "zetaJobId": "8000000000000000006",
+            "zetaState": "UNKNOWN"
+          }
+        ]
+      }
+    },
+    "scheduled-online": {
+      "projectCode": 191197131357792,
+      "workflowCode": 191197131484768,
+      "taskCode": 191197131435616,
+      "faultMode": "normal",
+      "scheduleId": 2,
+      "lastView": {
+        "workflowId": 8,
+        "workflowState": "SUCCESS",
+        "workflowCount": 2,
+        "tasks": [
+          {
+            "id": 8,
+            "state": "SUCCESS",
+            "name": "observe-shell",
+            "logMarkerCount": 40,
+            "logDistinctMarkers": 40,
+            "utf8MarkerCount": 40,
+            "replacementCharacters": 0,
+            "registrationSeen": true,
+            "uncertainSeen": false,
+            "clientExitZero": true,
+            "zetaJobId": "8000000000000000008",
+            "zetaState": "FINISHED"
+          }
+        ]
+      }
+    },
+    "ds-restart": {
+      "projectCode": 191197305157216,
+      "workflowCode": 191197305272928,
+      "taskCode": 191197305218656,
+      "faultMode": "normal",
+      "lastView": {
+        "workflowId": 9,
+        "workflowState": "SUCCESS",
+        "workflowCount": 1,
+        "tasks": [
+          {
+            "id": 10,
+            "state": "SUCCESS",
+            "name": "observe-shell",
+            "logMarkerCount": 40,
+            "logDistinctMarkers": 40,
+            "utf8MarkerCount": 40,
+            "replacementCharacters": 0,
+            "registrationSeen": true,
+            "uncertainSeen": false,
+            "clientExitZero": true,
+            "zetaJobId": "8000000000000000010",
+            "zetaState": "FINISHED"
+          },
+          {
+            "id": 9,
+            "state": "NEED_FAULT_TOLERANCE",
+            "name": "observe-shell",
+            "logMarkerCount": 40,
+            "logDistinctMarkers": 40,
+            "utf8MarkerCount": 40,
+            "replacementCharacters": 0,
+            "registrationSeen": true,
+            "uncertainSeen": false,
+            "clientExitZero": false,
+            "zetaJobId": "8000000000000000009",
+            "zetaState": "UNKNOWN"
+          }
+        ]
+      }
+    },
+    "slow": {
+      "projectCode": 191197596015200,
+      "workflowCode": 191197596248672,
+      "taskCode": 191197596101216,
+      "faultMode": "normal",
+      "lastView": {
+        "workflowId": 10,
+        "workflowState": "SUCCESS",
+        "workflowCount": 1,
+        "tasks": [
+          {
+            "id": 11,
+            "state": "SUCCESS",
+            "name": "observe-shell",
+            "logMarkerCount": 40,
+            "logDistinctMarkers": 40,
+            "utf8MarkerCount": 40,
+            "replacementCharacters": 0,
+            "registrationSeen": true,
+            "uncertainSeen": false,
+            "clientExitZero": true,
+            "zetaJobId": "8000000000000000011",
+            "zetaState": "FINISHED"
+          }
+        ]
+      }
+    }
+  },
+  "scheduledAllInstances": [
+    {
+      "workflowId": 7,
+      "workflowState": "SUCCESS",
+      "taskId": 7,
+      "taskState": "SUCCESS",
+      "registrationSeen": true,
+      "utf8MarkerCount": 40,
+      "zetaJobId": "8000000000000000007",
+      "zetaState": "FINISHED"
+    },
+    {
+      "workflowId": 8,
+      "workflowState": "SUCCESS",
+      "taskId": 8,
+      "taskState": "SUCCESS",
+      "registrationSeen": true,
+      "utf8MarkerCount": 40,
+      "zetaJobId": "8000000000000000008",
+      "zetaState": "FINISHED"
+    }
+  ],
+  "zetaAfterRestart": [
+    {
+      "jobId": "8000000000000000002",
+      "state": "UNKNOWN",
+      "returnedFields": [
+        "jobId"
+      ]
+    },
+    {
+      "jobId": "8000000000000000004",
+      "state": "FINISHED",
+      "returnedFields": [
+        "createTime",
+        "errorMsg",
+        "finishTime",
+        "jobDag",
+        "jobId",
+        "jobName",
+        "jobStatus",
+        "metrics",
+        "pluginJarsUrls",
+        "startTime"
+      ]
+    },
+    {
+      "jobId": "8000000000000000011",
+      "state": "FINISHED",
+      "returnedFields": [
+        "createTime",
+        "errorMsg",
+        "finishTime",
+        "jobDag",
+        "jobId",
+        "jobName",
+        "jobStatus",
+        "metrics",
+        "pluginJarsUrls",
+        "startTime"
+      ]
+    }
+  ],
+  "zetaJob4LogAfterRestart": {
+    "bytes": 26817,
+    "jobIdMentions": 111,
+    "finishedMentions": 16,
+    "replacementCharacters": 0
+  }
+}

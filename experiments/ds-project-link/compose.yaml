@@ -1,0 +1,66 @@
+# Isolated DS 3.4.3 integration environment. No host ports and no existing business volumes.
+services:
+  pg:
+    image: ${PG_IMAGE:?set local PostgreSQL image ID}
+    pull_policy: never
+    mem_limit: 1g
+    cpus: 1
+    environment:
+      POSTGRES_USER: wdata_ds_p1
+      POSTGRES_DB: wdata_ds_p1
+      POSTGRES_PASSWORD: ${POC_PG_PASSWORD:?set a disposable password}
+    volumes:
+      - pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wdata_ds_p1 -d wdata_ds_p1"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+  init:
+    profiles: ["init"]
+    image: ${JAVA_IMAGE:?set local Java image ID}
+    pull_policy: never
+    working_dir: /opt/ds
+    entrypoint: ["/bin/bash", "/opt/ds/tools/bin/upgrade-schema.sh"]
+    environment: &ds_env
+      DOCKER: "true"
+      JAVA_HOME: /opt/jdk8
+      DATABASE: postgresql
+      SPRING_PROFILES_ACTIVE: postgresql
+      SPRING_DATASOURCE_URL: jdbc:postgresql://pg:5432/wdata_ds_p1
+      SPRING_DATASOURCE_USERNAME: wdata_ds_p1
+      SPRING_DATASOURCE_PASSWORD: ${POC_PG_PASSWORD:?set a disposable password}
+      SPRING_SQL_INIT_MODE: never
+      JAVA_OPTS: "-Xms128m -Xmx512m -Dfile.encoding=UTF-8"
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    volumes: &ds_volumes
+      - ./ds:/opt/ds
+      - /root/.sdkman/candidates/java/8.0.412.fx-zulu:/opt/jdk8:ro
+    depends_on:
+      pg:
+        condition: service_healthy
+  ds:
+    image: ${JAVA_IMAGE:?set local Java image ID}
+    pull_policy: never
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 384
+    working_dir: /opt/ds
+    entrypoint: ["/bin/bash", "/opt/ds/standalone-server/bin/start.sh"]
+    environment:
+      <<: *ds_env
+      JAVA_OPTS: "-Xms256m -Xmx1024m -Dfile.encoding=UTF-8"
+      MASTER_SERVER_LOAD_PROTECTION_MAX_SYSTEM_CPU_USAGE_PERCENTAGE_THRESHOLDS: "1.0"
+      WORKER_SERVER_LOAD_PROTECTION_MAX_SYSTEM_CPU_USAGE_PERCENTAGE_THRESHOLDS: "1.0"
+      MASTER_SERVER_LOAD_PROTECTION_MAX_JVM_CPU_USAGE_PERCENTAGE_THRESHOLDS: "1.0"
+      WORKER_SERVER_LOAD_PROTECTION_MAX_JVM_CPU_USAGE_PERCENTAGE_THRESHOLDS: "1.0"
+    volumes: *ds_volumes
+    depends_on:
+      pg:
+        condition: service_healthy
+volumes:
+  pg-data:
+networks:
+  default:
+    internal: true

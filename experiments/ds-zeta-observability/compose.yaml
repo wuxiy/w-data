@@ -1,0 +1,92 @@
+services:
+  pg:
+    image: ${POC_PG_IMAGE:?set an existing PostgreSQL image ID}
+    pull_policy: never
+    mem_limit: 1g
+    cpus: 1
+    pids_limit: 128
+    environment:
+      POSTGRES_USER: wdata_poc
+      POSTGRES_DB: wdata_ds
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    volumes:
+      - pg-data:/var/lib/postgresql
+      - ./secrets/db_password:/run/secrets/db_password:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wdata_poc -d wdata_ds"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
+  zeta:
+    image: ${POC_JAVA_IMAGE:?set an existing Java 17 image ID}
+    pull_policy: never
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 256
+    working_dir: /opt/st-server
+    entrypoint: ["/bin/bash", "/opt/st-server/bin/seatunnel-cluster.sh"]
+    volumes:
+      - ./dist/apache-seatunnel-3.1.0:/opt/st-server
+      - ./dist/seatunnel-client:/opt/st-client:ro
+      - zeta-state:/tmp/seatunnel
+
+  bridge:
+    image: ${POC_JAVA_IMAGE:?set an existing Java 17 image ID}
+    pull_policy: never
+    mem_limit: 384m
+    cpus: 1
+    pids_limit: 96
+    entrypoint: ["/opt/jre/bin/java", "--add-modules", "jdk.httpserver", "-Xmx192m", "-cp", "/opt/poc/classes:/opt/ds/libs/postgresql-42.4.4.jar", "RegistrationServer"]
+    environment:
+      POC_DB_URL: jdbc:postgresql://pg:5432/wdata_registry
+      POC_DB_USER: wdata_poc
+      POC_DB_PASSWORD: ${POC_PG_PASSWORD:?set a disposable test password}
+      POC_BRIDGE_TOKEN: ${POC_BRIDGE_TOKEN:?set a disposable test token}
+    volumes:
+      - ./poc:/opt/poc:ro
+      - ./dist/apache-dolphinscheduler-3.4.3-bin:/opt/ds:ro
+    depends_on:
+      pg:
+        condition: service_healthy
+
+  ds:
+    image: ${POC_JAVA_IMAGE:?set an existing Java 17 image ID}
+    pull_policy: never
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 384
+    working_dir: /opt/ds
+    entrypoint: ["/bin/bash", "/opt/ds/standalone-server/bin/start.sh"]
+    environment:
+      JAVA_HOME: /opt/jdk8
+      DATABASE: postgresql
+      SPRING_PROFILES_ACTIVE: postgresql
+      SPRING_DATASOURCE_URL: jdbc:postgresql://pg:5432/wdata_ds
+      SPRING_DATASOURCE_USERNAME: wdata_poc
+      SPRING_DATASOURCE_PASSWORD: ${POC_PG_PASSWORD:?set a disposable test password}
+      SPRING_SQL_INIT_MODE: never
+      JAVA_OPTS: "-Xms256m -Xmx1024m -Dfile.encoding=UTF-8"
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      MASTER_SERVER_LOAD_PROTECTION_MAX_SYSTEM_CPU_USAGE_PERCENTAGE_THRESHOLDS: "1.0"
+      WORKER_SERVER_LOAD_PROTECTION_MAX_SYSTEM_CPU_USAGE_PERCENTAGE_THRESHOLDS: "1.0"
+      MASTER_SERVER_LOAD_PROTECTION_MAX_JVM_CPU_USAGE_PERCENTAGE_THRESHOLDS: "1.0"
+      WORKER_SERVER_LOAD_PROTECTION_MAX_JVM_CPU_USAGE_PERCENTAGE_THRESHOLDS: "1.0"
+    volumes:
+      - ./dist/apache-dolphinscheduler-3.4.3-bin:/opt/ds
+      - ./dist/seatunnel-client:/opt/st-client
+      - ./poc:/opt/poc:ro
+      - ./secrets:/run/poc-secrets:ro
+      - /root/.sdkman/candidates/java/8.0.412.fx-zulu:/opt/jdk8:ro
+    depends_on:
+      pg:
+        condition: service_healthy
+
+volumes:
+  pg-data:
+  zeta-state:
+
+networks:
+  default:
+    internal: true

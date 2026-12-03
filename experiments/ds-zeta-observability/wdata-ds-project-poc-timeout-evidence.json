@@ -1,0 +1,80 @@
+{
+  "test": "DS project API",
+  "syntheticPrefix": "wdataPoc01c8234d2d93",
+  "results": {
+    "create": {
+      "http": 201,
+      "code": 0,
+      "codePresent": true
+    },
+    "byCode": {
+      "http": 200,
+      "code": 0
+    },
+    "byName": {
+      "matches": 1,
+      "sameCode": true,
+      "descriptionMatch": true
+    },
+    "duplicate": {
+      "http": 201,
+      "code": 10019,
+      "records": 1
+    },
+    "missing": {
+      "byName": 0,
+      "byCodeHttp": 200,
+      "byCodeResult": 10190
+    },
+    "responseLost": {
+      "clientError": "TimeoutError",
+      "upstream": {
+        "http": 201,
+        "code": 0
+      },
+      "matchesAfterDrop": 1,
+      "retryHttp": 201,
+      "retryCode": 10019
+    },
+    "fuzzySearch": {
+      "matches": 2,
+      "exactMatches": 1
+    },
+    "foreignNameCollision": {
+      "http": 201,
+      "code": 10019,
+      "markerMismatch": true
+    },
+    "concurrent": {
+      "requests": 8,
+      "responseCodes": {
+        "10048": 5,
+        "0": 1,
+        "10019": 2
+      },
+      "records": 1
+    }
+  },
+  "cleanup": [
+    {
+      "http": 200,
+      "code": 0
+    },
+    {
+      "http": 200,
+      "code": 0
+    },
+    {
+      "http": 200,
+      "code": 0
+    },
+    {
+      "http": 200,
+      "code": 0
+    },
+    {
+      "http": 200,
+      "code": 0
+    }
+  ]
+}

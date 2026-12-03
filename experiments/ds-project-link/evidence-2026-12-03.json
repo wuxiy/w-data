@@ -1,0 +1,34 @@
+{
+  "scope": "isolated synthetic projects; DolphinScheduler project association only",
+  "date": "2026-12-03",
+  "components": {
+    "dolphinScheduler": "3.4.3 standalone",
+    "businessDatabase": "PostgreSQL 18.4",
+    "businessService": "w-data local JVM"
+  },
+  "results": {
+    "freshMigration": ["001-project", "002-project-roles", "003-scheduler-projects"],
+    "existingSchemaMigration": ["003-scheduler-projects", "004-project-admin-audit"],
+    "realProjectApiTests": 2,
+    "scheduledWorkerCreate": "LINKED",
+    "concurrentCreate": {
+      "requests": 8,
+      "responseCodes": {"0": 1, "10048": 7},
+      "exactMatches": 1,
+      "markerMatched": true
+    },
+    "droppedResponse": {
+      "clientStateBeforeRestart": "UNKNOWN",
+      "forwardedCreateRequests": 1,
+      "successfulRemoteCreates": 1,
+      "clientStateAfterRestart": "LINKED",
+      "exactRemoteMatches": 1,
+      "remoteCodeMatchesLocal": true
+    }
+  },
+  "limitations": [
+    "A loopback test proxy dropped the response after the DS API returned; a real network partition was not tested.",
+    "The DS token belonged to a newly initialized isolated test instance, not a production identity.",
+    "The browser checks used mocked API responses; real identity and multi-node tests are separate work."
+  ]
+}
