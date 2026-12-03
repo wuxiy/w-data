@@ -1,0 +1,12 @@
+diff --git a/continew-server/src/main/resources/config/application-prod.yml b/continew-server/src/main/resources/config/application-prod.yml
+--- a/continew-server/src/main/resources/config/application-prod.yml
++++ b/continew-server/src/main/resources/config/application-prod.yml
+@@ -247,7 +247,7 @@ justauth:
+ 
+ --- ### Snail Job 配置
+ snail-job:
+-  enabled: true
++  enabled: false
+   ## 服务端配置（任务调度中心）
+   server:
+     # 服务器地址

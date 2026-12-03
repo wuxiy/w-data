@@ -1,0 +1,23 @@
+diff --git a/continew-server/src/main/resources/config/application.yml b/continew-server/src/main/resources/config/application.yml
+--- a/continew-server/src/main/resources/config/application.yml
++++ b/continew-server/src/main/resources/config/application.yml
+@@ -277,8 +277,8 @@ mybatis-plus:
+     # MyBatis 自动映射策略
+     # NONE：不启用 PARTIAL：只对非嵌套 resultMap 自动映射 FULL：对所有 resultMap 自动映射
+     auto-mapping-behavior: PARTIAL
+-    database-id: mysql
+-    #database-id: pgsql
++    #database-id: mysql
++    database-id: pgsql
+   ## 全局配置
+   global-config:
+     banner: true
+@@ -301,7 +301,7 @@ mybatis-plus:
+     # 分页插件配置
+     pagination:
+       enabled: true
+-      db-type: MYSQL
++      db-type: POSTGRE_SQL
+ 
+ --- ### CosId 配置
+ cosid:

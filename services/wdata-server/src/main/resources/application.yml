@@ -1,0 +1,20 @@
+server:
+  port: ${WDATA_PORT:8100}
+  address: ${WDATA_BIND_ADDRESS:127.0.0.1}
+spring:
+  datasource:
+    url: ${WDATA_DB_URL}
+    username: ${WDATA_DB_USER}
+    password: ${WDATA_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${WDATA_DB_POOL_SIZE:10}
+  liquibase:
+    change-log: classpath:db/changelog.xml
+wdata:
+  identity:
+    base-url: ${WDATA_IDENTITY_BASE_URL}
+  scheduler:
+    enabled: ${WDATA_DS_ENABLED:false}
+    base-url: ${WDATA_DS_BASE_URL:}
+    target-id: ${WDATA_DS_TARGET_ID:}
+    token: ${WDATA_DS_TOKEN:}

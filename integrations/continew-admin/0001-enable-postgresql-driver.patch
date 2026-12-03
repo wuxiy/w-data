@@ -1,0 +1,37 @@
+From 70b00a7e7eece8ea10a411c007a076a8bae76fba Mon Sep 17 00:00:00 2001
+From: wuxiy <wuxiy@local>
+Date: Tue, 27 Oct 2026 11:25:13 +0800
+Subject: [PATCH] =?UTF-8?q?build:=20=E5=90=AF=E7=94=A8=20PostgreSQL=20?=
+ =?UTF-8?q?=E9=A9=B1=E5=8A=A8=E4=BE=9D=E8=B5=96?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+continew-common 默认仅启用 MySQL 驱动（PG 驱动以注释预置）。
+为支持 PostgreSQL 部署（Liquibase postgresql 方言、prod/dev 均有 PG 配置段），解开注释。
+
+w-continew: patches/continew-admin/0001（首个补丁，上游 PR 候选）
+---
+ continew-common/pom.xml | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/continew-common/pom.xml b/continew-common/pom.xml
+index 41fe1d9f..35b8f552 100644
+--- a/continew-common/pom.xml
++++ b/continew-common/pom.xml
+@@ -51,10 +51,10 @@
+         </dependency>
+ 
+         <!-- PostgreSQL Java 驱动 -->
+-        <!--<dependency>
++        <dependency>
+             <groupId>org.postgresql</groupId>
+             <artifactId>postgresql</artifactId>
+-        </dependency>-->
++        </dependency>
+ 
+         <!-- Crane4j（基于注解的，用于完成一切 “根据 A 的 key 值拿到 B，再把 B 的属性映射到 A” 这类需求的字段填充框架） -->
+         <dependency>
+-- 
+2.50.1 (Apple Git-155)
+

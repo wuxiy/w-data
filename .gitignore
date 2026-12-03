@@ -1,0 +1,8 @@
+.DS_Store
+/services/**/target/
+/apps/**/node_modules/
+/apps/**/dist/
+/experiments/**/secrets/
+/experiments/**/dist/
+**/.env.local
+**/*.log

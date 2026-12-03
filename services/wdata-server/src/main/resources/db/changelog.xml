@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+  <changeSet id="001-project" author="wdata">
+    <sqlFile path="db/migration/001-project.sql" splitStatements="true"/>
+  </changeSet>
+  <changeSet id="002-project-roles" author="wdata">
+    <sqlFile path="db/migration/002-project-roles.sql" splitStatements="true"/>
+  </changeSet>
+  <changeSet id="003-scheduler-projects" author="wdata">
+    <sqlFile path="db/migration/003-scheduler-projects.sql" splitStatements="true"/>
+  </changeSet>
+  <changeSet id="004-project-admin-audit" author="wdata">
+    <sqlFile path="db/migration/004-project-admin-audit.sql" splitStatements="false"/>
+  </changeSet>
+</databaseChangeLog>

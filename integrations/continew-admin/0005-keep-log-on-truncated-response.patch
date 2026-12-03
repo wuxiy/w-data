@@ -1,0 +1,64 @@
+diff --git a/continew-server/src/main/java/top/continew/admin/config/log/DatabaseLogDao.java b/continew-server/src/main/java/top/continew/admin/config/log/DatabaseLogDao.java
+--- a/continew-server/src/main/java/top/continew/admin/config/log/DatabaseLogDao.java
++++ b/continew-server/src/main/java/top/continew/admin/config/log/DatabaseLogDao.java
+@@ -149,8 +149,11 @@
+         logEntity.setStatus(statusCode >= HttpStatus.HTTP_BAD_REQUEST ? LogStatusEnum.FAILURE
+             : LogStatusEnum.SUCCESS);
+         if (StrUtil.isNotBlank(responseBody)) {
+-            R result = JSONUtil.toBean(responseBody, R.class);
+-            if (!result.isSuccess()) {
++            R result = ExceptionUtils.exToNull(() -> JSONUtil.toBean(responseBody, R.class));
++            if (result == null) {
++                // 响应可能被日志采集截断，此时无法判断业务状态，保留 HTTP 状态和审计记录。
++                logEntity.setErrorMsg("响应内容无法解析，状态根据 HTTP 状态判断");
++            } else if (!result.isSuccess()) {
+                 logEntity.setStatus(LogStatusEnum.FAILURE);
+                 logEntity.setErrorMsg(result.getMsg());
+             }
+@@ -192,7 +195,10 @@
+         if (!AuthConstants.LOGOUT_URI.equals(requestUri) || StrUtil.isBlank(responseBody)) {
+             return false;
+         }
+-        R result = JSONUtil.toBean(responseBody, R.class);
++        R result = ExceptionUtils.exToNull(() -> JSONUtil.toBean(responseBody, R.class));
++        if (result == null) {
++            return false;
++        }
+         Long userId = Convert.toLong(result.getData(), null);
+         if (userId != null && userId > 0) {
+             logEntity.setCreateUser(userId);
+diff --git a/continew-server/src/test/java/top/continew/admin/config/log/DatabaseLogDaoTest.java b/continew-server/src/test/java/top/continew/admin/config/log/DatabaseLogDaoTest.java
+--- a/continew-server/src/test/java/top/continew/admin/config/log/DatabaseLogDaoTest.java
++++ b/continew-server/src/test/java/top/continew/admin/config/log/DatabaseLogDaoTest.java
+@@ -157,6 +157,31 @@
+     }
+ 
+     @Test
++    void shouldPersistAuditLogWhenResponseBodyIsTruncated() {
++        String truncated = "{\"code\":\"0\",\"data\":{";
++        logDao.add(buildRecord("/system/menu/tree", null, 200, truncated));
++
++        LogDO entity = capturedEntity();
++        assertEquals(truncated, entity.getResponseBody());
++        assertEquals(LogStatusEnum.SUCCESS, entity.getStatus());
++        assertEquals("响应内容无法解析，状态根据 HTTP 状态判断", entity.getErrorMsg());
++    }
++
++    @Test
++    void shouldKeepHttpFailureWhenResponseBodyIsTruncated() {
++        logDao.add(buildRecord("/system/menu/tree", null, 502, "{"));
++
++        assertEquals(LogStatusEnum.FAILURE, capturedEntity().getStatus());
++    }
++
++    @Test
++    void shouldPersistAuditLogWhenLogoutResponseIsTruncated() {
++        logDao.add(buildRecord(LOGOUT_URI, null, 200, "{"));
++
++        assertNull(capturedEntity().getCreateUser());
++    }
++
++    @Test
+     void shouldMarkFailureWhenResponseHeadersMissing() {
+         LogRecord logRecord = buildRecord("/system/user/page", null, 200, okBody());
+         when(logRecord.getResponse().getHeaders()).thenReturn(null);
