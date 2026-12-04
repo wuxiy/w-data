@@ -17,3 +17,5 @@ databaseChangeLog:
       file: db/changelog/wdata/disable-snail-job-menu.sql
   - include:
       file: db/changelog/wdata/project-role-menu.sql
+  - include:
+      file: db/changelog/wdata/datasource-menu.sql

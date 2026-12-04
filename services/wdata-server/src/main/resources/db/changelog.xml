@@ -14,4 +14,7 @@
   <changeSet id="004-project-admin-audit" author="wdata">
     <sqlFile path="db/migration/004-project-admin-audit.sql" splitStatements="false"/>
   </changeSet>
+  <changeSet id="005-datasource" author="wdata">
+    <sqlFile path="db/migration/005-datasource.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

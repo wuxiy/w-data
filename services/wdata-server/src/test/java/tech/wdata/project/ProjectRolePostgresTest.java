@@ -41,7 +41,7 @@ class ProjectRolePostgresTest {
         "att:project:query", "att:project:edit", "att:project:remove", "att:projectUserRel:list",
         "att:project:project:add", "att:projectUserRel:edit", "att:projectUserRel:remove",
         "att:project:role:list", "att:project:role:query", "att:project:role:add",
-        "att:project:role:edit", "att:project:role:remove");
+        "att:project:role:edit", "att:project:role:remove", "da:dataSource:query", "da:dataSource:assign");
     private NamedParameterJdbcTemplate jdbc;
     private TransactionTemplate tx;
     private ProjectService projects;

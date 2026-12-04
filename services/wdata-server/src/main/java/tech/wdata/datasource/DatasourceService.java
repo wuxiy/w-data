@@ -1,0 +1,455 @@
+package tech.wdata.datasource;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
+import tech.wdata.datasource.DatasourceModels.Datasource;
+import tech.wdata.datasource.DatasourceModels.Input;
+import tech.wdata.datasource.DatasourceModels.Page;
+import tech.wdata.datasource.PgDatasourceConnector.ColumnInfo;
+import tech.wdata.datasource.PgDatasourceConnector.ConnectionInfo;
+import tech.wdata.datasource.PgDatasourceConnector.TableInfo;
+import tech.wdata.project.ProjectAccess;
+import tech.wdata.project.ProjectModels.Project;
+import tech.wdata.security.IdentityClient.Principal;
+
+/** Tenant-wide source management and project-scoped access to its metadata. */
+@Service
+public class DatasourceService {
+    private static final String QUERY = "da:dataSource:query";
+    private static final String ASSIGN = "da:dataSource:assign";
+    private static final String SOURCE_FIELDS = "SELECT d.*, d.datasource_config->>'dbname' AS dbname, "
+        + "d.datasource_config->>'sid' AS schema_name, d.datasource_config->>'username' AS db_user, "
+        + "d.datasource_config->>'sslMode' AS ssl_mode, ";
+    private static final String SELECT = SOURCE_FIELDS + "EXISTS (SELECT 1 FROM wdata_datasource_secret s "
+        + "WHERE s.tenant_id=d.tenant_id AND s.datasource_id=d.id) AS has_secret FROM da_datasource d ";
+    // Configuration and ciphertext must come from one MVCC snapshot, even if a credential rotates concurrently.
+    private static final String SELECT_WITH_SECRET = SOURCE_FIELDS
+        + "s.secret_bytes, (s.secret_bytes IS NOT NULL) AS has_secret FROM da_datasource d "
+        + "LEFT JOIN wdata_datasource_secret s ON s.tenant_id=d.tenant_id AND s.datasource_id=d.id ";
+    private static final RowMapper<Source> SOURCE = DatasourceService::readSource;
+    private final NamedParameterJdbcTemplate jdbc;
+    private final TransactionTemplate transactions;
+    private final ProjectAccess projects;
+    private final DatasourceSecrets secrets;
+    private final PgDatasourceConnector connector;
+
+    public DatasourceService(NamedParameterJdbcTemplate jdbc, TransactionTemplate transactions,
+        ProjectAccess projects, DatasourceSecrets secrets, PgDatasourceConnector connector) {
+        this.jdbc = jdbc;
+        this.transactions = transactions;
+        this.projects = projects;
+        this.secrets = secrets;
+        this.connector = connector;
+    }
+
+    private record Source(long id, String name, String type, String host, int port, String database,
+        String schema, String username, String sslMode, String description, String remark, String validFlag,
+        long creatorId, String createBy, java.time.Instant createTime, String updateBy,
+        java.time.Instant updateTime, long version, boolean hasSecret) {
+        ConnectionInfo connection() { return new ConnectionInfo(host, port, database, username, sslMode); }
+    }
+
+    private record Prepared(Source current, List<Long> previousProjects, String password) {}
+    private record Metadata(Source source, String password) {}
+    private record SecretSnapshot(Source source, byte[] encrypted) {}
+
+    private static Source readSource(ResultSet rs, int row) throws SQLException {
+        return new Source(rs.getLong("id"), rs.getString("datasource_name"), rs.getString("datasource_type"),
+            rs.getString("ip"), rs.getInt("port"), rs.getString("dbname"), rs.getString("schema_name"),
+            rs.getString("db_user"), rs.getString("ssl_mode"), rs.getString("description"), rs.getString("remark"),
+            rs.getString("valid_flag"), rs.getLong("creator_id"), rs.getString("create_by"),
+            rs.getTimestamp("create_time").toInstant(), rs.getString("update_by"),
+            rs.getTimestamp("update_time").toInstant(), rs.getLong("version"), rs.getBoolean("has_secret"));
+    }
+
+    public Page<Datasource> list(Principal principal, String name, int page, int size) {
+        principal.require("da:dataSource:list");
+        if (page < 1 || size < 1 || size > 100 || (long) page * size > 1_000_000
+            || (name != null && name.length() > 128)) throw bad("分页或筛选条件无效");
+        MapSqlParameterSource args = args(principal).addValue("limit", size).addValue("offset", (page - 1) * size);
+        String where = " WHERE d.tenant_id=:tenant AND d.del_flag='0'";
+        if (name != null && !name.isBlank()) {
+            where += " AND d.datasource_name ILIKE :name ESCAPE '\\'";
+            args.addValue("name", "%" + escapeLike(name.trim()) + "%");
+        }
+        Long count = jdbc.queryForObject("SELECT count(*) FROM da_datasource d" + where, args, Long.class);
+        List<Source> rows = jdbc.query(SELECT + where + " ORDER BY d.create_time DESC,d.id DESC "
+            + "LIMIT :limit OFFSET :offset", args, SOURCE);
+        return new Page<>(rows.stream().map(source -> expose(principal, source)).toList(), count == null ? 0 : count);
+    }
+
+    public Datasource get(Principal principal, long id) {
+        principal.require(QUERY);
+        return expose(principal, source(principal, id, false));
+    }
+
+    public String create(Principal principal, Input input) {
+        principal.require("da:dataSource:add");
+        validate(input);
+        if (input.id() != null) throw bad("新增数据源不能指定编号");
+        String password = requirePassword(input.password());
+        List<Long> selected = projectIds(input.projectIds());
+        checkProjects(principal, selected, false);
+        if ("1".equals(input.validFlag())) {
+            principal.require("da:dataSource:test");
+            connector.test(connection(input), password);
+        }
+        try {
+            return transactions.execute(tx -> {
+                checkProjects(principal, selected, true);
+                Long id = jdbc.queryForObject("INSERT INTO da_datasource (tenant_id,datasource_name,"
+                    + "datasource_type,datasource_config,ip,port,description,valid_flag,remark,"
+                    + "create_by,creator_id,update_by,updater_id) VALUES (:tenant,:name,'PostgreSQL',"
+                    + "jsonb_build_object('dbname',:database,'sid',:schema,'username',:dbuser,'sslMode',:ssl),"
+                    + ":host,:port,:description,:valid,:remark,:actor,:user,:actor,:user) RETURNING id",
+                    values(principal, input), Long.class);
+                if (id == null) throw new IllegalStateException("Data source insert returned no id");
+                jdbc.update("INSERT INTO wdata_datasource_secret (tenant_id,datasource_id,secret_bytes) "
+                    + "VALUES (:tenant,:id,:secret)", args(principal).addValue("id", id)
+                    .addValue("secret", secrets.encrypt(principal.tenantId(), id, password)));
+                applyProjects(principal, id, List.of(), selected);
+                return Long.toString(id);
+            });
+        } catch (DataIntegrityViolationException ex) {
+            throw conflict("数据源名称或连接配置已存在");
+        }
+    }
+
+    public void update(Principal principal, long id, Input input) {
+        principal.require("da:dataSource:edit");
+        validate(input);
+        if (input.id() != null && !input.id().equals(Long.toString(id))) throw bad("数据源编号不一致");
+        List<Long> selected = projectIds(input.projectIds());
+        Prepared prepared = prepareEdit(principal, id, input);
+        checkProjects(principal, selected, false);
+        if ("1".equals(input.validFlag())) {
+            principal.require("da:dataSource:test");
+            connector.test(connection(input), prepared.password());
+        }
+        try {
+            transactions.executeWithoutResult(tx -> {
+                List<Long> snapshot = projectIdsFor(principal, id);
+                checkProjects(principal, union(snapshot, selected), true);
+                Source current = source(principal, id, true);
+                requireOwnerWhenUnassigned(principal, current, snapshot);
+                List<Long> locked = projectIdsFor(principal, id);
+                if (!snapshot.equals(locked) || current.version() != prepared.current().version()
+                    || !prepared.previousProjects().equals(locked)) {
+                    throw conflict("数据源或项目分配已变化，请刷新后重试");
+                }
+                checkImmutable(current, input);
+                checkPasswordTarget(current, input);
+                jdbc.update("UPDATE da_datasource SET datasource_name=:name,"
+                    + "datasource_config=jsonb_build_object('dbname',:database,'sid',:schema,"
+                    + "'username',:dbuser,'sslMode',:ssl),ip=:host,port=:port,description=:description,"
+                    + "valid_flag=:valid,remark=:remark,update_by=:actor,updater_id=:user,"
+                    + "update_time=CURRENT_TIMESTAMP,version=version+1 "
+                    + "WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",
+                    values(principal, input).addValue("id", id));
+                if (hasPassword(input.password())) {
+                    int changed = jdbc.update("UPDATE wdata_datasource_secret SET secret_bytes=:secret "
+                        + "WHERE tenant_id=:tenant AND datasource_id=:id", args(principal).addValue("id", id)
+                        .addValue("secret", secrets.encrypt(principal.tenantId(), id, input.password())));
+                    if (changed != 1) throw conflict("数据源凭据不可用");
+                }
+                applyProjects(principal, id, locked, selected);
+            });
+        } catch (DataIntegrityViolationException ex) {
+            throw conflict("数据源名称或连接配置已存在");
+        }
+    }
+
+    public void delete(Principal principal, long id) {
+        principal.require("da:dataSource:remove");
+        transactions.executeWithoutResult(tx -> {
+            List<Long> snapshot = projectIdsFor(principal, id);
+            if (!snapshot.isEmpty()) throw conflict("请先取消数据源的项目分配");
+            Source current = source(principal, id, true);
+            requireOwnerWhenUnassigned(principal, current, snapshot);
+            if (!projectIdsFor(principal, id).isEmpty()) throw conflict("项目分配已变化，请刷新后重试");
+            jdbc.update("DELETE FROM wdata_datasource_secret WHERE tenant_id=:tenant AND datasource_id=:id",
+                args(principal).addValue("id", id));
+            jdbc.update("UPDATE da_datasource SET del_flag='1',update_by=:actor,updater_id=:user,"
+                + "update_time=CURRENT_TIMESTAMP,version=version+1 WHERE tenant_id=:tenant AND id=:id",
+                args(principal).addValue("id", id));
+        });
+    }
+
+    public void test(Principal principal, Input input) {
+        principal.require("da:dataSource:test");
+        validate(input);
+        List<Long> selected = projectIds(input.projectIds());
+        checkProjects(principal, selected, false);
+        String password;
+        Prepared previous = null;
+        if (input.id() == null) {
+            principal.require("da:dataSource:add");
+            password = requirePassword(input.password());
+        } else {
+            principal.require("da:dataSource:edit");
+            previous = prepareEdit(principal, positiveId(input.id()), input);
+            password = previous.password();
+        }
+        connector.test(connection(input), password);
+        checkProjects(principal, selected, false);
+        if (previous != null) {
+            checkProjects(principal, previous.previousProjects(), false);
+            Source current = source(principal, previous.current().id(), false);
+            if (current.version() != previous.current().version()
+                || !projectIdsFor(principal, current.id()).equals(previous.previousProjects())) {
+                throw conflict("数据源或项目分配已变化，请重新测试");
+            }
+        }
+    }
+
+    public List<String> schemas(Principal principal, long projectId, long id) {
+        Metadata metadata = metadata(principal, projectId, id);
+        List<String> found = connector.schemas(metadata.source().connection(), metadata.password());
+        recheckMetadata(principal, projectId, metadata.source());
+        return found.stream().filter(metadata.source().schema()::equals).toList();
+    }
+
+    public List<TableInfo> tables(Principal principal, long projectId, long id, String schema) {
+        Metadata metadata = metadata(principal, projectId, id);
+        requireSchema(metadata.source(), schema);
+        List<TableInfo> found = connector.tables(metadata.source().connection(), metadata.password(), schema);
+        recheckMetadata(principal, projectId, metadata.source());
+        return found;
+    }
+
+    public List<ColumnInfo> columns(Principal principal, long projectId, long id, String schema, String table) {
+        Metadata metadata = metadata(principal, projectId, id);
+        requireSchema(metadata.source(), schema);
+        if (table == null || table.isBlank() || table.length() > 63 || hasControl(table)) {
+            throw bad("表名无效");
+        }
+        List<ColumnInfo> found = connector.columns(metadata.source().connection(), metadata.password(), schema, table);
+        recheckMetadata(principal, projectId, metadata.source());
+        return found;
+    }
+
+    private Prepared prepareEdit(Principal principal, long id, Input input) {
+        SecretSnapshot snapshot = secretSnapshot(principal, id);
+        Source current = snapshot.source();
+        List<Long> assigned = projectIdsFor(principal, id);
+        requireOwnerWhenUnassigned(principal, current, assigned);
+        checkProjects(principal, assigned, false);
+        checkImmutable(current, input);
+        checkPasswordTarget(current, input);
+        String password = hasPassword(input.password()) ? input.password() : decrypt(principal, snapshot);
+        return new Prepared(current, assigned, password);
+    }
+
+    private Metadata metadata(Principal principal, long projectId, long id) {
+        Project project = projects.require(principal, projectId, QUERY, false);
+        if (!"1".equals(project.validFlag())) throw notFound();
+        SecretSnapshot snapshot = secretSnapshot(principal, id);
+        Source source = snapshot.source();
+        if (!"1".equals(source.validFlag()) || !isAssigned(principal, projectId, id)) throw notFound();
+        return new Metadata(source, decrypt(principal, snapshot));
+    }
+
+    private void recheckMetadata(Principal principal, long projectId, Source previous) {
+        Project project = projects.require(principal, projectId, QUERY, false);
+        Source current = source(principal, previous.id(), false);
+        if (!"1".equals(project.validFlag()) || !"1".equals(current.validFlag())
+            || !isAssigned(principal, projectId, current.id())) throw notFound();
+        if (current.version() != previous.version()) throw conflict("数据源已变化，请重新查询");
+    }
+
+    private void requireSchema(Source source, String schema) {
+        if (schema == null || !schema.equals(source.schema())) throw notFound();
+    }
+
+    private boolean isAssigned(Principal principal, long projectId, long id) {
+        Long count = jdbc.queryForObject("SELECT count(*) FROM da_datasource_project_rel "
+            + "WHERE tenant_id=:tenant AND project_id=:project AND datasource_id=:id AND valid_flag='1'",
+            args(principal).addValue("project", projectId).addValue("id", id), Long.class);
+        return count != null && count > 0;
+    }
+
+    private String decrypt(Principal principal, SecretSnapshot snapshot) {
+        try {
+            return secrets.decrypt(principal.tenantId(), snapshot.source().id(), snapshot.encrypted());
+        } catch (IllegalArgumentException ex) {
+            throw conflict("数据源凭据不可用");
+        }
+    }
+
+    private SecretSnapshot secretSnapshot(Principal principal, long id) {
+        if (id <= 0) throw bad("数据源编号无效");
+        try {
+            return jdbc.queryForObject(SELECT_WITH_SECRET
+                + "WHERE d.tenant_id=:tenant AND d.id=:id AND d.del_flag='0'",
+                args(principal).addValue("id", id),
+                (rs, row) -> new SecretSnapshot(readSource(rs, row), rs.getBytes("secret_bytes")));
+        } catch (EmptyResultDataAccessException ex) {
+            throw notFound();
+        }
+    }
+
+    private Source source(Principal principal, long id, boolean lock) {
+        if (id <= 0) throw bad("数据源编号无效");
+        try {
+            return jdbc.queryForObject(SELECT + "WHERE d.tenant_id=:tenant AND d.id=:id AND d.del_flag='0'"
+                + (lock ? " FOR UPDATE OF d" : ""), args(principal).addValue("id", id), SOURCE);
+        } catch (EmptyResultDataAccessException ex) {
+            throw notFound();
+        }
+    }
+
+    private List<Long> projectIdsFor(Principal principal, long id) {
+        return jdbc.queryForList("SELECT project_id FROM da_datasource_project_rel WHERE tenant_id=:tenant "
+            + "AND datasource_id=:id AND valid_flag='1' ORDER BY project_id",
+            args(principal).addValue("id", id), Long.class);
+    }
+
+    private Datasource expose(Principal principal, Source source) {
+        List<String> visible = new ArrayList<>();
+        for (long id : projectIdsFor(principal, source.id())) {
+            try {
+                projects.require(principal, id, QUERY, false);
+                visible.add(Long.toString(id));
+            } catch (ResponseStatusException ex) {
+                if (ex.getStatusCode().value() != 403 && ex.getStatusCode().value() != 404) throw ex;
+            }
+        }
+        return new Datasource(Long.toString(source.id()), source.name(), source.type(), source.host(), source.port(),
+            source.database(), source.schema(), source.username(), source.sslMode(), source.description(),
+            source.remark(), source.validFlag(), visible, source.hasSecret(), source.createBy(), source.createTime(),
+            source.updateBy(), source.updateTime());
+    }
+
+    private void checkProjects(Principal principal, List<Long> ids, boolean lock) {
+        for (long id : ids) {
+            projects.require(principal, id, QUERY, lock);
+            projects.require(principal, id, ASSIGN, false);
+            if (!projects.isProjectAdmin(principal, id)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "需要关联项目的管理员权限");
+            }
+        }
+    }
+
+    private void requireOwnerWhenUnassigned(Principal principal, Source source, List<Long> assigned) {
+        if (assigned.isEmpty() && !principal.superAdmin() && source.creatorId() != principal.userId()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "未分配的数据源仅允许创建者管理");
+        }
+    }
+
+    private void applyProjects(Principal principal, long id, List<Long> previous, List<Long> selected) {
+        List<Long> removed = previous.stream().filter(project -> !selected.contains(project)).toList();
+        if (!removed.isEmpty()) {
+            Long protectedCount = jdbc.queryForObject("SELECT count(*) FROM da_datasource_project_rel "
+                + "WHERE tenant_id=:tenant AND datasource_id=:id AND valid_flag='1' "
+                + "AND dpp_assigned='1' AND project_id IN (:projects)",
+                args(principal).addValue("id", id).addValue("projects", removed), Long.class);
+            if (protectedCount != null && protectedCount > 0) {
+                throw conflict("研发模块创建的项目关联不能从此处移除");
+            }
+            jdbc.update("UPDATE da_datasource_project_rel SET valid_flag='0',update_by=:actor,updater_id=:user,"
+                + "update_time=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND datasource_id=:id "
+                + "AND project_id IN (:projects)", args(principal).addValue("id", id).addValue("projects", removed));
+        }
+        for (long project : selected) {
+            if (previous.contains(project)) continue;
+            jdbc.update("INSERT INTO da_datasource_project_rel (tenant_id,project_id,datasource_id,"
+                + "valid_flag,create_by,creator_id,update_by,updater_id) "
+                + "VALUES (:tenant,:project,:id,'1',:actor,:user,:actor,:user) "
+                + "ON CONFLICT (tenant_id,project_id,datasource_id) DO UPDATE SET valid_flag='1',"
+                + "update_by=:actor,updater_id=:user,update_time=CURRENT_TIMESTAMP",
+                args(principal).addValue("id", id).addValue("project", project));
+        }
+    }
+
+    private static void checkImmutable(Source source, Input input) {
+        if (!source.type().equals(input.datasourceType()) || !source.database().equals(input.database())
+            || !source.schema().equals(input.schema())) throw conflict("编辑时不能修改类型、数据库或 Schema");
+    }
+
+    private static void checkPasswordTarget(Source source, Input input) {
+        boolean changed = !source.host().equalsIgnoreCase(input.ip()) || source.port() != input.port()
+            || !source.username().equals(input.username()) || !source.sslMode().equals(input.sslMode());
+        if (changed && !hasPassword(input.password())) throw bad("修改主机、端口、账号或 SSL 模式时请重新输入密码");
+    }
+
+    private static ConnectionInfo connection(Input input) {
+        return new ConnectionInfo(input.ip(), input.port(), input.database(), input.username(), input.sslMode());
+    }
+
+    private static List<Long> union(List<Long> a, List<Long> b) {
+        TreeSet<Long> all = new TreeSet<>(a);
+        all.addAll(b);
+        return List.copyOf(all);
+    }
+
+    private static List<Long> projectIds(List<String> values) {
+        if (values == null || values.size() > 100) throw bad("项目分配无效");
+        Set<Long> ids = new TreeSet<>();
+        for (String value : values) {
+            if (!ids.add(positiveId(value))) throw bad("项目不能重复分配");
+        }
+        return List.copyOf(ids);
+    }
+
+    private static long positiveId(String value) {
+        try {
+            long id = Long.parseLong(value);
+            if (id > 0) return id;
+        } catch (NumberFormatException | NullPointerException ignored) { }
+        throw bad("编号无效");
+    }
+
+    private static boolean hasPassword(String password) { return password != null && !password.isEmpty(); }
+    private static String requirePassword(String password) {
+        if (!hasPassword(password) || password.length() > 1024) throw bad("请输入数据源密码");
+        return password;
+    }
+
+    private static void validate(Input input) {
+        if (input == null || !validText(input.datasourceName(), 128) || !"PostgreSQL".equals(input.datasourceType())
+            || !validText(input.ip(), 253) || !input.ip().matches("[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?")
+            || input.ip().contains("..") || input.port() == null || input.port() < 1 || input.port() > 65535
+            || !validText(input.database(), 63) || !validText(input.schema(), 63) || !validText(input.username(), 128)
+            || input.sslMode() == null || !Set.of("disable", "require", "verify-full").contains(input.sslMode())
+            || !validText(input.description(), 512) || (input.remark() != null && input.remark().length() > 512)
+            || (input.password() != null && input.password().length() > 1024)
+            || (!"0".equals(input.validFlag()) && !"1".equals(input.validFlag()))) throw bad("表单字段无效，请检查后重试");
+        projectIds(input.projectIds());
+    }
+
+    private static boolean validText(String value, int max) {
+        return value != null && !value.isBlank() && value.length() <= max && !hasControl(value);
+    }
+    private static boolean hasControl(String value) { return value.chars().anyMatch(Character::isISOControl); }
+    private static String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+    private static MapSqlParameterSource args(Principal principal) {
+        return new MapSqlParameterSource("tenant", principal.tenantId()).addValue("user", principal.userId())
+            .addValue("actor", principal.username());
+    }
+    private static MapSqlParameterSource values(Principal principal, Input input) {
+        return args(principal).addValue("name", input.datasourceName().trim())
+            .addValue("host", input.ip().toLowerCase(Locale.ROOT))
+            .addValue("port", input.port()).addValue("database", input.database()).addValue("schema", input.schema())
+            .addValue("dbuser", input.username()).addValue("ssl", input.sslMode())
+            .addValue("description", input.description()).addValue("remark", input.remark()).addValue("valid", input.validFlag());
+    }
+    private static ResponseStatusException bad(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }
+    private static ResponseStatusException conflict(String message) { return new ResponseStatusException(HttpStatus.CONFLICT, message); }
+    private static ResponseStatusException notFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "数据源不存在或无权访问"); }
+}

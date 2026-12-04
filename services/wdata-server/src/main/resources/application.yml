@@ -13,6 +13,9 @@ spring:
 wdata:
   identity:
     base-url: ${WDATA_IDENTITY_BASE_URL}
+  datasource:
+    master-key: ${WDATA_DATASOURCE_MASTER_KEY:}
+    allowed-hosts: ${WDATA_DATASOURCE_ALLOWED_HOSTS:}
   scheduler:
     enabled: ${WDATA_DS_ENABLED:false}
     base-url: ${WDATA_DS_BASE_URL:}

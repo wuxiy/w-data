@@ -141,6 +141,11 @@ public class ProjectService {
         if (others != null && others > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "请先移除其他项目成员");
         }
+        Long dataSources = jdbc.queryForObject("SELECT count(*) FROM da_datasource_project_rel "
+            + "WHERE tenant_id=:tenant AND project_id=:id AND valid_flag='1'", values, Long.class);
+        if (dataSources != null && dataSources > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "请先取消项目的数据源分配");
+        }
         jdbc.update("UPDATE att_project_user_rel SET del_flag='1',update_by=:username,updater_id=:user,"
             + "update_time=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND project_id=:id AND del_flag='0'",
             values);
