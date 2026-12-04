@@ -9,7 +9,7 @@
 # individually when missing):
 #   tools/check-doc-timeliness.mjs  — normative docs must carry no history
 #                                     (docs/guides/doc-organization.md)
-#   tools/check-docs-garbled.mjs    — encoding-garbled text detection
+#   tools/check-docs-garbled.mjs    — encoding-garbled text detection (blocking mode)
 #   tools/plan-status.mjs --check   — staged plan ledger structure
 #                                     (docs/guides/plan-authoring-and-execution.md)
 #   tools/plan-status.mjs --roadmap — staged roadmap checkbox structure
@@ -40,7 +40,8 @@ if [ -f tools/check-doc-timeliness.mjs ]; then
 fi
 
 if [ -f tools/check-docs-garbled.mjs ]; then
-  if out=$(node tools/check-docs-garbled.mjs 2>&1); then
+  # blocking 模式：疑似乱码的文档拒绝提交（模板默认是诊断模式）
+  if out=$(node tools/check-docs-garbled.mjs --blocking 2>&1); then
     printf '%s\n' "$out" | tail -5
   else
     echo "[pre-commit][garbled] DENY:"

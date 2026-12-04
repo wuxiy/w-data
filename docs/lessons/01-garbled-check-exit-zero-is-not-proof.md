@@ -29,7 +29,7 @@ onboarding 的三份计划都把 `node tools/check-docs-garbled.mjs` 当作验�
 - 在输出中核对扫描数量。
 - 保持真实索引为空。
 
-该模式已在三份计划中重复出现，按提升阶梯已到“可提升为检查脚本”一级；是否在 `tools/` 增加封装脚本或在 pre-commit 钩子中启用 `--blocking`，涉及修改模板自带的工具与钩子，由人决定（见 `docs/plans/onboarding/2026-12-05-0130-onboarding-leftovers-plan.md` 的 `## Deferred But Adjudicated`）。
+该模式已在三份计划中重复出现，按提升阶梯已到‘可提升为检查脚本’一级并已提升：本仓库的 `.githooks/pre-commit` 以 `--blocking` 运行 `tools/check-docs-garbled.mjs`（项目所有者决定；该钩子是模板自带的文件，这处相对模板的本地改动在升级模板时需要保留）。已知误报：判定是累加计分的启发式，一个文件中累计出现多个非汉字的非 ASCII 字母（如带重音的拉丁字母、希腊字母、假名）或零宽字符就会达到拒绝阈值。被拒绝时先看 `_tmp/docs-garbled-check` 下的报告确认是否误报——是误报就改写该处文本（例如换成 ASCII 写法），不要绕过钩子。
 
 ## 相关文件
 

@@ -60,7 +60,7 @@ Rules:
 
 ## Protected Areas
 
-> 本表由 onboarding 依据既有文档与代码提出，待人工确认；确认前对任何存疑项按更严格一档执行。在人工确认之前，本表中 AI 提出的 `plan-first` / `none` 条目不得被当作放宽自主度的依据。
+> 本表经项目所有者确认。对任何存疑项按更严格一档执行；放宽任何条目，或把 `plan-first` / `ask first` 改为更宽松的级别，都需要新的人工确认。
 
 If this table still contains placeholders, AI must treat payment, auth/permissions, data deletion, database/model shape, deployment, and external integrations as `ask-first` or `blocked` until the table is replaced with real entries or explicit `none`.
 

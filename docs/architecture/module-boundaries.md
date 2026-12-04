@@ -30,12 +30,12 @@
 - `tech.wdata.scheduler` 读写项目侧的表：`SchedulerProjectSynchronizer` 以 `att_project` 为认领与对账的关联条件，并在 `link` 成功时回写 `att_project.code`。
 - `ProjectModels.Project` 记录携带 `schedulerStatus`（取自关联表 `status`）与 `schedulerCanRecheck`（由 `ProjectAccess.withPermissions` 计算：调用者是该项目管理员且持有 `att:project:edit`）。前端 `apps/web/src/lib/api/project.ts` 以 `SchedulerProjectStatus` 类型与状态文案消费这两个字段。
 
-### 待人工裁决：调度关联状态与目标规则的关系
+### 登记在册的偏离：调度关联状态与目标规则的关系
 
 - 现行目标规则（`docs/architecture/system-architecture.md` §4）：模块“不相互直接修改私有表或把 DS/SeaTunnel API 的细节传到页面”，DS 适配与远端调用独立封装。
 - 与规则一致的部分：DS 客户端与远端调用全部封装在 `tech.wdata.scheduler`；`project` 包与页面不接触 DS 的地址、令牌或协议类型。
-- 存在张力的部分：项目实体与页面携带调度关联状态字段（`schedulerStatus`、`schedulerCanRecheck`），且 `project` 与 `scheduler` 互相直接读写对方领域内的表（见上节）。项目实体没有携带 DS 客户端或 DS API 细节；但“关联状态字段是否属于规则要禁止的渗入”“关联表是否属于模块私有表”没有人工结论。
-- 处置：本条是已登记的待裁决事项。AI 不自行改代码，不把被争议的规则写成现状，也不把现状写成规则。由人工二选一——在 `docs/roadmaps/qdata-migration-roadmap.md` 登记解耦工作项，或在本文件确认保留为已知的现状偏离。裁决之前，涉及这两个包或 `wdata_scheduler_project` 的改动按 `docs/context/ai-autonomy-policy.md` 的受保护区域处理。
+- 存在张力的部分：项目实体与页面携带调度关联状态字段（`schedulerStatus`、`schedulerCanRecheck`），且 `project` 与 `scheduler` 互相直接读写对方领域内的表（见上节）。项目实体没有携带 DS 客户端或 DS API 细节；但“关联状态字段是否属于规则要禁止的渗入”“关联表是否属于模块私有表”是下述工作项要消除的偏离。
+- 处置：本偏离由 `docs/roadmaps/qdata-migration-roadmap.md` 的 M3-WI35 承接解耦（排在 WI13 之前）。在该工作项完成之前，涉及这两个包或 `wdata_scheduler_project` 的改动按 `docs/context/ai-autonomy-policy.md` 的受保护区域处理；本节对现状的描述在解耦落地并由其交付计划更新之前保持有效。AI 不自行改代码。
 
 ## Target Domain Modules
 

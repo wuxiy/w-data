@@ -30,7 +30,8 @@ audit-rounds: 0
 - [x] WI10 项目、成员、项目切换纵向切片及 PostgreSQL 持久化 (Owner: `docs/design/project-management.md`; Evidence: `docs/logs/2026/12-02.md`)
 - [x] WI11 项目角色、成员授权与最后管理员保护 (Owner: `docs/design/project-management.md`; Evidence: `docs/logs/2026/12-03.md`)
 - [x] WI12 DS 项目关联：先落库登记、未知结果只查询对账、删除保护 (Owner: `docs/design/project-management.md`; Evidence: `docs/logs/2026/12-03.md`)
-- [ ] WI13 DS 已关联项目的远端删除、历史 code 认领与重新核验闭环 (Owner: `docs/design/project-management.md`)
+- [ ] WI35 解耦 `project` 与 `scheduler`：两个包不再直接读写对方领域内的表，项目模型中的调度关联状态（`schedulerStatus`、`schedulerCanRecheck`）改经明确契约暴露 (Owner: `docs/architecture/module-boundaries.md`)
+- [ ] WI13 DS 已关联项目的远端删除、历史 code 认领与重新核验闭环 (Owner: `docs/design/project-management.md`; deps: WI35)
 - [ ] WI14 普通成员真实身份浏览器全流程及 qData 参考环境逐角色 UX 对照 (deps: WI9)
 - [ ] WI15 并发撤销多名管理员、ContiNew 用户停用、多节点身份缓存一致性验证
 
@@ -81,7 +82,7 @@ audit-rounds: 0
 
 - **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）。注：上述勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
 - **未接入**：SeaTunnel、Doris、AgentScope、数据源研发侧入口及其他数据源类型。
-- **已知未修复**：消息 WebSocket 在 URL 中携带访问令牌（WI3）、两条 Playwright 回归在系统 Chrome 158 下间歇性失败（WI6）、远程实验服务器保留容器与数据卷状态在 SSH 超时后未确认（WI5）。
+- **已知未修复**：消息 WebSocket 在 URL 中携带访问令牌（WI3）、两条 Playwright 回归在系统 Chrome 158 下间歇性失败（WI6）、远程实验服务器保留容器与数据卷状态在 SSH 超时后未确认（WI5）、`project` 与 `scheduler` 两包互相直接读写对方领域内的表（WI35）。
 
 ## Dependency Graph
 

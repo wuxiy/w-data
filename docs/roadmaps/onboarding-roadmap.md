@@ -21,12 +21,13 @@ audit-rounds: 0
 - [x] WI9 Migrate the pre-AGE project docs into the AGE layout and dissolve the parallel status ledgers (`tasks/todo.md`, `docs/qdata-migration-progress.md`) into roadmap checkboxes and `docs/logs/` history (Owner: `docs/index.md`)
 - [x] WI10 Prune one-shot scaffold leftovers and wire the document-hygiene pre-commit hook (Owner: `AGENTS.md`)
 - [x] WI11 Reconcile the cross-plan leftovers reported by the closure audits: the project-context E2E row (both suites have now run), the runtime guide's pnpm invocation, the AGENTS.md skills-row template phrase, the migration roadmap's dependency-graph caption; record lesson 01 for the garbled-check gate (Owner: `docs/context/project-context.md`; deps: WI8)
+- [x] WI12 Apply the owner decisions given after the onboarding review: keep `Documentation freshness` at `partially stale`, confirm the Protected Areas table, register the decoupling work item for the `project` / `scheduler` packages, and run the pre-commit garbled check in blocking mode (Owner: `docs/context/project-context.md`; deps: WI11)
 
 ## Current Baseline
 
 - context, architecture, design and requirements owner docs, the routers (docs/index.md, AGENTS.md, README.md) and the migration roadmap are filled and closure-audited; the pre-AGE docs live in the AGE layout and the parallel status ledgers are dissolved
 - the first verification baseline is recorded under docs/logs/2026/
-- two statements wait for human confirmation: `Documentation freshness` is `partially stale` and the Protected Areas table is marked as onboarding-proposed (see `docs/context/`)
+- owner decisions are recorded in `docs/logs/2026/12-05.md`: `Documentation freshness` stays `partially stale` and the Protected Areas table is confirmed (see `docs/context/`)
 
 ## Framework / Platform Reuse
 
@@ -37,6 +38,6 @@ audit-rounds: 0
 ## Rules
 
 - plans of this roadmap live under `docs/plans/onboarding/`
-- work items that share one result surface and one closure criteria set may share one plan (`docs/guides/roadmap-authoring.md`, Work-Item ↔ Plan Mapping); current mapping: WI9–WI10 → legacy-docs-migration plan; WI1–WI4 and WI6 → age-technical-baseline plan; WI5, WI7, WI8 → age-product-baseline-and-routing plan; WI11 → onboarding-leftovers plan
+- work items that share one result surface and one closure criteria set may share one plan (`docs/guides/roadmap-authoring.md`, Work-Item ↔ Plan Mapping); current mapping: WI9–WI10 → legacy-docs-migration plan; WI1–WI4 and WI6 → age-technical-baseline plan; WI5, WI7, WI8 → age-product-baseline-and-routing plan; WI11 → onboarding-leftovers plan; WI12 → owner-decisions plan
 - WI1 creates `docs/input/` with its first real content (the project scan) — on-demand directory rule per `docs/guides/doc-organization.md`
 - tick a checkbox only after the delivering plan's closure audit passes

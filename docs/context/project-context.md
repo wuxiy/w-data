@@ -26,7 +26,7 @@
 - Primary users: 个人研究者（单机研究环境，非生产部署）
 - Documentation freshness: `partially stale`
 
-> owner docs 由 onboarding 依据真实仓库重建，待人工确认后改为 `fresh`——AI 不得自行标记为 `fresh`。
+> 项目所有者决定保持 `partially stale`：仍须按切片核实其需求、owner doc、codebase-map 路由与涉及代码是否为 fresh；改为 `fresh` 只能由人工进行，AI 不得自行标记。
 
 **Freshness gating:**
 
