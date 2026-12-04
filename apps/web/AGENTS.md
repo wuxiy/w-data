@@ -1,6 +1,6 @@
 # continew-ui
 
-ContiNew Admin 前端（React 19 / Vite 8 / shadcn/ui / Tailwind 4）。项目接口及验证范围见[项目管理切片](../../docs/project-management-slice.md)；本文件只写前端目录内「看代码看不出来、且容易做错」的事。
+ContiNew Admin 前端（React 19 / Vite 8 / shadcn/ui / Tailwind 4）。项目接口及验证范围见[项目管理](../../docs/design/project-management.md)；本文件只写前端目录内「看代码看不出来、且容易做错」的事。
 
 ## 技术栈
 

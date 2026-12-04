@@ -1,0 +1,22 @@
+# Analysis Index
+
+Use this directory for research, design tradeoffs, comparisons, and conclusions that are useful but not part of the active architecture contract.
+
+## Good Fits
+
+- compare two candidate architectures
+- capture rejected options and why they lost
+- summarize external article takeaways before converting them into owner docs
+- analyze why source input was insufficient or misleading before implementation
+
+## Records
+
+- [qData 改造初步方案（ContiNew + SeaTunnel）](2026-12-01-0900-qdata-continew-seatunnel-plan.md) — 初版渐进迁移调研与 SeaTunnel 3.1.0 评估；已被 `2026-12-01-1000-w-data-target-architecture.md` 取代，保留供追溯。
+- [w-data 目标架构与改造方案](2026-12-01-1000-w-data-target-architecture.md) — 确定 AgentScope / ContiNew / SeaTunnel / DolphinScheduler / Doris / PostgreSQL 选型后的版本证据、集成契约与迁移风险；架构边界已细化至 `docs/architecture/system-architecture.md`，本文供版本与连接器细节参考。
+- [DS / Zeta 无消息队列可观测性验证](2026-12-02-1000-ds-zeta-observability-validation.md) — 隔离单机环境下真实 DS 3.4.3 Shell + 登记原型 + Zeta 3.1.0 的 O01–O11 实测记录；支撑“现阶段不新增消息队列”决策，供 `docs/architecture/system-architecture.md` 与后续批集成实施参考。
+
+## Filename Guidance
+
+Prefer dated filenames:
+
+- `docs/analysis/YYYY-MM-DD-HHmm-topic.md`

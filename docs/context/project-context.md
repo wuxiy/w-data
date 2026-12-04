@@ -1,0 +1,101 @@
+# Project Context
+
+## Purpose
+
+本文件提供 AI 代理在开展实质工作前所需的最短静态基线：项目身份、文档新鲜度、技术栈与真实验证命令。
+
+原地更新，不创建带日期的副本。
+
+本文件刻意**不**记录“当前正在做什么”。进行中的工作通过扫描 `docs/plans/` 下未完成的计划获取。
+
+## Companion Context Files
+
+本文件是 AI 入口。以下 `docs/context/` 配套文件按需阅读——协调会话先加载本文件，再路由到对应配套文件：
+
+| File | When to read |
+| --- | --- |
+| `ai-autonomy-policy.md` | 修改代码、数据模型或产品行为前——自主度级别、受保护区域、评审者可用性 |
+| `codebase-map.md` | 定位代码、跨模块修改或进入不熟悉区域时——入口清单、常见变更路由、脆弱文件 |
+
+当事实冲突或权威文档不明确时，先读 `docs/guides/doc-organization.md`（Source-Of-Truth Precedence 与 Legacy Or Stale-Docs Mode）。
+
+## Project Identity
+
+- Project name: w-data
+- Product type: 个人研究用数据平台：以 ContiNew Admin 为底座，参照 qData 开源版 1.6.9 逐步迁移数据平台能力；当前已实现 ContiNew 基础管理底座、项目管理、PostgreSQL 数据源首条切片，不是完整数据中台
+- Primary users: 个人研究者（单机研究环境，非生产部署）
+- Documentation freshness: `partially stale`
+
+> owner docs 由 onboarding 依据真实仓库重建，待人工确认后改为 `fresh`——AI 不得自行标记为 `fresh`。
+
+**Freshness gating:**
+
+- 若新鲜度为 `stale` 或 `unknown`，AI 仅可调研、审计与起草对齐文档，不得在基线重建或人工确认预期行为前实现产品行为。
+- 若新鲜度为 `partially stale`，AI 仅可实现其需求、owner doc、codebase-map 路由与涉及代码区域已核实为 fresh 的切片；否则按 `plan-first` 或 `research-only` 处理。
+- AI 不得在无人工确认或经人工批准的 owner-doc 证据时将文档标记为 `fresh`。
+
+## Current Technical Baseline
+
+- Frontend stack: `apps/web`（包名 `continew-ui`，版本 `5.0.0-SNAPSHOT`）——React `^19.3.1`、Vite `8.0.5`、TypeScript `^7.0.2`、TanStack Router / Query / Table、Tailwind CSS `^4.3.3`、shadcn/ui（base-nova 风格）、zustand、zod；oxlint + oxfmt；Vitest `^5.1.0`、`@playwright/test` `^1.65.1`；`engines.node` `^22.0.0`、`packageManager` `pnpm@12.9.1`。
+- Backend stack: `/services/wdata-server`（`tech.wdata:wdata-server:0.1.0-SNAPSHOT`）——parent `top.continew.starter:continew-starter:3.0.0`、Spring Boot 4.1.1、Java 17、Spring WebMVC + Spring JDBC + Liquibase + Validation + PostgreSQL 驱动，无 ORM；业务包为 `project`、`datasource`、`scheduler`、`security`。独立身份服务是固定提交 `e9a6c72ab7d98e6b8f530c1253c0b3ed2b63b1a9` 的 ContiNew Admin，经 `/scripts/prepare-continew-admin.sh` 重放补丁与覆盖层构建，消费 Starter 3.0.0 / Spring Boot 4.1.1 / Java 17，依赖 PostgreSQL 与 Redis；DolphinScheduler 项目关联为可选集成，默认关闭。
+- Database/model source: PostgreSQL。业务表由 `/services/wdata-server/src/main/resources/db/changelog.xml` 登记的 `/services/wdata-server/src/main/resources/db/migration/` 下 `001`–`005` SQL 维护；Admin 的表与菜单种子由覆盖层入口 `/integrations/continew-admin/overlay/continew-server/src/main/resources/db/changelog/db.changelog-wdata-postgresql.yaml` 维护。
+
+## Verification Commands
+
+| Purpose | Command |
+| --- | --- |
+| Install dependencies | `cd apps/web && pnpm install --frozen-lockfile`（实测 exit=0） |
+| Run app locally | 未执行验证——需先按 `docs/guides/runtime-environment.md` 准备 PostgreSQL、Redis 与 ContiNew Admin（独立身份服务），再启动业务服务（`java -jar target/wdata-server-0.1.0-SNAPSHOT.jar`）与 `cd apps/web && pnpm dev` |
+| Typecheck / compile check | `cd apps/web && pnpm typecheck`（实测 exit=0）；后端编译由下方 `mvn verify` 覆盖 |
+| Build | `cd apps/web && pnpm build`（实测 exit=0）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn verify`（实测 exit=0） |
+| Lint / static check | `cd apps/web && pnpm fmt:check`（实测 exit=0）；`cd apps/web && pnpm lint`（实测 exit=0） |
+| Unit tests | `cd apps/web && pnpm test`（实测 exit=0，18 个文件 182 项）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn verify`（实测 exit=0：52 项中 13 项通过、39 项因缺少隔离 PostgreSQL / DolphinScheduler / 真实数据源环境变量而跳过——跳过不是通过） |
+| E2E / integration tests | 前端两条套件已在系统 Chrome（经 `WDATA_E2E_BROWSER` 指定）下运行并各通过 3 项（实测 exit=0）：`cd apps/web && pnpm e2e:project`、`cd apps/web && pnpm exec playwright test -c playwright.datasource.config.ts`；两条套件存在间歇性失败，见 `docs/roadmaps/qdata-migration-roadmap.md` 的 M1-WI6。后端：设置 `WDATA_TEST_DB_URL`、`WDATA_TEST_DB_USER`、`WDATA_TEST_DB_PASSWORD`（指向已执行本项目迁移的隔离库）等 `WDATA_TEST_*` 变量后运行 `mvn verify`，变量与测试的对应关系见 `docs/input/project-scan.md` |
+
+**工具链注意事项：**
+
+- pnpm 版本须等于 `apps/web/package.json` 的 `packageManager`（`pnpm@12.9.1`）：在 `apps/web` 内执行 `pnpm --version` 并确认输出 `12.9.1`。本机 PATH 上的 pnpm 入口固定为 10.33.0，依赖 pnpm 按 `packageManager` 自动切换版本，在仓库根目录或其他目录执行会得到 10.33.0。本机 `corepack pnpm` 不可用（缓存缺少 12.9.1，报 `MODULE_NOT_FOUND`）。
+- 后端命令需 JDK 17+；本机默认 Java 与 Maven 默认运行时均为 8，执行 Maven 前必须把 `JAVA_HOME` 指向 JDK 17（macOS 用 `/usr/libexec/java_home -v 17`）。
+- Playwright（`@playwright/test` 1.65.1）需要版本 1255 的 chromium；本机未安装时用 `WDATA_E2E_BROWSER` 指向系统 Chrome，或先在 `apps/web` 执行 `pnpm exec playwright install chromium`。
+- Node 版本以 `engines.node`（`^22.0.0`）为准。
+
+## Optional Layers Currently In Use
+
+仅勾选本项目实际维护的可选层：
+
+- [ ] `docs/discussions/`
+- [ ] `docs/audits/`
+- [ ] `docs/testing/`
+- [x] `docs/skills/`
+- [x] `docs/analysis/`
+- [ ] `docs/retrospectives/`
+- [x] `docs/lessons/`
+- [x] `docs/references/`
+- [x] `docs/input/`
+
+## AI Block Conditions
+
+遇到以下任一情况，AI 必须停止并等待人工输入：
+
+- 验证命令全部为占位符且无法从项目推断
+- 改动涉及支付或数据删除路径，而既无测试覆盖也无描述预期行为的 owner doc
+- 没有任何需求或 owner doc 描述改动预期行为——禁止在真空中实现（是否存在的判断依据是 `docs/requirements/` 与 `docs/design/`，不是本文件的某个字段）
+- 改动项目、数据源或 DolphinScheduler 远端资源的删除路径，而没有测试与 owner doc
+- 改动 `IdentityFilter`、`IdentityClient` 或 Admin 身份覆盖层的跨应用身份与租户校验，而没有真实 Admin 会话验证
+- 改动凭据处理（`WDATA_DATASOURCE_MASTER_KEY` 加密、DolphinScheduler 令牌、允许连接主机名单）
+- 更换固定上游基线（ContiNew Admin 固定提交、补丁集、qData 基线提交）
+
+以上为 `AGENTS.md`、`docs/context/ai-autonomy-policy.md`、事实源冲突规则与计划 / 闭环审计规则之外，本项目专属的硬停条件。
+
+对于不影响用户可见行为、契约、受保护区域或闭环证据的局部歧义，可将假设写入相关文档并按自主度策略推进，同时显式标明待人工复核的假设。
+
+## Notes For AI Agents
+
+- 若本文件为空或过时，在大规模实现前先更新上下文。
+- **当前进行中的工作**：查看 `docs/plans/` 下未完成的计划，不在本文件维护。
+- AI 自主度默认为 `implement`，受上方文档新鲜度与 `ai-autonomy-policy.md` 受保护区域门控；工作项级自主度标签维护在路线图，不在本文件。
+- AI 可依据真实仓库证据修正事实性上下文，但不得在无人工确认时将过时文档标为 `fresh` 或放宽受保护区域。
+- 若验证命令尚未替换为真实可执行命令，不得报告验证通过。
+- 测试与实验只使用隔离数据库、隔离容器与合成数据，不修改外部 w-continew 工作区、服务器既有容器或真实业务源。
+- 凭据与密钥只经运行环境注入，不写入仓库、日志或计划文件。
+- 修改 `apps/web` 前先阅读 `apps/web/AGENTS.md`。

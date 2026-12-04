@@ -1,6 +1,6 @@
 # DS / Zeta 可观测性实验
 
-本目录是一次性验证用的实验资产，不是 w-data 生产服务。完整范围、计划和结果见 [验证记录](../../docs/ds-zeta-observability-validation.md)。
+本目录是一次性验证用的实验资产，不是 w-data 生产服务。完整范围、计划和结果见 [验证记录](../../docs/analysis/2026-12-02-1000-ds-zeta-observability-validation.md)。
 
 `compose.yaml` 只创建独立网络、容器和卷，不发布主机端口，不连接已有业务数据库。目标服务器上的官方二进制包置于独立目录的 `dist/`；测试凭据由执行者在该目录 `secrets/` 和独立的 Compose 环境文件中生成，不进入仓库。
 

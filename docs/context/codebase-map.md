@@ -1,0 +1,59 @@
+# Codebase Map
+
+## Purpose
+
+本文件为 AI 代理提供实时仓库的紧凑索引，避免反复搜索目录与 import。
+
+保持其足以路由常见工作，不写成完整架构文档。
+
+表中日期为最近一次对照实时仓库核实的日期；`Confidence` 表示该行与实时仓库的吻合程度（`high` 为路径与步骤均已逐一打开或列出核实），不代表该行验证步骤中的外部系统（隔离 PostgreSQL、真实 Admin 会话、干净目录重放）已经通过。
+
+## Entry Points
+
+| Area | Path | Notes | Last Verified | Confidence |
+| --- | --- | --- | --- | --- |
+| Frontend app | `apps/web/package.json`、`apps/web/vite.config.ts`、`apps/web/src/routes` | ContiNew UI 复制件；w-data 页面在 `apps/web/src/routes/(main)/(app)/basic/project` 与 `apps/web/src/routes/(main)/(app)/asset/datasource`（各含 `route.tsx` 与同级 `-components/`） | 2026-12-04 | high |
+| Frontend API & HTTP | `apps/web/src/lib/http.ts`、`apps/web/src/lib/api/project.ts`、`apps/web/src/lib/api/datasource.ts` | 统一请求封装（超时、错误提示、401 刷新、租户 ID 头）与按业务域分文件的接口定义 | 2026-12-04 | high |
+| Backend app | `/services/wdata-server/pom.xml`、`/services/wdata-server/src/main/java/tech/wdata/WdataApplication.java` | Spring Boot 业务服务，包 `project`、`datasource`、`scheduler`、`security` | 2026-12-04 | high |
+| Admin integration | `/integrations/continew-admin/0001-enable-postgresql-driver.patch` 至 `/integrations/continew-admin/0005-keep-log-on-truncated-response.patch`、`/integrations/continew-admin/overlay` | 5 个重放补丁与覆盖层（身份控制器 `WdataIdentityController`、菜单缓存刷新 `WdataMenuCacheRefresh`、Liquibase 菜单种子） | 2026-12-04 | high |
+| Tests | `apps/web/tests`、`apps/web/e2e`、`/services/wdata-server/src/test` | Vitest 单测（18 个文件）、Playwright 浏览器回归、JUnit Jupiter 后端单测与按环境变量启用的隔离集成测试 | 2026-12-04 | high |
+| Config | `/services/wdata-server/src/main/resources/application.yml`、`/services/wdata-server/src/main/resources/db/changelog.xml`、`apps/web/.env.development`、`apps/web/.env.production`、`apps/web/playwright.project.config.ts`、`apps/web/playwright.datasource.config.ts` | 服务端口与监听地址、数据库、身份服务、凭据加密、DS 开关、前后端代理地址与 Playwright 配置 | 2026-12-04 | high |
+| Scripts & experiments | `/scripts/prepare-continew-admin.sh`、`/scripts/verify-continew-foundation.mjs`、`/scripts/verify-continew-notice.mjs`、`/experiments` | Admin 干净目录重放脚本、基础底座回归脚本；`/experiments` 为隔离 PoC 的脚本与证据 | 2026-12-04 | high |
+
+## Common Change Routes
+
+| Task Type | Start Here | Then Check | Verification | Last Verified | Confidence |
+| --- | --- | --- | --- | --- | --- |
+| 新增 w-data 页面 | `apps/web/src/routes/(main)/(app)/` 下新建路由目录与 `route.tsx` | `apps/web/src/lib/api/` 对应域的接口文件（如 `apps/web/src/lib/api/project.ts`）→ `/services/wdata-server` 对应包的 controller / service 与迁移 → `/integrations/continew-admin/overlay/continew-server/src/main/resources/db/changelog/wdata/` 下的菜单种子 SQL → `apps/web/src/navigation/menu.ts` 的菜单路径匹配 | 在 `apps/web` 运行 `pnpm check`，并补充或运行对应的 Playwright 回归 | 2026-12-04 | high |
+| 新增后端接口 | `/services/wdata-server` 对应业务包的 Controller | `ProjectAccess` 权限检查、Service、`ApiExceptionHandler` 的状态码映射、`/services/wdata-server/src/test` 下的回归 | JDK 17 下 `mvn verify`；涉及隔离库的用例需设置 `WDATA_TEST_DB_URL` 等变量 | 2026-12-04 | high |
+| 修改模型 / schema | `/services/wdata-server/src/main/resources/db/migration/` 下新增 `00N` 编号的 SQL | 登记到 `/services/wdata-server/src/main/resources/db/changelog.xml`，同步 Service 与 Models | 在已执行迁移的隔离 PostgreSQL 上运行 `mvn verify` | 2026-12-04 | high |
+| 修改权限 | `ProjectAccess`、`ProjectRoleService` | `/integrations/continew-admin/overlay/continew-server/src/main/resources/db/changelog/wdata/` 下的菜单种子 SQL、`apps/web/src/lib/permission.ts`、`wdata_project_permission` 权限码种子 | 后端权限回归 + `pnpm check` + 真实 Admin 会话验证 | 2026-12-04 | high |
+| 修复 UI 行为 | `apps/web/src/routes/(main)/(app)/` 下对应路由组件与同级 `-components/` | `apps/web/src/navigation/route-info.ts` 的标题与图标解析、`apps/web/e2e/` 下的回归用例 | 在 `apps/web` 运行 `pnpm check` 并运行对应 Playwright 回归 | 2026-12-04 | high |
+| 修改 Admin 集成 | `/integrations/continew-admin/` 下的补丁或 `overlay/` | `/scripts/prepare-continew-admin.sh` 的重放顺序、`WdataMenuCacheRefresh` 的菜单缓存刷新 | 干净目录重放并构建 Admin，再运行隔离 Admin 回归脚本 | 2026-12-04 | high |
+
+## Large Or Fragile Files
+
+| Path | Risk | Preferred Approach |
+| --- | --- | --- |
+| `apps/web/src/routeTree.gen.ts` | TanStack Router 插件自动生成的路由树，手改会被覆盖 | 不手改；改动 `apps/web/src/routes` 后由 `pnpm dev` 或 `pnpm build` 重新生成，生成结果随改动一起提交 |
+| `apps/web/pnpm-lock.yaml` | 固定上游基线的依赖快照，随意改动会造成版本漂移 | 安装始终使用 `pnpm install --frozen-lockfile`；升级依赖须有明确计划 |
+| `/services/wdata-server/src/main/resources/db/migration/` | Liquibase 校验已执行的迁移，改写历史文件会破坏升级 | 只追加新的 `00N` 编号 SQL 并登记到 `changelog.xml`，在隔离 PostgreSQL 上验证 |
+| `/integrations/continew-admin/overlay/continew-server/src/main/java/top/continew/admin/wdata/WdataIdentityController.java`、`/services/wdata-server/src/main/java/tech/wdata/security/IdentityClient.java`、`/services/wdata-server/src/main/java/tech/wdata/security/IdentityFilter.java` | 跨应用身份与租户隔离边界，错误改动会导致越权或拒绝服务 | 受保护区域；改动后必须以真实 Admin 会话验证 |
+| `/services/wdata-server/src/main/java/tech/wdata/datasource/DatasourceSecrets.java` | AES-GCM 凭据加解密，密文与租户 / 数据源标识绑定；密钥遗失后历史密文无法恢复 | 受保护区域；保持 `DatasourceSecretsTest` 覆盖，禁止明文凭据进入日志 |
+| `/services/wdata-server/src/main/java/tech/wdata/scheduler/DolphinSchedulerProjectGateway.java`、`/services/wdata-server/src/main/java/tech/wdata/scheduler/SchedulerProjectSynchronizer.java` | 远端创建与未知结果对账的状态机，误改会导致重复创建或错误认领 | 受保护区域；保持“先落库、未知结果只查询不重发”的不变量 |
+| `/experiments` | 隔离 PoC 的证据文件与脚本 | 只读参考，不在常规开发中修改 |
+
+## Project-Specific Search Hints
+
+- Consumer plan inventory: `node tools/plan-status.mjs --list`; unfinished query: `--unfinished`. Use built-in Read tools for actual plan content. The delivery workflow is in `docs/guides/roadmap-goal-execution.md`.
+- 常用文件模式：`apps/web/src/routes/(main)/(app)/` 下的 `route.tsx` 与 `-components/`、`apps/web/src/lib/api/` 按域分文件的接口、`/services/wdata-server/src/main/java/tech/wdata/` 下按包组织的 Java 源码、`/services/wdata-server/src/main/resources/db/migration/` 下的编号 SQL。
+- 常用内容锚点（类名 / 方法名）：`IdentityFilter`、`IdentityClient`、`ProjectAccess`、`ProjectRoleService`、`ApiExceptionHandler`、`DatasourceSecrets`、`PgDatasourceConnector`、`SchedulerProjectSynchronizer`、`DolphinSchedulerProjectGateway`、`findMenuByPath`（定义在 `apps/web/src/navigation/menu.ts`，由 `apps/web/src/navigation/route-info.ts` 调用）。
+- 禁止手改的生成文件：`apps/web/src/routeTree.gen.ts`。
+
+## Update Rule
+
+当变更引入新的主要入口、移动公共代码、新增测试位置或反复导致代理重新探索同一路径时，同步更新本文件。
+
+若表中路径缺失、仍含占位符或实时 import 与本图矛盾，不得将本图视为权威；须先核实实时仓库并更新本图或将对应行标为 `low` 置信度再实施。
+
+若 `Last Verified` 距今较久、早于重大结构变更，或任务触及某一行路由的边界，依赖该行前先核实实时仓库。低置信度行在实时核实后不阻断低风险工作，但受保护区域、迁移或跨模块的工作应在实施前更新该行。

@@ -1,0 +1,13 @@
+# 参考资料索引
+
+本目录存放稳定查询材料，不是规范性规则或已验收实现；来源为 [qData 固定提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23`](https://github.com/qiantongtech/qData/tree/5a455b421e07c1ac567930b6e7547e3f4c110e23)，原始许可文本随附于 `qdata-1.6.9/qdata-1.6.9-LICENSE.txt`。
+
+## 清单
+
+- [qData 1.6.9 源码对照清单](qdata-1.6.9/README.md) — 菜单种子（439 条）、菜单与页面源码匹配（77 条 `C` 菜单）、初始建表（185 张）、字段（3,031 个）、前端源码文件（730 个）、按业务域的源码对照起点及 qData 原始许可文本。
+- [qData 底层组件清单](qdata-component-inventory.md) — qData 1.6.9 固定源码、POM、Compose 配置及文档中的组件与版本声明盘点。
+
+## 使用边界
+
+- 本目录内容仅反映固定源码与配置盘点，不代表对应能力已迁移、已兼容或已通过运行验证。
+- 业务保留规则见 `docs/requirements/qdata-capability-preservation.md`；迁移进度与工作项状态见 `docs/roadmaps/qdata-migration-roadmap.md`。

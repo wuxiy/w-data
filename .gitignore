@@ -6,3 +6,6 @@
 /experiments/**/dist/
 **/.env.local
 **/*.log
+.env
+_tmp/
+tmp/

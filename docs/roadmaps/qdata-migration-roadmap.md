@@ -1,0 +1,108 @@
+---
+audit-rounds: 0
+---
+
+# qData 迁移路线图
+
+> 事实源：以 qData 开源版固定提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23` 为业务对照，保留可达的菜单、表单、字段、业务模型和操作流程；以 w-continew 跟踪的 ContiNew 为身份、租户、平台权限及界面风格基础，用 React 重写业务页面。目标组件为 PostgreSQL、DolphinScheduler、SeaTunnel、Doris 和 AgentScope；现阶段不新增消息队列。
+>
+> Owner Docs：[qData 能力保留需求](../requirements/qdata-capability-preservation.md) · [系统架构设计](../architecture/system-architecture.md) · [qData 1.6.9 源码对照清单](../references/qdata-1.6.9/README.md)
+
+## Work Item Status
+
+### M1 — ContiNew 管理底座
+
+- [x] WI1 PostgreSQL 适配补丁与身份、菜单覆盖层从固定 Admin 提交重放 (Owner: `docs/design/continew-foundation.md`; Evidence: `docs/logs/2026/12-02.md`)
+- [x] WI2 基础管理菜单接入及只读接口、权限拒绝、页面可达回归 (Owner: `docs/design/continew-foundation.md`; Evidence: `docs/logs/2026/12-02.md`)
+- [ ] WI3 修复消息 WebSocket 在 URL 中携带访问令牌的问题，并验证握手认证与断线恢复 (Owner: `docs/design/continew-foundation.md`)
+- [ ] WI4 多节点缓存、真实邮件 / 短信 / 文件存储及全部表单的部署验证 (Owner: `docs/design/continew-foundation.md`)
+- [ ] WI5 核实远程实验服务器上保留的测试容器与数据卷状态（SSH 超时后未确认）
+- [ ] WI6 消除 Playwright 回归的间歇性失败（project-role-form 复选框点击超时；datasource 保存按钮被 toast 关闭按钮拦截）
+
+### M2 — P0 基线与追踪
+
+- [x] WI7 qData 1.6.9 固定基线清单：菜单种子、建表、字段、前端源码 (Owner: `docs/references/qdata-1.6.9/README.md`; Evidence: `docs/logs/2026/12-01.md`)
+- [ ] WI8 按业务域补齐菜单、字段、行为、接口、权限、表及依赖的对应台账，固定依赖和许可证来源 (Owner: `docs/requirements/qdata-capability-preservation.md`)
+- [ ] WI9 核验菜单种子中 3 条父节点缺失、6 条组件路径未匹配的条目（需 qData 参考环境） (deps: WI8)
+
+### M3 — P1 项目权限与调度项目
+
+- [x] WI10 项目、成员、项目切换纵向切片及 PostgreSQL 持久化 (Owner: `docs/design/project-management.md`; Evidence: `docs/logs/2026/12-02.md`)
+- [x] WI11 项目角色、成员授权与最后管理员保护 (Owner: `docs/design/project-management.md`; Evidence: `docs/logs/2026/12-03.md`)
+- [x] WI12 DS 项目关联：先落库登记、未知结果只查询对账、删除保护 (Owner: `docs/design/project-management.md`; Evidence: `docs/logs/2026/12-03.md`)
+- [ ] WI13 DS 已关联项目的远端删除、历史 code 认领与重新核验闭环 (Owner: `docs/design/project-management.md`)
+- [ ] WI14 普通成员真实身份浏览器全流程及 qData 参考环境逐角色 UX 对照 (deps: WI9)
+- [ ] WI15 并发撤销多名管理员、ContiNew 用户停用、多节点身份缓存一致性验证
+
+### M4 — P2 数据源
+
+- [x] WI16 PostgreSQL 数据源首条切片：登记、加密凭据、项目分配、连接测试、表列发现 (Owner: `docs/design/datasource-management.md`; Evidence: `docs/logs/2026/12-04.md`)
+- [ ] WI17 对照 qData 资产与研发两个入口的项目语义 (Owner: `docs/requirements/qdata-capability-preservation.md`)
+- [ ] WI18 以真实隔离 Doris 验证连接、权限和元数据，并接入 Doris 及其他数据源类型 (Owner: `docs/design/datasource-management.md`; deps: WI17)
+- [ ] WI19 数据源导入导出、任务引用检查及普通成员真实浏览器全流程 (Owner: `docs/design/datasource-management.md`; deps: WI17)
+
+### M5 — P3 批集成与调度
+
+- [ ] WI20 锁定 DolphinScheduler / SeaTunnel / Doris / PostgreSQL 的实施版本与制品校验，并确定接入的源库、批 / CDC 表与敏感数据范围（人工决策；对应 `docs/architecture/system-architecture.md` §10 第 2、4 条）
+- [ ] WI21 保留任务配置流程，完成一个由 DS 调度的 PostgreSQL → SeaTunnel → Doris 批任务并展示状态和日志 (Owner: `docs/architecture/system-architecture.md`; deps: WI18, WI20)
+- [ ] WI22 手动 / 定时、结果对账、失败 / 停止、重复与未知状态、真实 DS / Zeta 重启与日志验证 (deps: WI21)
+- [ ] WI23 正式实现跨尝试目标单写准入、Worker 身份与迟到提交防护 (Owner: `docs/architecture/system-architecture.md`; deps: WI21)
+- [ ] WI24 CDC 持续同步与恢复：checkpoint、复制槽、2PC、丢槽处理与对账 (Owner: `docs/architecture/system-architecture.md`; deps: WI22)
+
+### M6 — P4 建模与数仓
+
+- [ ] WI25 分层、业务 / 主题域、标准、逻辑模型和字段 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI18)
+- [ ] WI26 完成一条 Doris 物化链并核对物化状态与目标结果 (deps: WI25)
+
+### M7 — P5 质量、治理和资产
+
+- [ ] WI27 质量规则与向导按独立切片交付 (deps: WI17)
+- [ ] WI28 质量明细（MongoDB）与血缘（Neo4j）的 PostgreSQL 替代方案原型验证 (deps: WI17)
+- [ ] WI29 元数据、资产目录 / 详情、血缘按独立切片交付 (deps: WI28)
+
+### M8 — P6 数据服务
+
+- [ ] WI30 API 定义、参数、测试与发布 (deps: WI17)
+- [ ] WI31 申请授权、调用与日志 (deps: WI30)
+
+### M9 — P7 智能问数
+
+- [ ] WI32 确定 AgentScope 语言与版本、模型提供方及是否允许向外部模型发送数据（人工决策；对应 `docs/architecture/system-architecture.md` §10 第 1 条）
+- [ ] WI33 模型配置、会话与受控 AgentScope 问数 (Owner: `docs/architecture/system-architecture.md`; deps: WI26, WI32)
+- [ ] WI34 身份 / 项目权限、SQL 与对象校验、Doris 只读隔离、提示注入和模型故障测试 (deps: WI33)
+
+## Framework / Platform Reuse
+
+- **ContiNew Admin / Starter**：身份认证、租户隔离、菜单、角色、Liquibase、审计日志与 React UI 组件层（`ListPageCard`、`DataTable`、抽屉、表单、统一 HTTP 封装）。
+- **w-data 已有业务抽象**：统一权限入口 `ProjectAccess`、`Result` 响应封装、`SchedulerProjectGateway` 的“先落库、未知结果只查询”对账模式。
+- **AGE 技能货架**：`docs/skills/` 中的通用、前端与 Java 审查及设计方法。
+
+## Current Baseline
+
+- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）。注：上述勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
+- **未接入**：SeaTunnel、Doris、AgentScope、数据源研发侧入口及其他数据源类型。
+- **已知未修复**：消息 WebSocket 在 URL 中携带访问令牌（WI3）、两条 Playwright 回归在系统 Chrome 158 下间歇性失败（WI6）、远程实验服务器保留容器与数据卷状态在 SSH 超时后未确认（WI5）。
+
+## Dependency Graph
+
+里程碑顺序即推进优先级；M1 → M2、M3 → M4 仅为推进顺序，其余连线均来自工作项 `deps:` 标注的硬依赖。
+
+```mermaid
+flowchart LR
+    M1["M1 ContiNew 管理底座"] --> M2["M2 P0 基线与追踪"]
+    M2 --> M3["M3 P1 项目权限与调度项目"]
+    M3 --> M4["M4 P2 数据源"]
+    M4 --> M5["M5 P3 批集成与调度\n(含人工决策 WI20)"]
+    M4 --> M6["M6 P4 建模与数仓"]
+    M4 --> M7["M7 P5 质量、治理和资产"]
+    M4 --> M8["M8 P6 数据服务"]
+    M6 --> M9["M9 P7 智能问数\n(含人工决策 WI32)"]
+```
+
+## Cross-Cutting
+
+- **功能对照**：菜单/按钮、表单、字段、联动、空态与错误态逐项留证；在 qData 参考环境可用时按角色进行运行态对照。不能以占位或演示数据冒充已实现。
+- **数据与权限**：真实 PostgreSQL 迁移、精度及关系对账；至少覆盖跨租户、跨项目、撤权和关键并发。需要远端副作用时验证重复、超时、未知状态和恢复。
+- **可复现与回滚**：固定上游提交、补丁、依赖、数据库迁移及配置；阶段功能可独立回归。记录备份、旧配置、目标写入和安全回滚条件。
+- **许可**：保留 qData 版权、许可和附加声明；其标识及界面外观要求见[第三方声明](../../THIRD_PARTY_NOTICES.md)。个人研究用途不自动代替对具体使用条件的核实。
+- **台账与对照起点**：四类台账方法见 `docs/requirements/qdata-capability-preservation.md`；按业务域的源码对照起点见 `docs/references/qdata-1.6.9/README.md`。

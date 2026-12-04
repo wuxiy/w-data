@@ -1,0 +1,13 @@
+# Logs Index
+
+Use `docs/logs/YYYY/MM-DD.md` for daily implementation notes (or `docs/logs/YYYY/MM-DD-<roadmap-slug>.md` for roadmap-scoped worktree work; see `docs/guides/log-writing.md`).
+
+Start each new day by creating the dated file if it does not already exist.
+
+## 2026
+
+- `docs/logs/2026/12-05.md` — AGE 产品侧基线与路由契约落地 + 首个验证基线（实时条目）
+- `docs/logs/2026/12-04.md` — AGE 接入与旧文档迁移（实时条目）+ P2 PostgreSQL 数据源首条切片与迁移交接回填
+- `docs/logs/2026/12-03.md` — 回填：P1 项目角色、DS 项目关联实现、首次分批提交与消息 WebSocket 令牌暴露记录
+- `docs/logs/2026/12-02.md` — 回填：DS / Zeta 无 MQ 隔离验证、架构图、qData 能力保留基线、项目管理切片与 ContiNew 基础管理底座验证
+- `docs/logs/2026/12-01.md` — 回填：qData 改造调研、底层组件盘点、目标架构与系统架构设计

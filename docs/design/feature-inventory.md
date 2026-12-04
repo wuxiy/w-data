@@ -1,0 +1,29 @@
+# 功能清单
+
+## 职责
+
+本表是 w-data 当前功能的支持状态总览：每项功能归哪份 owner doc、需求来自哪里、支持到什么程度。它只回答“现在有没有、归谁管”，不承载进度。
+
+支持状态只有三种取值：
+
+- 已支持：功能按 owner doc 的描述可用；尚未验证的边界在说明列指向路线图，不构成已知限制
+- 已支持但有已知限制：功能可用，但有明确未实现的部分或已登记的缺陷，说明列写明限制与承接它的路线图工作项
+- 未迁移：qData 中对应的能力当前没有实现
+
+进行中的工作项及其状态只存在于 `docs/roadmaps/qdata-migration-roadmap.md` 的复选框，本表不复制。
+
+## 功能表
+
+| 功能 | 支持状态 | Owner doc | 需求来源 | 说明 |
+| --- | --- | --- | --- | --- |
+| ContiNew 基础管理底座 | 已支持 | `docs/design/continew-foundation.md` | `docs/requirements/qdata-capability-preservation.md`（迁移矩阵“系统与公共能力”） | 系统管理、租户、监控等基础菜单可用；邮件、短信、文件存储等外部服务的联通依赖实际配置，多节点缓存、外部服务与全部表单的部署验证见路线图 M1-WI4 |
+| 项目管理（项目、成员、项目切换） | 已支持 | `docs/design/project-management.md` | `docs/requirements/qdata-capability-preservation.md`（迁移矩阵“基础管理”） | 含项目增删改查、状态开关、成员增删与项目切换；与 qData 的已知差异见 owner doc，导入、导出未迁移，逐角色 UX 对照与并发撤权等验证见路线图 M3-WI14、M3-WI15 |
+| 项目角色与授权 | 已支持 | `docs/design/project-management.md` · `docs/design/roles-and-permissions.md` | `docs/requirements/qdata-capability-preservation.md`（迁移矩阵“基础管理”） | 固定项目管理员角色、自定义项目角色、成员授权与最后管理员保护；与 ContiNew 用户停用、多节点缓存相关的验证见路线图 M3-WI15 |
+| DS 项目关联 | 已支持但有已知限制 | `docs/design/project-management.md` | `docs/requirements/qdata-capability-preservation.md`（迁移矩阵“基础管理”） | 默认关闭；先落库登记、未知结果只查询对账、删除保护；已关联项目的远端删除、历史 code 认领与重新核验闭环未完成，见路线图 M3-WI13 |
+| PostgreSQL 数据源首条切片 | 已支持但有已知限制 | `docs/design/datasource-management.md` | `docs/requirements/qdata-capability-preservation.md`（对照样例“数据源”） | 登记、加密凭据、项目分配、连接测试、表列发现；仅支持 PostgreSQL，其他数据源类型、研发侧入口、导入导出与任务引用检查未迁移，见路线图 M4-WI17 至 M4-WI19 |
+| 消息实时连接 | 已支持但有已知限制 | `docs/design/continew-foundation.md` | ContiNew 上游能力，无独立需求条目 | 工作台以 WebSocket 接收 Admin 的消息通知；连接 URL 携带访问令牌，握手认证与断线恢复待改造和验证，见路线图 M1-WI3 |
+| 其余 qData 能力 | 未迁移 | `docs/requirements/qdata-capability-preservation.md` | `docs/requirements/qdata-capability-preservation.md`（迁移矩阵） | 批集成与调度、建模与数仓、质量治理与资产、数据服务、智能问数等；SeaTunnel、Doris、AgentScope 尚未接入，实施顺序见 `docs/roadmaps/qdata-migration-roadmap.md` |
+
+## 维护规则
+
+在一项功能首次可用、或其支持状态发生变化的那次变更中更新本表；行为细节更新对应的 owner doc，不写进本表。本表不是待办清单：尚未开始的功能只在“其余 qData 能力”一行汇总，工作项一律以路线图为准。
