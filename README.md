@@ -4,7 +4,9 @@ w-data 以 w-continew / ContiNew Admin 为底座，参考 qData 开源版进行�
 
 项目列表、成员和角色授权、项目切换、PostgreSQL 持久化及 ContiNew 会话校验的实现、启动方式和验证边界见[项目管理切片说明](docs/project-management-slice.md)。DolphinScheduler 关联默认关闭；SeaTunnel、Doris 和 AgentScope 尚未接入。
 
-基础菜单、PostgreSQL 适配和实测范围见[底座说明](docs/continew-foundation.md)；qData 后续业务范围及阶段门槛见[迁移路线](docs/qdata-migration-roadmap.md)。
+基础菜单、PostgreSQL 适配和实测范围见[底座说明](docs/continew-foundation.md)；当前完成情况见[迁移进度](docs/qdata-migration-progress.md)，后续阶段门槛见[迁移路线](docs/qdata-migration-roadmap.md)。
+
+数据源管理已开始迁移 PostgreSQL 首条切片；配置、权限和未完成范围见[数据源管理切片](docs/datasource-management-slice.md)。
 
 主要目录：
 
