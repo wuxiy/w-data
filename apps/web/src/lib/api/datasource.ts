@@ -1,0 +1,93 @@
+import { http } from '@/lib/http'
+import type { Page } from '@/lib/api/project'
+
+const datasourceRequest = { handleForbiddenLocally: true } as const
+
+export type DataSourceSslMode = 'disable' | 'require' | 'verify-full'
+export type DataSourceInput = {
+  datasourceName: string
+  datasourceType: 'PostgreSQL'
+  ip: string
+  port: number
+  database: string
+  schema: string
+  username: string
+  password: string | null
+  sslMode: DataSourceSslMode
+  description: string
+  remark: string
+  validFlag: '0' | '1'
+  projectIds: string[]
+}
+
+export type DataSource = Omit<DataSourceInput, 'password' | 'remark'> & {
+  id: string
+  remark: string | null
+  hasPassword: boolean
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+}
+
+export type DataSourceTable = { name: string; type: string; remarks: string | null }
+export type DataSourceColumn = {
+  name: string
+  type: string
+  size: number | null
+  scale: number | null
+  nullable: boolean
+  remarks: string | null
+  primaryKey: boolean
+  ordinal: number
+  defaultValue: string | null
+}
+
+export function listDataSources(query: { page: number; size: number; name?: string }) {
+  return http.get<Page<DataSource>>('/wdata/datasources', { query, ...datasourceRequest })
+}
+
+export function getDataSource(id: string) {
+  return http.get<DataSource>(`/wdata/datasources/${encodeURIComponent(id)}`, datasourceRequest)
+}
+
+export async function saveDataSource(id: string | null, input: DataSourceInput): Promise<void> {
+  if (id) await http.put<void>(`/wdata/datasources/${encodeURIComponent(id)}`, input, datasourceRequest)
+  else await http.post<{ id: string }>('/wdata/datasources', input, datasourceRequest)
+}
+
+export function deleteDataSource(id: string) {
+  return http.del<void>(`/wdata/datasources/${encodeURIComponent(id)}`, datasourceRequest)
+}
+
+export function testDataSource(input: DataSourceInput, id?: string) {
+  return http.post<void>(
+    '/wdata/datasources/test',
+    { ...input, ...(id ? { id } : {}) },
+    {
+      ...datasourceRequest,
+      silent: true
+    }
+  )
+}
+
+export function listDataSourceSchemas(id: string, projectId: string) {
+  return http.get<string[]>(`/wdata/datasources/${encodeURIComponent(id)}/schemas`, {
+    ...datasourceRequest,
+    query: { projectId }
+  })
+}
+
+export function listDataSourceTables(id: string, projectId: string, schema: string) {
+  return http.get<DataSourceTable[]>(`/wdata/datasources/${encodeURIComponent(id)}/tables`, {
+    ...datasourceRequest,
+    query: { projectId, schema }
+  })
+}
+
+export function listDataSourceColumns(id: string, projectId: string, schema: string, table: string) {
+  return http.get<DataSourceColumn[]>(`/wdata/datasources/${encodeURIComponent(id)}/columns`, {
+    ...datasourceRequest,
+    query: { projectId, schema, table }
+  })
+}

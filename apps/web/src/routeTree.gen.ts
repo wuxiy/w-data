@@ -16,6 +16,7 @@ import { Route as mainUnauthorizedRouteImport } from './routes/(main)/unauthoriz
 import { Route as mainappSplatRouteImport } from './routes/(main)/(app)/$'
 import { Route as mainAuthLoginRouteRouteImport } from './routes/(main)/auth/login/route'
 import { Route as mainSocialCallbackRouteRouteImport } from './routes/(main)/social/callback/route'
+import { Route as mainappAssetDatasourceRouteRouteImport } from './routes/(main)/(app)/asset/datasource/route'
 import { Route as mainappBasicProjectRouteRouteImport } from './routes/(main)/(app)/basic/project/route'
 import { Route as mainappDashboardIndexRouteImport } from './routes/(main)/(app)/dashboard/index'
 import { Route as mainappDashboardSplatRouteImport } from './routes/(main)/(app)/dashboard/$'
@@ -74,6 +75,12 @@ const mainSocialCallbackRouteRoute = mainSocialCallbackRouteRouteImport.update({
   path: '/social/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const mainappAssetDatasourceRouteRoute =
+  mainappAssetDatasourceRouteRouteImport.update({
+    id: '/asset/datasource',
+    path: '/asset/datasource',
+    getParentRoute: () => mainappRouteRoute,
+  } as any)
 const mainappBasicProjectRouteRoute =
   mainappBasicProjectRouteRouteImport.update({
     id: '/basic/project',
@@ -207,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/auth/login': typeof mainAuthLoginRouteRoute
   '/social/callback': typeof mainSocialCallbackRouteRoute
   '/$': typeof mainappSplatRoute
+  '/asset/datasource': typeof mainappAssetDatasourceRouteRoute
   '/basic/project': typeof mainappBasicProjectRouteRoute
   '/dashboard/analysis': typeof mainappDashboardAnalysisRouteRoute
   '/dashboard/profile': typeof mainappDashboardProfileRouteRoute
@@ -238,6 +246,7 @@ export interface FileRoutesByTo {
   '/auth/login': typeof mainAuthLoginRouteRoute
   '/social/callback': typeof mainSocialCallbackRouteRoute
   '/$': typeof mainappSplatRoute
+  '/asset/datasource': typeof mainappAssetDatasourceRouteRoute
   '/basic/project': typeof mainappBasicProjectRouteRoute
   '/dashboard/analysis': typeof mainappDashboardAnalysisRouteRoute
   '/dashboard/profile': typeof mainappDashboardProfileRouteRoute
@@ -271,6 +280,7 @@ export interface FileRoutesById {
   '/(main)/auth/login': typeof mainAuthLoginRouteRoute
   '/(main)/social/callback': typeof mainSocialCallbackRouteRoute
   '/(main)/(app)/$': typeof mainappSplatRoute
+  '/(main)/(app)/asset/datasource': typeof mainappAssetDatasourceRouteRoute
   '/(main)/(app)/basic/project': typeof mainappBasicProjectRouteRoute
   '/(main)/(app)/dashboard/analysis': typeof mainappDashboardAnalysisRouteRoute
   '/(main)/(app)/dashboard/profile': typeof mainappDashboardProfileRouteRoute
@@ -304,6 +314,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/social/callback'
     | '/$'
+    | '/asset/datasource'
     | '/basic/project'
     | '/dashboard/analysis'
     | '/dashboard/profile'
@@ -335,6 +346,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/social/callback'
     | '/$'
+    | '/asset/datasource'
     | '/basic/project'
     | '/dashboard/analysis'
     | '/dashboard/profile'
@@ -367,6 +379,7 @@ export interface FileRouteTypes {
     | '/(main)/auth/login'
     | '/(main)/social/callback'
     | '/(main)/(app)/$'
+    | '/(main)/(app)/asset/datasource'
     | '/(main)/(app)/basic/project'
     | '/(main)/(app)/dashboard/analysis'
     | '/(main)/(app)/dashboard/profile'
@@ -450,6 +463,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/social/callback'
       preLoaderRoute: typeof mainSocialCallbackRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/(main)/(app)/asset/datasource': {
+      id: '/(main)/(app)/asset/datasource'
+      path: '/asset/datasource'
+      fullPath: '/asset/datasource'
+      preLoaderRoute: typeof mainappAssetDatasourceRouteRouteImport
+      parentRoute: typeof mainappRouteRoute
     }
     '/(main)/(app)/basic/project': {
       id: '/(main)/(app)/basic/project'
@@ -617,6 +637,7 @@ declare module '@tanstack/react-router' {
 
 interface mainappRouteRouteChildren {
   mainappSplatRoute: typeof mainappSplatRoute
+  mainappAssetDatasourceRouteRoute: typeof mainappAssetDatasourceRouteRoute
   mainappBasicProjectRouteRoute: typeof mainappBasicProjectRouteRoute
   mainappDashboardAnalysisRouteRoute: typeof mainappDashboardAnalysisRouteRoute
   mainappDashboardProfileRouteRoute: typeof mainappDashboardProfileRouteRoute
@@ -644,6 +665,7 @@ interface mainappRouteRouteChildren {
 
 const mainappRouteRouteChildren: mainappRouteRouteChildren = {
   mainappSplatRoute: mainappSplatRoute,
+  mainappAssetDatasourceRouteRoute: mainappAssetDatasourceRouteRoute,
   mainappBasicProjectRouteRoute: mainappBasicProjectRouteRoute,
   mainappDashboardAnalysisRouteRoute: mainappDashboardAnalysisRouteRoute,
   mainappDashboardProfileRouteRoute: mainappDashboardProfileRouteRoute,
