@@ -16,22 +16,17 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { listUnreadNoticeIds, messageKeys } from '@/lib/api/message'
 import { getAccessToken } from '@/lib/auth-session'
 import { API_BASE_URL } from '@/lib/http'
+import { messageSocketProtocols, messageSocketUrl } from '@/lib/message-socket'
 import { useUserNoticeDetail } from '@/routes/(main)/(app)/user/message/-components/use-messages'
 import { useAuthStore } from '@/stores/auth/auth-provider'
 
 const RECONNECT_DELAY_MS = 5_000
 
-function webSocketUrl(token: string) {
-  const url = new URL(`${API_BASE_URL}/websocket`, window.location.href)
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-  url.searchParams.set('token', token)
-  return url.href
-}
-
 /**
  * Keeps the backend message socket (`continew-starter.messaging.websocket`) open while signed in.
- * A push is either `"1"` (something new arrived) or the new unread total after a read, so it is
- * only a signal: every push refetches the badges and lists instead of trusting the payload.
+ * The access token travels as a `Bearer.<base64url>` sub-protocol item, never in the URL. A push is
+ * either `"1"` (something new arrived) or the new unread total after a read, so it is only a signal:
+ * every push refetches the badges and lists instead of trusting the payload.
  */
 export function MessageSocket() {
   const queryClient = useQueryClient()
@@ -49,7 +44,7 @@ export function MessageSocket() {
       const token = getAccessToken()
       if (!token) return
 
-      socket = new WebSocket(webSocketUrl(token))
+      socket = new WebSocket(messageSocketUrl(API_BASE_URL, window.location.href), messageSocketProtocols(token))
       socket.onmessage = () => void queryClient.invalidateQueries({ queryKey: messageKeys.all })
       socket.onclose = () => {
         if (!disposed) timer = window.setTimeout(connect, RECONNECT_DELAY_MS)

@@ -14,7 +14,7 @@ audit-rounds: 0
 
 - [x] WI1 PostgreSQL 适配补丁与身份、菜单覆盖层从固定 Admin 提交重放 (Owner: `docs/design/continew-foundation.md`; Evidence: `docs/logs/2026/12-02.md`)
 - [x] WI2 基础管理菜单接入及只读接口、权限拒绝、页面可达回归 (Owner: `docs/design/continew-foundation.md`; Evidence: `docs/logs/2026/12-02.md`)
-- [ ] WI3 修复消息 WebSocket 在 URL 中携带访问令牌的问题，并验证握手认证与断线恢复 (Owner: `docs/design/continew-foundation.md`)
+- [x] WI3 修复消息 WebSocket 在 URL 中携带访问令牌的问题，并验证握手认证与断线恢复 (Owner: `docs/design/continew-foundation.md`; Evidence: `docs/logs/2026/12-05-qdata-migration.md`)
 - [ ] WI4 多节点缓存、真实邮件 / 短信 / 文件存储及全部表单的部署验证 (Owner: `docs/design/continew-foundation.md`)
 - [ ] WI5 核实远程实验服务器上保留的测试容器与数据卷状态（SSH 超时后未确认）
 - [ ] WI6 消除 Playwright 回归的间歇性失败（project-role-form 复选框点击超时；datasource 保存按钮被 toast 关闭按钮拦截）
@@ -80,9 +80,9 @@ audit-rounds: 0
 
 ## Current Baseline
 
-- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）。注：上述勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
+- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）、消息 WebSocket 握手凭证改走子协议并关闭 URL 通道（WI3，经 AGE 闭环：独立评审、独立执行与闭环审计）。注：WI3 之前的勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
 - **未接入**：SeaTunnel、Doris、AgentScope、数据源研发侧入口及其他数据源类型。
-- **已知未修复**：消息 WebSocket 在 URL 中携带访问令牌（WI3）、两条 Playwright 回归在系统 Chrome 158 下间歇性失败（WI6）、远程实验服务器保留容器与数据卷状态在 SSH 超时后未确认（WI5）、`project` 与 `scheduler` 两包互相直接读写对方领域内的表（WI35）。
+- **已知未修复**：两条 Playwright 回归在系统 Chrome 158 下间歇性失败（WI6）、远程实验服务器保留容器与数据卷状态在 SSH 超时后未确认（WI5）、`project` 与 `scheduler` 两包互相直接读写对方领域内的表（WI35）。
 
 ## Dependency Graph
 

@@ -13,6 +13,11 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["**/*.ts", "../playwright.config.ts", "../playwright.project.config.ts"],
+  "include": [
+    "**/*.ts",
+    "../playwright.config.ts",
+    "../playwright.project.config.ts",
+    "../playwright.websocket.config.ts"
+  ],
   "exclude": ["node_modules"]
 }

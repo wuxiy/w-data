@@ -15,10 +15,10 @@
 | Frontend app | `apps/web/package.json`、`apps/web/vite.config.ts`、`apps/web/src/routes` | ContiNew UI 复制件；w-data 页面在 `apps/web/src/routes/(main)/(app)/basic/project` 与 `apps/web/src/routes/(main)/(app)/asset/datasource`（各含 `route.tsx` 与同级 `-components/`） | 2026-12-04 | high |
 | Frontend API & HTTP | `apps/web/src/lib/http.ts`、`apps/web/src/lib/api/project.ts`、`apps/web/src/lib/api/datasource.ts` | 统一请求封装（超时、错误提示、401 刷新、租户 ID 头）与按业务域分文件的接口定义 | 2026-12-04 | high |
 | Backend app | `/services/wdata-server/pom.xml`、`/services/wdata-server/src/main/java/tech/wdata/WdataApplication.java` | Spring Boot 业务服务，包 `project`、`datasource`、`scheduler`、`security` | 2026-12-04 | high |
-| Admin integration | `/integrations/continew-admin/0001-enable-postgresql-driver.patch` 至 `/integrations/continew-admin/0005-keep-log-on-truncated-response.patch`、`/integrations/continew-admin/overlay` | 5 个重放补丁与覆盖层（身份控制器 `WdataIdentityController`、菜单缓存刷新 `WdataMenuCacheRefresh`、Liquibase 菜单种子） | 2026-12-04 | high |
-| Tests | `apps/web/tests`、`apps/web/e2e`、`/services/wdata-server/src/test` | Vitest 单测（18 个文件）、Playwright 浏览器回归、JUnit Jupiter 后端单测与按环境变量启用的隔离集成测试 | 2026-12-04 | high |
-| Config | `/services/wdata-server/src/main/resources/application.yml`、`/services/wdata-server/src/main/resources/db/changelog.xml`、`apps/web/.env.development`、`apps/web/.env.production`、`apps/web/playwright.project.config.ts`、`apps/web/playwright.datasource.config.ts` | 服务端口与监听地址、数据库、身份服务、凭据加密、DS 开关、前后端代理地址与 Playwright 配置 | 2026-12-04 | high |
-| Scripts & experiments | `/scripts/prepare-continew-admin.sh`、`/scripts/verify-continew-foundation.mjs`、`/scripts/verify-continew-notice.mjs`、`/experiments` | Admin 干净目录重放脚本、基础底座回归脚本；`/experiments` 为隔离 PoC 的脚本与证据 | 2026-12-04 | high |
+| Admin integration | `/integrations/continew-admin/0001-enable-postgresql-driver.patch` 至 `/integrations/continew-admin/0005-keep-log-on-truncated-response.patch`、`/integrations/continew-admin/overlay`、`/integrations/continew-admin/overlay/continew-server/src/test` | 5 个重放补丁与覆盖层（身份控制器 `WdataIdentityController`、菜单缓存刷新 `WdataMenuCacheRefresh`、消息 WebSocket 握手认证与处理器 `WdataWebSocketClientService` / `WdataWebSocketHandler` / `WdataWebSocketConfiguration`、Liquibase 菜单种子）及其单元测试与装配断言 | 2026-12-05 | high |
+| Tests | `apps/web/tests`、`apps/web/e2e`、`apps/web/playwright.websocket.config.ts`、`/services/wdata-server/src/test`、`/integrations/continew-admin/overlay/continew-server/src/test` | Vitest 单测（19 个文件）、Playwright 浏览器回归（含真实后端的消息 WebSocket 回归 `apps/web/e2e/websocket-reconnect.spec.ts`）、JUnit Jupiter 后端单测与按环境变量启用的隔离集成测试、Admin 覆盖层的单元测试与装配断言（重放后在 Admin 的 continew-server 模块内运行） | 2026-12-05 | high |
+| Config | `/services/wdata-server/src/main/resources/application.yml`、`/services/wdata-server/src/main/resources/db/changelog.xml`、`apps/web/.env.development`、`apps/web/.env.production`、`apps/web/playwright.project.config.ts`、`apps/web/playwright.datasource.config.ts`、`apps/web/playwright.websocket.config.ts` | 服务端口与监听地址、数据库、身份服务、凭据加密、DS 开关、前后端代理地址与 Playwright 配置 | 2026-12-05 | high |
+| Scripts & experiments | `/scripts/prepare-continew-admin.sh`、`/scripts/verify-continew-foundation.mjs`、`/scripts/verify-continew-notice.mjs`、`/scripts/verify-websocket-handshake.mjs`、`/experiments` | Admin 干净目录重放脚本、基础底座回归脚本、消息 WebSocket 握手探针；`/experiments` 为隔离 PoC 的脚本与证据 | 2026-12-05 | high |
 
 ## Common Change Routes
 
@@ -29,7 +29,7 @@
 | 修改模型 / schema | `/services/wdata-server/src/main/resources/db/migration/` 下新增 `00N` 编号的 SQL | 登记到 `/services/wdata-server/src/main/resources/db/changelog.xml`，同步 Service 与 Models | 在已执行迁移的隔离 PostgreSQL 上运行 `mvn verify` | 2026-12-04 | high |
 | 修改权限 | `ProjectAccess`、`ProjectRoleService` | `/integrations/continew-admin/overlay/continew-server/src/main/resources/db/changelog/wdata/` 下的菜单种子 SQL、`apps/web/src/lib/permission.ts`、`wdata_project_permission` 权限码种子 | 后端权限回归 + `pnpm check` + 真实 Admin 会话验证 | 2026-12-04 | high |
 | 修复 UI 行为 | `apps/web/src/routes/(main)/(app)/` 下对应路由组件与同级 `-components/` | `apps/web/src/navigation/route-info.ts` 的标题与图标解析、`apps/web/e2e/` 下的回归用例 | 在 `apps/web` 运行 `pnpm check` 并运行对应 Playwright 回归 | 2026-12-04 | high |
-| 修改 Admin 集成 | `/integrations/continew-admin/` 下的补丁或 `overlay/` | `/scripts/prepare-continew-admin.sh` 的重放顺序、`WdataMenuCacheRefresh` 的菜单缓存刷新 | 干净目录重放并构建 Admin，再运行隔离 Admin 回归脚本 | 2026-12-04 | high |
+| 修改 Admin 集成 | `/integrations/continew-admin/` 下的补丁或 `overlay/` | `/scripts/prepare-continew-admin.sh` 的重放顺序、`WdataMenuCacheRefresh` 的菜单缓存刷新、覆盖层的消息 WebSocket 握手类及其测试（握手契约见 `docs/design/continew-foundation.md`） | JDK 21 及以上下干净目录重放并构建 Admin，再运行隔离 Admin 回归脚本与消息 WebSocket 握手探针 | 2026-12-05 | high |
 
 ## Large Or Fragile Files
 
@@ -39,6 +39,7 @@
 | `apps/web/pnpm-lock.yaml` | 固定上游基线的依赖快照，随意改动会造成版本漂移 | 安装始终使用 `pnpm install --frozen-lockfile`；升级依赖须有明确计划 |
 | `/services/wdata-server/src/main/resources/db/migration/` | Liquibase 校验已执行的迁移，改写历史文件会破坏升级 | 只追加新的 `00N` 编号 SQL 并登记到 `changelog.xml`，在隔离 PostgreSQL 上验证 |
 | `/integrations/continew-admin/overlay/continew-server/src/main/java/top/continew/admin/wdata/WdataIdentityController.java`、`/services/wdata-server/src/main/java/tech/wdata/security/IdentityClient.java`、`/services/wdata-server/src/main/java/tech/wdata/security/IdentityFilter.java` | 跨应用身份与租户隔离边界，错误改动会导致越权或拒绝服务 | 受保护区域；改动后必须以真实 Admin 会话验证 |
+| `/integrations/continew-admin/overlay/continew-server/src/main/java/top/continew/admin/wdata/WdataWebSocketClientService.java`、`/integrations/continew-admin/overlay/continew-server/src/main/java/top/continew/admin/wdata/WdataWebSocketHandler.java` | 消息 WebSocket 握手凭证通道：错误改动会让未认证连接通过，或使凭证进入协商响应与日志 | 受保护区域（Admin 身份覆盖层与凭据传输）；保持覆盖层单元测试与装配断言、握手探针 `/scripts/verify-websocket-handshake.mjs` 与浏览器回归的覆盖，改动后重跑 |
 | `/services/wdata-server/src/main/java/tech/wdata/datasource/DatasourceSecrets.java` | AES-GCM 凭据加解密，密文与租户 / 数据源标识绑定；密钥遗失后历史密文无法恢复 | 受保护区域；保持 `DatasourceSecretsTest` 覆盖，禁止明文凭据进入日志 |
 | `/services/wdata-server/src/main/java/tech/wdata/scheduler/DolphinSchedulerProjectGateway.java`、`/services/wdata-server/src/main/java/tech/wdata/scheduler/SchedulerProjectSynchronizer.java` | 远端创建与未知结果对账的状态机，误改会导致重复创建或错误认领 | 受保护区域；保持“先落库、未知结果只查询不重发”的不变量 |
 | `/experiments` | 隔离 PoC 的证据文件与脚本 | 只读参考，不在常规开发中修改 |
@@ -47,7 +48,7 @@
 
 - Consumer plan inventory: `node tools/plan-status.mjs --list`; unfinished query: `--unfinished`. Use built-in Read tools for actual plan content. The delivery workflow is in `docs/guides/roadmap-goal-execution.md`.
 - 常用文件模式：`apps/web/src/routes/(main)/(app)/` 下的 `route.tsx` 与 `-components/`、`apps/web/src/lib/api/` 按域分文件的接口、`/services/wdata-server/src/main/java/tech/wdata/` 下按包组织的 Java 源码、`/services/wdata-server/src/main/resources/db/migration/` 下的编号 SQL。
-- 常用内容锚点（类名 / 方法名）：`IdentityFilter`、`IdentityClient`、`ProjectAccess`、`ProjectRoleService`、`ApiExceptionHandler`、`DatasourceSecrets`、`PgDatasourceConnector`、`SchedulerProjectSynchronizer`、`DolphinSchedulerProjectGateway`、`findMenuByPath`（定义在 `apps/web/src/navigation/menu.ts`，由 `apps/web/src/navigation/route-info.ts` 调用）。
+- 常用内容锚点（类名 / 方法名）：`IdentityFilter`、`IdentityClient`、`ProjectAccess`、`ProjectRoleService`、`ApiExceptionHandler`、`DatasourceSecrets`、`PgDatasourceConnector`、`SchedulerProjectSynchronizer`、`DolphinSchedulerProjectGateway`、`WdataWebSocketClientService`、`findMenuByPath`（定义在 `apps/web/src/navigation/menu.ts`，由 `apps/web/src/navigation/route-info.ts` 调用）。
 - 禁止手改的生成文件：`apps/web/src/routeTree.gen.ts`。
 
 ## Update Rule

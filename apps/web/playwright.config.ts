@@ -56,6 +56,11 @@ export default defineConfig({
   },
   projects: [
     { name: 'setup', testMatch: /.*\.setup\.ts/ },
-    { name: 'smoke', testIgnore: /.*\.setup\.ts/, dependencies: ['setup'] }
+    {
+      name: 'smoke',
+      // websocket-reconnect 需要真实 Admin 与断线注入代理，由 playwright.websocket.config.ts 单独运行
+      testIgnore: [/.*\.setup\.ts/, /websocket-reconnect\.spec\.ts/],
+      dependencies: ['setup']
+    }
   ]
 })

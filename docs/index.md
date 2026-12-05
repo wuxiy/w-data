@@ -79,9 +79,11 @@
 - `docs/assets/` - 架构图源文件与合成数据的验证截图
 - `docs/input/` - 原始输入材料
 - `docs/lessons/` - 编号的持久经验记录
-- `docs/audits/`、`docs/bugs/` - 目前只有说明文件，尚无记录
+- `docs/testing/` - 手工 / 探索性测试与探针执行的验证记录（按年分目录）
+- `docs/bugs/` - 回归与根因记录，按问题身份引用
+- `docs/audits/` - 目前只有说明文件，尚无记录
 
-按需创建（见 `docs/guides/doc-organization.md`，首次有真实内容时才创建）：`docs/discussions/`、`docs/testing/`、`docs/retrospectives/`、`docs/examples/`、`docs/archive/`。
+按需创建（见 `docs/guides/doc-organization.md`，首次有真实内容时才创建）：`docs/discussions/`、`docs/retrospectives/`、`docs/examples/`、`docs/archive/`。
 
 ## Core Principle
 

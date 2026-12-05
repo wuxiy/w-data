@@ -46,16 +46,17 @@
 | --- | --- |
 | Install dependencies | `cd apps/web && pnpm install --frozen-lockfile`（实测 exit=0） |
 | Run app locally | 未执行验证——需先按 `docs/guides/runtime-environment.md` 准备 PostgreSQL、Redis 与 ContiNew Admin（独立身份服务），再启动业务服务（`java -jar target/wdata-server-0.1.0-SNAPSHOT.jar`）与 `cd apps/web && pnpm dev` |
-| Typecheck / compile check | `cd apps/web && pnpm typecheck`（实测 exit=0）；后端编译由下方 `mvn verify` 覆盖 |
+| Typecheck / compile check | `cd apps/web && pnpm typecheck`（实测 exit=0）；`cd apps/web && pnpm e2e:typecheck`（实测 exit=0）；后端编译由下方 `mvn verify` 覆盖 |
 | Build | `cd apps/web && pnpm build`（实测 exit=0）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn verify`（实测 exit=0） |
 | Lint / static check | `cd apps/web && pnpm fmt:check`（实测 exit=0）；`cd apps/web && pnpm lint`（实测 exit=0） |
-| Unit tests | `cd apps/web && pnpm test`（实测 exit=0，18 个文件 182 项）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn verify`（实测 exit=0：52 项中 13 项通过、39 项因缺少隔离 PostgreSQL / DolphinScheduler / 真实数据源环境变量而跳过——跳过不是通过） |
-| E2E / integration tests | 前端两条套件已在系统 Chrome（经 `WDATA_E2E_BROWSER` 指定）下运行并各通过 3 项（实测 exit=0）：`cd apps/web && pnpm e2e:project`、`cd apps/web && pnpm exec playwright test -c playwright.datasource.config.ts`；两条套件存在间歇性失败，见 `docs/roadmaps/qdata-migration-roadmap.md` 的 M1-WI6。后端：设置 `WDATA_TEST_DB_URL`、`WDATA_TEST_DB_USER`、`WDATA_TEST_DB_PASSWORD`（指向已执行本项目迁移的隔离库）等 `WDATA_TEST_*` 变量后运行 `mvn verify`，变量与测试的对应关系见 `docs/input/project-scan.md` |
+| Unit tests | `cd apps/web && pnpm test`（实测 exit=0，19 个文件 192 项）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn verify`（实测 exit=0：52 项中 13 项通过、39 项因缺少隔离 PostgreSQL / DolphinScheduler / 真实数据源环境变量而跳过——跳过不是通过） |
+| E2E / integration tests | 前端两条套件已在系统 Chrome（经 `WDATA_E2E_BROWSER` 指定）下运行并各通过 3 项（实测 exit=0）：`cd apps/web && pnpm e2e:project`、`cd apps/web && pnpm exec playwright test -c playwright.datasource.config.ts`；两条套件存在间歇性失败，见 `docs/roadmaps/qdata-migration-roadmap.md` 的 M1-WI6。消息 WebSocket 的两条真实后端命令（前提：隔离 Admin 在运行并已关闭登录验证码，环境变量与端口约定见 `docs/guides/runtime-environment.md`；实测均 exit=0）：仓库根目录的 `node scripts/verify-websocket-handshake.mjs`（握手探针，7 个用例）与 `cd apps/web && pnpm exec playwright test -c playwright.websocket.config.ts`（浏览器回归，1 项）。后端：设置 `WDATA_TEST_DB_URL`、`WDATA_TEST_DB_USER`、`WDATA_TEST_DB_PASSWORD`（指向已执行本项目迁移的隔离库）等 `WDATA_TEST_*` 变量后运行 `mvn verify`，变量与测试的对应关系见 `docs/input/project-scan.md` |
 
 **工具链注意事项：**
 
 - pnpm 版本须等于 `apps/web/package.json` 的 `packageManager`（`pnpm@12.9.1`）：在 `apps/web` 内执行 `pnpm --version` 并确认输出 `12.9.1`。本机 PATH 上的 pnpm 入口固定为 10.33.0，依赖 pnpm 按 `packageManager` 自动切换版本，在仓库根目录或其他目录执行会得到 10.33.0。本机 `corepack pnpm` 不可用（缓存缺少 12.9.1，报 `MODULE_NOT_FOUND`）。
 - 后端命令需 JDK 17+；本机默认 Java 与 Maven 默认运行时均为 8，执行 Maven 前必须把 `JAVA_HOME` 指向 JDK 17（macOS 用 `/usr/libexec/java_home -v 17`）。
+- 构建 Admin（`/integrations/continew-admin` 的重放产物）需要 JDK 21 及以上：validate 阶段的 Checkstyle 门禁依赖的字节码版本是 Java 21，JDK 17 下在该阶段失败；产物仍是 Java 17 字节码。执行前把 `JAVA_HOME` 指向 JDK 21（macOS 用 `/usr/libexec/java_home -v 21`），步骤见 `docs/guides/runtime-environment.md`。
 - Playwright（`@playwright/test` 1.65.1）需要版本 1255 的 chromium；本机未安装时用 `WDATA_E2E_BROWSER` 指向系统 Chrome，或先在 `apps/web` 执行 `pnpm exec playwright install chromium`。
 - Node 版本以 `engines.node`（`^22.0.0`）为准。
 
@@ -65,7 +66,7 @@
 
 - [ ] `docs/discussions/`
 - [ ] `docs/audits/`
-- [ ] `docs/testing/`
+- [x] `docs/testing/`
 - [x] `docs/skills/`
 - [x] `docs/analysis/`
 - [ ] `docs/retrospectives/`

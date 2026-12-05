@@ -8,7 +8,7 @@
 
 - `apps/web`：React 工作台外壳（ContiNew UI 受控复制件），承载 TanStack 文件路由、导航、会话刷新、权限控制与业务页面。
 - `/services/wdata-server`：独立 Spring Boot 业务应用（入口 `WdataApplication`，带 `@EnableScheduling`），承载已迁移领域的接口、持久化与外部集成。
-- `/integrations/continew-admin`：ContiNew Admin 的补丁与覆盖层。覆盖层提供 `/wdata-identity` 下的身份与用户查询端点（`WdataIdentityController`）、菜单缓存刷新（`WdataMenuCacheRefresh`）与 Liquibase 菜单种子，经 `/scripts/prepare-continew-admin.sh` 重放到独立目录。
+- `/integrations/continew-admin`：ContiNew Admin 的补丁与覆盖层。覆盖层提供 `/wdata-identity` 下的身份与用户查询端点（`WdataIdentityController`）、菜单缓存刷新（`WdataMenuCacheRefresh`）、消息 WebSocket 的握手认证与处理器（`WdataWebSocketClientService`、`WdataWebSocketHandler`，由 `WdataWebSocketConfiguration` 登记，契约见 `docs/design/continew-foundation.md`）与 Liquibase 菜单种子，经 `/scripts/prepare-continew-admin.sh` 重放到独立目录。
 
 ## Implemented Domain Packages
 
@@ -44,14 +44,15 @@
 ## Shared UI, Data, And State Layers
 
 - **共享 UI**：`apps/web/src/components/ui` 为 shadcn/ui 基础控件，`apps/web/src/components` 为业务组合组件；页面私有组件放在路由目录同级的 `-components/`。
-- **数据 / 服务层**：前端 HTTP API 请求统一经 `apps/web/src/lib/http.ts`（例外为 `apps/web/src/layouts/message-effects.tsx` 直接打开的消息 WebSocket 与 `apps/web/src/layouts/page-effects.tsx` 轮询 `index.html` 的 `fetch()`），业务接口按域分文件放在 `apps/web/src/lib/api/`（如 `project.ts`、`datasource.ts`）；后端每个业务包自带 Controller 与 Service。
+- **数据 / 服务层**：前端 HTTP API 请求统一经 `apps/web/src/lib/http.ts`（例外为 `apps/web/src/layouts/message-effects.tsx` 直接打开的消息 WebSocket——其地址与子协议列表由 `apps/web/src/lib/message-socket.ts` 构造——与 `apps/web/src/layouts/page-effects.tsx` 轮询 `index.html` 的 `fetch()`），业务接口按域分文件放在 `apps/web/src/lib/api/`（如 `project.ts`、`datasource.ts`）；后端每个业务包自带 Controller 与 Service。
 - **状态层**：全局客户端状态在 `apps/web/src/stores`（zustand），服务端数据由 TanStack Query 管理。
 
 ## Test Ownership
 
 - 前端单元测试：`apps/web/tests`（Vitest）。
-- 前端浏览器回归：`apps/web/e2e`（Playwright）；项目与数据源回归分别由 `apps/web/playwright.project.config.ts` 与 `apps/web/playwright.datasource.config.ts` 配置。
+- 前端浏览器回归：`apps/web/e2e`（Playwright）；项目与数据源回归分别由 `apps/web/playwright.project.config.ts` 与 `apps/web/playwright.datasource.config.ts` 配置，真实后端的消息 WebSocket 回归（需要隔离 Admin 在运行）由 `apps/web/playwright.websocket.config.ts` 配置。
 - 后端单测与隔离集成测试：`/services/wdata-server/src/test`（JUnit Jupiter，按 `project`、`datasource`、`scheduler`、`security` 四个包对应组织）。
+- Admin 覆盖层测试：`/integrations/continew-admin/overlay/continew-server/src/test`（JUnit Jupiter）；重放后位于 Admin 的 continew-server 模块内，随 Admin 的 `verify` 构建运行。
 
 ## Rule
 

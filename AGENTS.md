@@ -85,4 +85,4 @@ Document hygiene (run at the repo root before reporting a documentation change a
 - `node tools/check-doc-references.mjs` — local links and backticked paths resolve; add portal files outside the default roots through `AGE_ACTIVE_DOC_FILES`
 - `node tools/check-docs-garbled.mjs --blocking` — encoding check over the docs Git tracks (stage new docs so they are included); likely-garbled documents fail the command
 
-Toolchain: backend commands need JDK 17+; the frontend pnpm version must equal the `packageManager` field of `apps/web` (confirm with `pnpm --version` inside `apps/web`). Details are in `docs/context/project-context.md`.
+Toolchain: backend commands for `services/wdata-server` need JDK 17 or newer; building the Admin identity service (its Checkstyle gate) needs JDK 21 or newer; the frontend pnpm version must equal the `packageManager` field of `apps/web` (confirm with `pnpm --version` inside `apps/web`). Details are in `docs/context/project-context.md`.

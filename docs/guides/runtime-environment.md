@@ -1,10 +1,10 @@
 # 运行环境与部署配置指南
 
-本指南说明 w-data 独立身份服务（ContiNew Admin 适配副本）、业务服务（`wdata-server`）、React 工作台、PostgreSQL 集成测试、DolphinScheduler 项目关联及基础底座回归脚本的构建、运行与配置方式。
+本指南说明 w-data 独立身份服务（ContiNew Admin 适配副本）、业务服务（`wdata-server`）、React 工作台、PostgreSQL 集成测试、DolphinScheduler 项目关联、基础底座回归脚本及消息 WebSocket 握手探针的构建、运行与配置方式。
 
 ## 前置条件
 
-准备 Java 17 及以上、Maven、Node 22、pnpm 12.9.1、PostgreSQL、Redis 和一个有权创建对象的 Admin 独立数据库账号。不要把密码写入仓库。
+准备 JDK 17 及以上（构建 Admin 需要 JDK 21 及以上）、Maven 3.9、Node 22、pnpm 12.9.1、PostgreSQL、Redis 和一个有权创建对象的 Admin 独立数据库账号。不要把密码写入仓库。
 
 ## 准备与启动独立身份服务（ContiNew Admin）
 
@@ -16,12 +16,26 @@
   /path/to/empty/continew-admin-wdata
 
 cd /path/to/empty/continew-admin-wdata
-mvn -pl :continew-server -am -Pfat-jar package
+mvn -pl :continew-server -am -Pfat-jar verify
 ```
 
-启动 Admin 时按其配置提供独立 PostgreSQL、Redis 和相应凭据，并设置：
+构建门禁与产物：
+
+- 构建 Admin 需要 JDK 21 及以上，执行前把 `JAVA_HOME` 指向它（macOS 用 `/usr/libexec/java_home -v 21`）：validate 阶段的 Checkstyle 门禁依赖的字节码版本是 Java 21，JDK 17 下构建在该阶段失败。产物仍是 Java 17 字节码。
+- `-Pfat-jar verify` 一轮同时完成测试与打包：validate 阶段的 Enforcer、Spotless 与 Checkstyle，单元测试，verify 阶段的 SpotBugs 与 JaCoCo 覆盖率检查，以及可运行包 `continew-server/target/continew-admin.jar`。默认（thin-jar）构建只产出拆分目录，不产出可运行包。
+- 覆盖层的 Java 源码重放后位于同一模块，同样受这些门禁约束。修改覆盖层源码后需要格式化时，在重放产物里执行 `./mvnw -pl :continew-server spotless:apply`，把结果回写到仓库的 `/integrations/continew-admin/overlay/`，再重放一遍；不要直接修改重放产物。
+
+构建与启动 Admin 都使用 JDK 21 及以上。在 `continew-server` 目录下启动可运行包，按其配置提供独立 PostgreSQL、Redis 和相应凭据，并设置：
+
+```bash
+cd continew-server
+java -jar target/continew-admin.jar
+```
 
 ```text
+PROFILES_ACTIVE=dev
+SERVER_ADDRESS=127.0.0.1
+SERVER_PORT=<端口，dev 默认 8000>
 SPRING_DATASOURCE_URL=jdbc:postgresql://<host>:5432/<admin_db>?stringtype=unspecified
 SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
 SPRING_DATASOURCE_USERNAME=<admin_db_user>
@@ -29,9 +43,11 @@ DB_PWD=<从安全渠道注入>
 REDIS_HOST=<host>
 REDIS_PORT=6379
 REDIS_PWD=<从安全渠道注入>
+REDIS_DB=<库索引>
 SPRING_LIQUIBASE_CHANGE_LOG=classpath:/db/changelog/db.changelog-wdata-postgresql.yaml
-SERVER_ADDRESS=127.0.0.1
 ```
+
+`ACCESS_TOKEN_JWT_SECRET` 与 `REFRESH_TOKEN_SECRET` 在 dev 配置里有内置的开发值，dev 下不设；只有非 dev 配置才必须提供。
 
 注意事项：
 
@@ -40,6 +56,27 @@ SERVER_ADDRESS=127.0.0.1
 - 固定 ID 与现有自定义菜单冲突时迁移会失败，应先解决冲突，不要覆盖已有菜单。
 - 首次部署后，通过 Admin 的角色菜单管理为需要的角色授权项目菜单与按钮权限；新的权限不会自动授给普通角色。
 - Admin 必须启用租户隔离，覆盖层对缺失租户、令牌租户与会话租户不一致的请求拒绝服务。
+
+### 在隔离实例上运行握手探针
+
+消息 WebSocket 的握手契约见 `docs/design/continew-foundation.md`。握手探针与浏览器回归只对隔离实例运行，端口约定为：Admin `127.0.0.1:18100`，断线注入代理 `127.0.0.1:18123`，浏览器回归的开发服务器 `localhost:5173`（必须在 dev 配置的刷新 Cookie 来源白名单内）；端口被占用时命令直接失败，不改用其他端口。
+
+1. 按上文构建并以 dev 配置启动 Admin（`PROFILES_ACTIVE=dev`、`SERVER_ADDRESS=127.0.0.1`、`SERVER_PORT=18100`），把标准输出与错误输出重定向到 Admin 工作目录 `logs` 下的一个文件。首次启动由 Liquibase 建表并写入初始化数据。
+2. 关闭登录验证码（只作用于该隔离实例），两步的顺序不能反：先在 Admin 数据库执行 `UPDATE sys_option SET value='0' WHERE code='LOGIN_CAPTCHA_ENABLED';`，再删除 Redis 中该选项的缓存键 `OPTION:LOGIN_CAPTCHA_ENABLED`（先用 `--scan --pattern '*LOGIN_CAPTCHA_ENABLED*'` 核对实际键名）。
+3. 在仓库根目录运行握手探针：
+
+   ```bash
+   node scripts/verify-websocket-handshake.mjs
+   ```
+
+   需要环境变量 `WDATA_ADMIN_URL`（如 `http://127.0.0.1:18100`）、`WDATA_ADMIN_LOG_PATHS`（本次运行全部 Admin 日志所在的目录）、`E2E_USERNAME` 与 `E2E_PASSWORD`（上游初始化数据里的开发账号，即 `apps/web/e2e/helpers.ts` 中二者的默认值），缺任一 exit=2；可选的 `WDATA_ADMIN_ALLOWED_ORIGIN` 覆盖探针全部请求携带的 Origin（默认 `http://localhost:5173`）；租户 ID 取登录响应，响应不含时取可选的 `WDATA_ADMIN_TENANT_ID`。令牌由脚本自行登录取得，结束时自行登出使其失效；全部用例通过 exit=0，任一用例失败 exit=1，登录失败 exit=2。用例 2 扫描 `WDATA_ADMIN_LOG_PATHS` 下的全部日志文件；复跑时重启 Admin 并清空日志，使检查范围只含本次运行（上一轮被拒的 `?token=` 用例会把当时的令牌留在日志里）。
+4. 在 `apps/web` 内运行浏览器回归（同一组环境变量，另加指向系统 Chrome 的 `WDATA_E2E_BROWSER`）：
+
+   ```bash
+   pnpm exec playwright test -c playwright.websocket.config.ts
+   ```
+
+   配置以 `pnpm exec vite --host localhost --port 5173 --strictPort` 启动开发服务器并把 `VITE_API_BASE_URL` 指向断线注入代理，由用例在测试内启动代理，不复用已存在的服务器。业务服务未运行时开发代理会对 `/api/wdata/` 打印连接失败，与用例无关。
 
 ## 业务服务与工作台
 
@@ -56,7 +93,7 @@ WDATA_PORT=8100
 WDATA_BIND_ADDRESS=127.0.0.1
 ```
 
-业务服务默认只监听回环地址；跨容器或跨主机部署需按网络设计设置监听地址，并使用经过验证的 TLS 和可信服务地址。业务服务启动时由自己的 Liquibase 维护业务表；Admin 使用自己的迁移。构建及启动：
+业务服务默认只监听回环地址；跨容器或跨主机部署需按网络设计设置监听地址，并使用经过验证的 TLS 和可信服务地址。业务服务启动时由自己的 Liquibase 维护业务表；Admin 使用自己的迁移。业务服务以 JDK 17 构建与运行，与 Admin 的构建要求（JDK 21 及以上）不同。构建及启动：
 
 ```bash
 cd services/wdata-server
@@ -104,4 +141,5 @@ DS 默认关闭；启用前配置以下环境变量：
 
 - 使用前提供隔离 Admin 的 `WDATA_ADMIN_URL`、测试管理员的 `WDATA_ADMIN_TOKEN` 和数字 `WDATA_ADMIN_TENANT_ID`。
 - 公告脚本会创建并删除测试数据，还要求显式设置 `WDATA_CONFIRM_ISOLATED_TEST=1`。
+- 消息 WebSocket 握手探针 `/scripts/verify-websocket-handshake.mjs` 自行登录取得令牌，不创建、不删除业务数据；用法与环境变量见上文“在隔离实例上运行握手探针”。
 - 不要对生产数据运行写入测试，也不要将令牌写入仓库。
