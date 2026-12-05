@@ -31,7 +31,7 @@ audit-rounds: 0
 - [x] WI11 项目角色、成员授权与最后管理员保护 (Owner: `docs/design/project-management.md`; Evidence: `docs/logs/2026/12-03.md`)
 - [x] WI12 DS 项目关联：先落库登记、未知结果只查询对账、删除保护 (Owner: `docs/design/project-management.md`; Evidence: `docs/logs/2026/12-03.md`)
 - [ ] WI35 解耦 `project` 与 `scheduler`：两个包不再直接读写对方领域内的表，项目模型中的调度关联状态（`schedulerStatus`、`schedulerCanRecheck`）改经明确契约暴露 (Owner: `docs/architecture/module-boundaries.md`)
-- [ ] WI13 DS 已关联项目的远端删除、历史 code 认领与重新核验闭环 (Owner: `docs/design/project-management.md`; deps: WI35)
+- [ ] WI13 DS 已关联项目的远端删除、历史 code 认领与重新核验闭环 (Owner: `docs/design/project-management.md`)
 - [ ] WI14 普通成员真实身份浏览器全流程及 qData 参考环境逐角色 UX 对照 (deps: WI9)
 - [ ] WI15 并发撤销多名管理员、ContiNew 用户停用、多节点身份缓存一致性验证
 
