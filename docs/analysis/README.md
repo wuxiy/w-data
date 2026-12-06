@@ -15,6 +15,7 @@ Use this directory for research, design tradeoffs, comparisons, and conclusions 
 - [w-data 目标架构与改造方案](2026-12-01-1000-w-data-target-architecture.md) — 确定 AgentScope / ContiNew / SeaTunnel / DolphinScheduler / Doris / PostgreSQL 选型后的版本证据、集成契约与迁移风险；架构边界已细化至 `docs/architecture/system-architecture.md`，本文供版本与连接器细节参考。
 - [DS / Zeta 无消息队列可观测性验证](2026-12-02-1000-ds-zeta-observability-validation.md) — 隔离单机环境下真实 DS 3.4.3 Shell + 登记原型 + Zeta 3.1.0 的 O01–O11 实测记录；支撑“现阶段不新增消息队列”决策，供 `docs/architecture/system-architecture.md` 与后续批集成实施参考。
 - [两条模拟接口浏览器回归间歇性失败的根因](2026-12-06-0916-e2e-regression-flakiness-root-cause.md) — 用例预算被开发服务器页面加载与 toast 等待消耗的实测数字、备选方案取舍与取证方法教训；承接 `docs/roadmaps/qdata-migration-roadmap.md` 的 M1-WI6，并登记两处产品侧小问题的来源。
+- [qData“数据连接”两个入口的项目语义对照](2026-12-07-0440-datasource-entry-project-semantics.md) — 资产侧与研发侧两个入口在“数据源与项目关联”上的静态事实（菜单查询参数驱动的四处分支、标记列只有前端在写、删除与权限不区分入口）、w-data 现状与逐项对照、三个取舍方案与推荐；承接 `docs/roadmaps/qdata-migration-roadmap.md` 的 M4-WI17，结论待所有者裁定后写入所有者文档。
 
 ## Filename Guidance
 
