@@ -24,7 +24,15 @@ audit-rounds: 0
 ### M2 — P0 基线与追踪
 
 - [x] WI7 qData 1.6.9 固定基线清单：菜单种子、建表、字段、前端源码 (Owner: `docs/references/qdata-1.6.9/README.md`; Evidence: `docs/logs/2026/12-01.md`)
-- [ ] WI8 按业务域补齐菜单、字段、行为、接口、权限、表及依赖的对应台账，固定依赖和许可证来源 (Owner: `docs/requirements/qdata-capability-preservation.md`)
+- [ ] WI8 qData 1.6.9 固定快照的全量分类基线：补全快照清单（后端模块、全部 SQL 脚本、前端源码），185 张表与 730 个前端源码文件的全量分类，依赖声明与许可证来源清单 (Owner: `docs/references/qdata-1.6.9/README.md`)
+- [ ] WI38 基础管理域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
+- [ ] WI39 数据源与资产基础域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
+- [ ] WI40 数据研发与集成域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态，含旧引擎选项、节点与调度配置的来源清单 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
+- [ ] WI41 数据建模与标准域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
+- [ ] WI42 数据治理、质量与元数据域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
+- [ ] WI43 数据服务域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
+- [ ] WI44 智能问数域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
+- [ ] WI45 系统与公共能力域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态，含代码生成、在线表单、报表、示例与工具的可达性分类及到 ContiNew 的映射 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI9 核验菜单种子中 3 条父节点缺失、6 条组件路径未匹配的条目（需 qData 参考环境） (deps: WI8)
 
 ### M3 — P1 项目权限与调度项目
