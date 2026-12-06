@@ -1,0 +1,199 @@
+kind,path,role,bytes,sha256,note
+sql,docker/database/dm8/del.sql,Docker 部署脚本,9750,854f54eb777bf4958f60d4e702dd346d202eabd2a200b96f864bd212b1278028,
+sql,docker/database/dm8/init-qdata.sql,Docker 部署脚本,23254384,c8b9f4fc4e639c75a5a21df31fda14578264677f521062ecba098704e4ce53e5,
+sql,docker/database/mysql/del.sql,Docker 部署脚本,9750,854f54eb777bf4958f60d4e702dd346d202eabd2a200b96f864bd212b1278028,
+sql,docker/database/mysql/init/init.sql,Docker 部署脚本,22188330,42c3cd5c17d9bc1cb39341574ac2d8bf4ef00155e786853da35239043b6ee605,
+sql,docker/demo/dm8/init-qdata.sql,Docker 部署脚本,263884,87aedeba56df49e19a42f286a352f418c38067ccb0d7b093be934cb5bf2e9d06,
+sql,docker/demo/mysql/init/init.sql,Docker 部署脚本,21834,9101d39cfd26f74282e4221dc198765b71b4fabd435f7c5b9f3f3e25813bd081,
+sql,docker/demo/oracle/seed.sql,Docker 部署脚本,2433155,cc13058f7e87937acad74de67a57bfffc09f7c0abd5a54f18807e5d8a09c8198,
+sql,docker/dolphinscheduler/sql/dolphinscheduler_dump.sql,Docker 部署脚本,3393388,c8cc80bf8f80efd7c46007cf8879d0fce96f91e0b29bf2b1a75656b84dbf3f7f,
+sql,sql/dm/initialization/V1.0.6初始化.sql,达梦对照脚本,21362403,a68891aade87f022235e08a6da20d4a125ae18bd6145536c416c357e9a898974,
+sql,sql/dm/initialization/V1.0.7初始化.sql,达梦对照脚本,21350164,ce34ff1526ab1dd3da496e496a7f70c7f54eb297a19a0cb93a70375f11d4a7ba,
+sql,sql/dm/initialization/V1.0.8初始化.sql,达梦对照脚本,21353717,7d61fd14a6d1a81e76ff328abef287762efef5bb35391fa9df96ffb9db516cf5,
+sql,sql/dm/initialization/V1.1.0初始化.sql,达梦对照脚本,21350175,cf3366510baef842e4d45bc086bf357658afeb0c978a0a61d1c4aa9ad19835c8,
+sql,sql/dm/initialization/V1.1.1初始化.sql,达梦对照脚本,21351340,4d1f7d76ba256997249affd665524c4c2a25b53b09a0839c351745272b805def,
+sql,sql/dm/initialization/V1.1.2初始化.sql,达梦对照脚本,21351492,0b23aa9928e7470d7a815c291f8beea63fb86288c020759c4907e514fc1b3885,
+sql,sql/dm/initialization/V1.2.0初始化.sql,达梦对照脚本,21436932,564501d63fe8ab90a9e5c2024f9075746e88294b165671d0fb3204c1a57188a4,
+sql,sql/dm/initialization/V1.3.0初始化.sql,达梦对照脚本,21471722,2d17fb2cf78ca5d98d77329e3ee4fbe542821368e09ac99cf3de5cadf0b9bd98,
+sql,sql/dm/initialization/V1.4.0初始化.sql,达梦对照脚本,22588513,62150554830902a3539abeacbcf876a6a127aeeec06c47ca29833c53a5db8e40,
+sql,sql/dm/initialization/V1.5.2初始化.sql,达梦对照脚本,22641192,adae07f645434d38db281eb025e42ccfcb962694810b9b590b87dce9265c99c2,
+sql,sql/dm/initialization/V1.5.3初始化.sql,达梦对照脚本,22641192,adae07f645434d38db281eb025e42ccfcb962694810b9b590b87dce9265c99c2,
+sql,sql/dm/initialization/V1.5.4初始化.sql,达梦对照脚本,22641533,55b671e3c82aaecd760ca74558761e10af51d1c9eb22c11c07c4353f58ebfb89,
+sql,sql/dm/initialization/V1.6.0初始化.sql,达梦对照脚本,23242427,a653f6f05c45106e9001320730694eb348c6ff3ba2c2ecfd6c5708e71416e435,
+sql,sql/dm/initialization/V1.6.1初始化.sql,达梦对照脚本,23242552,06cc58356f2e5e04aaf28f011a0a9025c0cb5eb567e7727df26c3957ea50782d,
+sql,sql/dm/initialization/V1.6.2初始化.sql,达梦对照脚本,23242552,06cc58356f2e5e04aaf28f011a0a9025c0cb5eb567e7727df26c3957ea50782d,
+sql,sql/dm/initialization/V1.6.3初始化.sql,达梦对照脚本,23242552,06cc58356f2e5e04aaf28f011a0a9025c0cb5eb567e7727df26c3957ea50782d,
+sql,sql/dm/initialization/V1.6.4初始化.sql,达梦对照脚本,23246147,aa42098a477f653a89be38dfc95c2adfea5bc600d9d2a51647dd9d9b04a98b07,
+sql,sql/dm/initialization/V1.6.5初始化.sql,达梦对照脚本,23248470,55fe76af0b57886f35759a21d266580066b028b9a5466e67df98df5e4465fb02,
+sql,sql/dm/initialization/V1.6.6初始化.sql,达梦对照脚本,23248470,55fe76af0b57886f35759a21d266580066b028b9a5466e67df98df5e4465fb02,
+sql,sql/dm/initialization/V1.6.7初始化.sql,达梦对照脚本,23252591,2c126146b6495233e553b5fd03d850c217e041cd17f6e4051ca266132f37e6f5,
+sql,sql/dm/initialization/V1.6.8初始化.sql,达梦对照脚本,23254384,c8b9f4fc4e639c75a5a21df31fda14578264677f521062ecba098704e4ce53e5,
+sql,sql/dm/initialization/V1.6.9初始化.sql,达梦对照脚本,23254384,c8b9f4fc4e639c75a5a21df31fda14578264677f521062ecba098704e4ce53e5,
+sql,sql/dm/initialization/latest初始化.sql,达梦对照脚本,23254384,c8b9f4fc4e639c75a5a21df31fda14578264677f521062ecba098704e4ce53e5,
+sql,sql/dm/upgrade/V1.0.6 upgrade V1.0.7/v1.0.7-update-data.sql,达梦对照脚本,839,c866fc9af32edf99efbc0c24aa7ba2f37b0efa37a0871023bdc89782492be18b,
+sql,sql/dm/upgrade/V1.0.7 upgrade V1.0.8/v1.0.8-update-data.sql,达梦对照脚本,4283,b02ef6278767755b66067786b60c9f4a50f45ecd1d66903b53de4a7e7ffffe8e,
+sql,sql/dm/upgrade/V1.0.8 upgrade V1.1.0/v1.1.0-update-data.sql,达梦对照脚本,1275,cfb4e7d2dcd77043c27cecb89514fc8c9d03cd4859208c2ce873b05a3d94cbf8,
+sql,sql/dm/upgrade/V1.1.0 upgrade V1.1.1/v1.1.1-update-data.sql,达梦对照脚本,1951,0b5861b8e42590924e3823761712be7f2695131b1fe375aaba9c88e087aea820,
+sql,sql/dm/upgrade/V1.1.1 upgrade V1.1.2/v1.1.2-update-data.sql,达梦对照脚本,969,8dffc6e70c2951b56f5b3ebfa0d1d019bc91e2c7c3a615c432f9c0eff3936ead,
+sql,sql/dm/upgrade/V1.1.2 upgrade V1.2.0/v1.2.0-update-data.sql,达梦对照脚本,77919,19ed4c9e66567b8dc60a161fcaeba4e9697ce3b03b7bb1f671f33b037d356c33,
+sql,sql/dm/upgrade/V1.1.2 upgrade V1.2.0/v1.2.0-update.sql,达梦对照脚本,9058,e56f6c48a3e813a0197317fab5f827911d3bb7fe225e878cd38a40dfc0d0bb95,
+sql,sql/dm/upgrade/V1.2.0 upgrade V1.3.0/last-update-data.sql,达梦对照脚本,28171,c1ac2a7f27b8fba1c82e46472bd36fe1aba5b3145ce8e7f66f0f7db00ddec07a,
+sql,sql/dm/upgrade/V1.2.0 upgrade V1.3.0/last-update.sql,达梦对照脚本,8240,e6bb6b1320aa967b5df0559a93beec0f2e4524e47b4b78b08a1d6d4e278d34f4,
+sql,sql/dm/upgrade/V1.3.0 upgrade V1.4.0/last-update-data.sql,达梦对照脚本,21459,81651b31a81c32d5eefc7562b15a586ecd866730b285ed27611e85e83b1a3d51,
+sql,sql/dm/upgrade/V1.3.0 upgrade V1.4.0/last-update.sql,达梦对照脚本,40024,d2cf6303561ddc69f3707d95cd0c8326848de1b5c3adcea0f9dd5f8b1fd5e2fa,
+sql,sql/dm/upgrade/V1.4.0 upgrade V1.5.2/last-update-data.sql,达梦对照脚本,10855,67a37f24d7703b7fde61b65cf97ddffe3e02e2f3b0fd90a9576a9ca7ee62e492,
+sql,sql/dm/upgrade/V1.4.0 upgrade V1.5.2/last-update.sql,达梦对照脚本,11451,0781850c2964d1047037eb981f1d8e29d67fdb3f7a549f7c74afb8225b270e2f,
+sql,sql/dm/upgrade/V1.5.2 upgrade V1.5.3/last-update-data.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.5.2 upgrade V1.5.3/last-update.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.5.3 upgrade V1.5.4/last-update-data.sql,达梦对照脚本,1763,e718712015f24a746c3b0e21ee341f45f19e2908360fcbd479ce6a3db61faa8d,
+sql,sql/dm/upgrade/V1.5.3 upgrade V1.5.4/last-update.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.5.4 upgrade V1.6.0/last-update-data.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.5.4 upgrade V1.6.0/last-update.sql,达梦对照脚本,4266,b2d82bb2f565ff42b56ee57f83bf3254e0f0fc54cd46c0878fa9cb3e7c875ccb,
+sql,sql/dm/upgrade/V1.6.0 upgrade V1.6.1/last-update-data.sql,达梦对照脚本,7057,d730d168eeb6466501044f659f3424414ead3a88fe1c82a17c1432a27f16ba95,
+sql,sql/dm/upgrade/V1.6.0 upgrade V1.6.1/last-update.sql,达梦对照脚本,2236,46905b0e62094a6f68c2d01b42869f8aeccd528d85c889e0af275f1bf3bc8e9e,
+sql,sql/dm/upgrade/V1.6.1 upgrade V1.6.2/last-update-data.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.1 upgrade V1.6.2/last-update.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.2 upgrade V1.6.3/last-update-data.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.2 upgrade V1.6.3/last-update.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.3 upgrade V1.6.4/last-update-data.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.3 upgrade V1.6.4/last-update.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.4 upgrade V1.6.5/last-update-data.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.4 upgrade V1.6.5/last-update.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.5 upgrade V1.6.6/last-update-data.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.5 upgrade V1.6.6/last-update.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.6 upgrade V1.6.7/last-update-data.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.6 upgrade V1.6.7/last-update.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.7 upgrade V1.6.8/last-update-data.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.7 upgrade V1.6.8/last-update.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.8 upgrade V1.6.9/last-update-data.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dm/upgrade/V1.6.8 upgrade V1.6.9/last-update.sql,达梦对照脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/dolphinscheduler/upgrade/V1.3.0 upgrade latest/last-update-data.sql,DolphinScheduler 升级脚本,953,dc67bea7450c1d1615473e49a8dfb0e54bda31b1ce9efcbc27b7f79647cb6f97,
+sql,sql/mysql/initialization/V1.0.6初始化.sql,历史版本初始化脚本,19701525,6fcdd9701b6ddbd992568ed9eed9b3ba0dd08bdc4acfc4711237defb1ea35305,
+sql,sql/mysql/initialization/V1.0.7初始化.sql,历史版本初始化脚本,19701722,e076908c94c47a3388a9f163208b29a091ea515821f25b1e9af41633026fc7ef,
+sql,sql/mysql/initialization/V1.0.8初始化.sql,历史版本初始化脚本,19705303,b6d7cca3a8c610a94253791c2628d15c8a2bd8c3908caddbeda8d1ce8a8ffc70,
+sql,sql/mysql/initialization/V1.1.0初始化.sql,历史版本初始化脚本,19701733,913140284b13370b14333400c75aaa118f428dda6b1a0450961a5dca0b1bae01,
+sql,sql/mysql/initialization/V1.1.1初始化.sql,历史版本初始化脚本,19702482,194829d660fd4958f4c2e66152e2403f73cadd3c0d336a6c882b594d9289b467,
+sql,sql/mysql/initialization/V1.1.2初始化.sql,历史版本初始化脚本,19702737,edb9581832ef19d17e6bf11b45aa04c13b6d0de66f0f98330ee04abf0425e68a,
+sql,sql/mysql/initialization/V1.2.0初始化.sql,历史版本初始化脚本,19735085,4d81b92fa131209b1a22121355ecf9114e7bebe1499453a32c74f1c1d86c614e,
+sql,sql/mysql/initialization/V1.4.0初始化.sql,历史版本初始化脚本,22176571,f8114125bba98da5c14d18bc0051d22e631422dde50ab326e7b0276c96565f77,
+sql,sql/mysql/initialization/V1.5.2初始化.sql,历史版本初始化脚本,22205172,6dd6aa5d7363ed32c3960920899d356ab94e4c5d0cce4489ab9f1288b737bae2,
+sql,sql/mysql/initialization/V1.5.3初始化.sql,历史版本初始化脚本,22205172,6dd6aa5d7363ed32c3960920899d356ab94e4c5d0cce4489ab9f1288b737bae2,
+sql,sql/mysql/initialization/V1.5.4初始化.sql,历史版本初始化脚本,22205261,17014983baa0c9fe21ad3de83bb0ff23b78d7831860c3ae478500ce1302a18ea,
+sql,sql/mysql/initialization/V1.6.0初始化.sql,历史版本初始化脚本,22177567,8284d60b58b96441de1d93905ac9cbf7b8f9e9f4e9de18ccfdebf138ca30aa62,
+sql,sql/mysql/initialization/V1.6.1初始化.sql,历史版本初始化脚本,22177080,b698319d1c382abfb7191cef0d1a4c951b9ff725c01a79dccf7eae7824c5d8c0,
+sql,sql/mysql/initialization/V1.6.2初始化.sql,历史版本初始化脚本,22177080,b698319d1c382abfb7191cef0d1a4c951b9ff725c01a79dccf7eae7824c5d8c0,
+sql,sql/mysql/initialization/V1.6.3初始化.sql,历史版本初始化脚本,22177080,b698319d1c382abfb7191cef0d1a4c951b9ff725c01a79dccf7eae7824c5d8c0,
+sql,sql/mysql/initialization/V1.6.4初始化.sql,历史版本初始化脚本,22180158,ba62d1803e07d3c099489ae67dd7e4613a402c6220f570a332925143bf761218,
+sql,sql/mysql/initialization/V1.6.5初始化.sql,历史版本初始化脚本,22182433,7840ba2eb1f4ffdb366852b6688b4d550fa464b4ceae41a8e3a3265eeba0deca,
+sql,sql/mysql/initialization/V1.6.6初始化.sql,历史版本初始化脚本,22182433,7840ba2eb1f4ffdb366852b6688b4d550fa464b4ceae41a8e3a3265eeba0deca,
+sql,sql/mysql/initialization/V1.6.7初始化.sql,历史版本初始化脚本,22186557,d00a84849d9adaaf145277cb466c5987c8888134a3cf71dd4ce49e4da447f56e,
+sql,sql/mysql/initialization/V1.6.8初始化.sql,历史版本初始化脚本,22188330,42c3cd5c17d9bc1cb39341574ac2d8bf4ef00155e786853da35239043b6ee605,
+sql,sql/mysql/initialization/V1.6.9初始化.sql,历史版本初始化脚本,22188330,42c3cd5c17d9bc1cb39341574ac2d8bf4ef00155e786853da35239043b6ee605,与 latest初始化.sql 的 sha256 相同（同一 blob）。
+sql,sql/mysql/initialization/latest初始化.sql,基线初始化脚本（latest）,22188330,42c3cd5c17d9bc1cb39341574ac2d8bf4ef00155e786853da35239043b6ee605,与 V1.6.9初始化.sql 的 sha256 相同（同一 blob）。
+sql,sql/mysql/initialization/v1.3.0初始化.sql,历史版本初始化脚本,19745663,0fc990026dd84785cf988b6ab8c47c22e24245ad4ba56a604c55f57ef99da413,
+sql,sql/mysql/upgrade/V1.0.6 upgrade V1.0.7/v1.0.7-update-data.sql,升级脚本,845,32ce42266c32c91e48e366108b3683c459182484903f9185fa18e0de840847b2,
+sql,sql/mysql/upgrade/V1.0.7 upgrade V1.0.8/v1.0.8-update-data.sql,升级脚本,4374,576269dd09ff70a65f732fbff08f013548a16f367e7e6103943c1d89a607b333,
+sql,sql/mysql/upgrade/V1.0.8 upgrade V1.1.0/v1.1.0-update-data.sql,升级脚本,1252,85ab8e25eb8470a9f2e2ab1c3d6255287450e6e40446c3688b2511eee4444c52,
+sql,sql/mysql/upgrade/V1.1.0 upgrade V1.1.1/v1.1.1-update-data.sql,升级脚本,1584,f2397a6a2c6bd5fc22eb2b31bb30004f54d169715235b39a611b3ffa556c7c85,
+sql,sql/mysql/upgrade/V1.1.1 upgrade V1.1.2/v1.1.2-update-data.sql,升级脚本,1083,c79f19a2f2c483e0218784c3a22e55e63e91ce4995d3c06c498407ece2f1e4c0,
+sql,sql/mysql/upgrade/V1.1.2 upgrade V1.2.0/v1.2.0-update-data.sql,升级脚本,27615,dd4688ecbc7f724f6b36a858a7ad71d2410c72abbed7e5f1265fb9c686264889,
+sql,sql/mysql/upgrade/V1.1.2 upgrade V1.2.0/v1.2.0-update.sql,升级脚本,6418,f0237b1111d14c6781f5f3eee2f81439bfc6f26e782424e8f1b0a044097518d9,
+sql,sql/mysql/upgrade/V1.2.0 upgrade V1.3.0/last-update-data.sql,升级脚本,6649,d94b3955987a5f1ce66d5506d846c3c812ad5c122a50124354975e86d68d37e5,
+sql,sql/mysql/upgrade/V1.2.0 upgrade V1.3.0/last-update.sql,升级脚本,5542,0e918b4c7997ce4053793177539afc368197f55b436ea5a650b3bc505826eb3c,
+sql,sql/mysql/upgrade/V1.3.0 upgrade V1.4.0/last-update-data.sql,升级脚本,20647,d9b8c038337bb44b681401ffe6f4b26ca1547965f7e663a178b9c9662310dd23,
+sql,sql/mysql/upgrade/V1.3.0 upgrade V1.4.0/last-update.sql,升级脚本,39343,0592c6900377803118fed17a861b5014344603b0de57a944de30e2cb79a88db9,
+sql,sql/mysql/upgrade/V1.4.0 upgrade V1.5.2/last-update-data.sql,升级脚本,10450,1a234d580f8920cd5ba78c14fa1eeab0cc279cfd0ebdbb084cb24a236e50fe22,
+sql,sql/mysql/upgrade/V1.4.0 upgrade V1.5.2/last-update.sql,升级脚本,8997,a06bdaa5c97d1dc3e1e9d03bbc0b6fe1a1941ffa144a34029211736fa5f9ed76,
+sql,sql/mysql/upgrade/V1.5.2 upgrade V1.5.3/last-update-data.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.5.2 upgrade V1.5.3/last-update.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.5.3 upgrade V1.5.4/last-update-data.sql,升级脚本,1788,aa5becac7427d2030ef8c9b3f29357dfc089d1a2024fcd5a535e8e88c21e3304,
+sql,sql/mysql/upgrade/V1.5.3 upgrade V1.5.4/last-update.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.5.4 upgrade V1.6.0/last-update-data.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.5.4 upgrade V1.6.0/last-update.sql,升级脚本,3262,d43129bc088a5d82754875aea7d424f78c51debfd04019405e747cb097c96726,
+sql,sql/mysql/upgrade/V1.6.0 upgrade V1.6.1/last-update-data.sql,升级脚本,6589,6c25c0e2d6a45e6bc09d23b8add008804abc2a809cd5584ea0e93dd9fe191f04,
+sql,sql/mysql/upgrade/V1.6.0 upgrade V1.6.1/last-update.sql,升级脚本,1716,5d61d459adfe03b12fc24579f79aade438a2833e9ce5a6af89528e8275353d53,
+sql,sql/mysql/upgrade/V1.6.1 upgrade V1.6.2/last-update-data.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.1 upgrade V1.6.2/last-update.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.2 upgrade V1.6.3/last-update-data.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.2 upgrade V1.6.3/last-update.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.3 upgrade V1.6.4/last-update-data.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.3 upgrade V1.6.4/last-update.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.4 upgrade V1.6.5/last-update-data.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.4 upgrade V1.6.5/last-update.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.5 upgrade V1.6.6/last-update-data.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.5 upgrade V1.6.6/last-update.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.6 upgrade V1.6.7/last-update-data.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.6 upgrade V1.6.7/last-update.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.7 upgrade V1.6.8/last-update-data.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.7 upgrade V1.6.8/last-update.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.8 upgrade V1.6.9/last-update-data.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+sql,sql/mysql/upgrade/V1.6.8 upgrade V1.6.9/last-update.sql,升级脚本,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,
+pom,pom.xml,根 POM,11522,25267434ad7a15daae7649bd9e9a42ad604dd806906f4d336ae7a0f0f10fb61c,顶层目录 (根)；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-api-ds/pom.xml,反应堆模块,1477,f7722345151968ce011992b919c09147409789c9b85e305430ec65369442aae2,顶层目录 qdata-api-ds；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-api-ds/qdata-api-ds-api/pom.xml,嵌套子模块,1562,38e49a244226bbcec3b83df1e75b6cea1843b817a8c36eea67f37b81c060415f,顶层目录 qdata-api-ds；Java 主代码 29；测试 0；Mapper XML 0
+pom,qdata-api-ds/qdata-api-ds-biz/pom.xml,嵌套子模块,3277,399b674a10aabd301bcd809bbaf8c70eb50c90ce72fddf3ceda16a7fc7b98664,顶层目录 qdata-api-ds；Java 主代码 5；测试 0；Mapper XML 0
+pom,qdata-executor-etl/pom.xml,反应堆模块,14984,5bfeadcd3ace4634abf2db2e8e78a2a81bd8e36e24ca164bc07afcdafea028ef,顶层目录 qdata-executor-etl；Java 主代码 46；测试 1；Mapper XML 0
+pom,qdata-framework/pom.xml,反应堆模块,1846,69e9426be24fbc5ffed7fb3b9731929a715e9c97e65903ba822cb923e8f30768,顶层目录 qdata-framework；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-framework/qdata-auth/pom.xml,嵌套子模块,2814,cfc01bc3374c1746863e5b1d7ee0cd0bb968c173675f37a3337a7c736ce4d2f3,顶层目录 qdata-framework；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-framework/qdata-common/pom.xml,嵌套子模块,9773,dabf9e723130f1bdf39f59605727d89ca15ea226e417b89fa98d880d3b8844e6,顶层目录 qdata-framework；Java 主代码 211；测试 0；Mapper XML 0
+pom,qdata-framework/qdata-config/pom.xml,嵌套子模块,2499,7685330314304dc6e99edc62282ac9bffcffa235201cd7c04b7c8323177f9cb2,顶层目录 qdata-framework；Java 主代码 19；测试 0；Mapper XML 0
+pom,qdata-framework/qdata-file/pom.xml,嵌套子模块,2294,a307c2e192731f63f509fe5d7027e7694cb9e7404fc1e62816004a2eee8ecbc5,顶层目录 qdata-framework；Java 主代码 2；测试 0；Mapper XML 0
+pom,qdata-framework/qdata-generator/pom.xml,嵌套子模块,1971,e4cb3536d61fc3a5c676a945e4e3070f50df445fc7d490e1bc3537ba5ae68d28,顶层目录 qdata-framework；Java 主代码 13；测试 0；Mapper XML 2
+pom,qdata-framework/qdata-mybatis/pom.xml,嵌套子模块,4526,d5197f62f7a0ad9034a3c0fa6e4ad3005f0227662f34e06c34b54611643dceb1,顶层目录 qdata-framework；Java 主代码 20；测试 0；Mapper XML 0
+pom,qdata-framework/qdata-neo4j/pom.xml,嵌套子模块,1954,be03b3d19e4839020c1444e75cf6c775cceed83f3da5eeccf8045fff3b534a1a,顶层目录 qdata-framework；Java 主代码 10；测试 0；Mapper XML 0
+pom,qdata-framework/qdata-pay/pom.xml,嵌套子模块,1935,ec2bcf110466def53b7ae697f92c539ee6df90d2e256bab79e228b975982e4fb,顶层目录 qdata-framework；Java 主代码 15；测试 0；Mapper XML 0
+pom,qdata-framework/qdata-quartz/pom.xml,嵌套子模块,1937,45df60cb5cb80d66791c6c243f4dc38c7be679d98f4ff495368fb9092e092d25,顶层目录 qdata-framework；Java 主代码 33；测试 0；Mapper XML 4
+pom,qdata-framework/qdata-redis/pom.xml,嵌套子模块,2285,732accf15378b0c80584ecce89c67ecdcfdcf885d6481e99be3e0f461ffa2a7f,顶层目录 qdata-framework；Java 主代码 5；测试 0；Mapper XML 0
+pom,qdata-framework/qdata-security/pom.xml,嵌套子模块,2931,3ef34626200b7822a64657d648373cf5141c5b1a88d8d5ede11048aef6ee4a0b,顶层目录 qdata-framework；Java 主代码 25；测试 0；Mapper XML 0
+pom,qdata-framework/qdata-websocket/pom.xml,嵌套子模块,1594,23760c8c8a7359f725e75cfa37774acbfa0ec38d6a9f82393965a90afc6202c6,顶层目录 qdata-framework；Java 主代码 4；测试 0；Mapper XML 0
+pom,qdata-module-ai/pom.xml,反应堆模块,885,468bf7073a9c30ecb053952670795bad76bb46878603b7e2cc3502f9697f1035,顶层目录 qdata-module-ai；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-module-ai/qdata-module-ai-api/pom.xml,嵌套子模块,860,ca645fc2554f72c20f1b9bda81692b861e04e23288a3c40650918c482b2d1934,顶层目录 qdata-module-ai；Java 主代码 6；测试 0；Mapper XML 0
+pom,qdata-module-ai/qdata-module-ai-biz/pom.xml,嵌套子模块,2601,628841d8be57c094b423b93b3245ad7c91f29f58e83253117c62374948f3ae3f,顶层目录 qdata-module-ai；Java 主代码 27；测试 0；Mapper XML 3
+pom,qdata-module-att/pom.xml,反应堆模块,1494,fb117c9445605c03c1b7632b49bcc5e5e9f0acfed0ee07cd69537b684e58c9da,顶层目录 qdata-module-att；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-module-att/qdata-module-att-api/pom.xml,嵌套子模块,1577,005a57e7870a8f66b8550dda39d42d423cd4d35e1f44c74f76a1ba82ea210d47,顶层目录 qdata-module-att；Java 主代码 55；测试 0；Mapper XML 0
+pom,qdata-module-att/qdata-module-att-biz/pom.xml,嵌套子模块,4662,8c7b248a8af346bf9df63dce7bb046bed9f2d17a90950eb8b9c613ce86307ab2,顶层目录 qdata-module-att；Java 主代码 197；测试 0；Mapper XML 15
+pom,qdata-module-da/pom.xml,反应堆模块,1490,07feb15089ba3e4ed93cf2a6172ba8c59b3aaeac8698a1ad94abf6c04c400d87,顶层目录 qdata-module-da；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-module-da/qdata-module-da-api/pom.xml,嵌套子模块,1801,57fa2795358807dfadec21d2d1cee2b0f1c5096987adb273fef5403e87668227,顶层目录 qdata-module-da；Java 主代码 53；测试 0；Mapper XML 0
+pom,qdata-module-da/qdata-module-da-biz/pom.xml,嵌套子模块,5664,86e9279619d91c951949bc00607d2e71f66cca82c5771e8d558415cf52873ecd,顶层目录 qdata-module-da；Java 主代码 229；测试 0；Mapper XML 19
+pom,qdata-module-dg/pom.xml,反应堆模块,1489,5e46097707d8acb7e6f5ff3a08cd1e79558d2eac5690d45ac7c12ee0013c93c3,顶层目录 qdata-module-dg；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-module-dg/qdata-module-dg-api/pom.xml,嵌套子模块,1623,b751a01ff01e2efb3c361da33ec4d3a138eaac280e7df2574dfbe87b2a19ab89,顶层目录 qdata-module-dg；Java 主代码 16；测试 0；Mapper XML 0
+pom,qdata-module-dg/qdata-module-dg-biz/pom.xml,嵌套子模块,4447,cd69d1081aa7617282b512ca3587d5a0f8867adf6ae85d3dc015454ae9876807,顶层目录 qdata-module-dg；Java 主代码 98；测试 0；Mapper XML 9
+pom,qdata-module-dm/pom.xml,反应堆模块,730,fba94f47473ad665272b3afa00803dd874597e23190daf01ed0d878d528c6518,顶层目录 qdata-module-dm；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-module-dm/qdata-module-dm-api/pom.xml,嵌套子模块,815,dcad4b04b4e9515807ee2645736fb0bee68f1cb009efc118aa87322dcd6191a2,顶层目录 qdata-module-dm；Java 主代码 15；测试 0；Mapper XML 0
+pom,qdata-module-dm/qdata-module-dm-biz/pom.xml,嵌套子模块,2373,7d757b337fd123aad16f8cb9ecdac81b87c1542a5de0d1cd1b61f79fb93b382b,顶层目录 qdata-module-dm；Java 主代码 55；测试 0；Mapper XML 6
+pom,qdata-module-dp/pom.xml,反应堆模块,1489,eecfe7dfb1212ee962843cc8297f9291d84e3bd4ebba53a098871636b585d2d4,顶层目录 qdata-module-dp；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-module-dp/qdata-module-dp-api/pom.xml,嵌套子模块,1574,41666a3412468cf4c0dba8497dcbbfd24650ed8e7ebb8b9e810d92a703fca160,顶层目录 qdata-module-dp；Java 主代码 25；测试 0；Mapper XML 0
+pom,qdata-module-dp/qdata-module-dp-biz/pom.xml,嵌套子模块,3753,c565ed00f25fbca4a3c883ca9ee1c8532f8cdcd9873a94dd5f18d63b6232a979,顶层目录 qdata-module-dp；Java 主代码 85；测试 0；Mapper XML 9
+pom,qdata-module-dpp/pom.xml,反应堆模块,1495,f2868b5714e18afe6cd5f03bb45e2b8cb3c9c0a2e05d33bf12f5ce006cca9588,顶层目录 qdata-module-dpp；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-module-dpp/qdata-module-dpp-api/pom.xml,嵌套子模块,1577,883f6104f929c9018ffea9c6a83e8930e2a001a91ab7a14761115975386e0ed1,顶层目录 qdata-module-dpp；Java 主代码 33；测试 0；Mapper XML 0
+pom,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,嵌套子模块,4868,c84a2e93850d9c3379677f2241557a43429aee581cc057af0af50dd22bd24888,顶层目录 qdata-module-dpp；Java 主代码 227；测试 0；Mapper XML 11
+pom,qdata-module-ds/pom.xml,反应堆模块,1489,edc5da98fb337f327aa7039446a1bc07f699459f410f93a8593f041b23a8f1c3,顶层目录 qdata-module-ds；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-module-ds/qdata-module-ds-api/pom.xml,嵌套子模块,1574,20032bd2872bc985ff20e476813bfe33b5bc2faba213c72e121728c07be1c0a8,顶层目录 qdata-module-ds；Java 主代码 12；测试 0；Mapper XML 0
+pom,qdata-module-ds/qdata-module-ds-biz/pom.xml,嵌套子模块,3979,1b68e2c1c69642a2d2b94074675ec813abad12986e6d450e5c2c3b1417831142,顶层目录 qdata-module-ds；Java 主代码 48；测试 0；Mapper XML 2
+pom,qdata-module-mc/pom.xml,反应堆模块,731,843928ef954fa343e4a90047aba6d33bea3bae87a00ac620620b1fcdfa6a8592,顶层目录 qdata-module-mc；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-module-mc/qdata-module-mc-api/pom.xml,嵌套子模块,1025,e4540f1720f8fae73ba6a0238761ff59bd93ace7c7dc677fb4e5bff133b0a9c7,顶层目录 qdata-module-mc；Java 主代码 24；测试 0；Mapper XML 0
+pom,qdata-module-mc/qdata-module-mc-biz/pom.xml,嵌套子模块,3437,7610f4dfae41d8beabe4782e8b24719ac9c45333ca3c6a9ae4ccede63f36db86,顶层目录 qdata-module-mc；Java 主代码 131；测试 0；Mapper XML 12
+pom,qdata-module-system/pom.xml,反应堆模块,1497,34154f9ec3492b757f0592c621697eea9fbc474d2bb71f75c43b5b539b2d38a5,顶层目录 qdata-module-system；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-module-system/qdata-module-system-api/pom.xml,嵌套子模块,1966,1d4eb61faf347ae3e2553b94bbd4d1bf9fd70223908bd0db5390a49d3bae0367,顶层目录 qdata-module-system；Java 主代码 80；测试 0；Mapper XML 0
+pom,qdata-module-system/qdata-module-system-biz/pom.xml,嵌套子模块,4722,8827f740bf73fae655eb7248a81f4e2ed9ace7607d983d1cc7855ff3c260a0b9,顶层目录 qdata-module-system；Java 主代码 76；测试 0；Mapper XML 18
+pom,qdata-server/pom.xml,反应堆模块,12123,5d4516185cd3c336cce87a8516e98db0bcc9ff484f02aeecf75495dff4fea994,顶层目录 qdata-server；Java 主代码 4；测试 5；Mapper XML 0
+pom,qdata-service-ai/pom.xml,未接入反应堆的模块,5785,a5ea4fa8e26224fc124c5f565d6b8120b399b0bbac31be3353dd52cce85b7741,顶层目录 qdata-service-ai；Java 主代码 0；测试 0；Mapper XML 0
+pom,qdata-service-ai/qdata-ai-core/pom.xml,未接入反应堆的模块,35342,952253a94c67576398a26e8a40e1a4f2419a5ab1c9c5ebdd8993784622d78d05,顶层目录 qdata-service-ai；Java 主代码 23；测试 0；Mapper XML 0
+pom,qdata-service-ai/qdata-ai-server/pom.xml,未接入反应堆的模块,4214,5a158a0158a00af646459227cd628e9e4427b97b2aee3fcd7da83f367bb2b861,顶层目录 qdata-service-ai；Java 主代码 11；测试 0；Mapper XML 0
+pom,qdata-service-quality/pom.xml,反应堆模块,13725,e984f01ae61eb6ef3cfe4ec7f955986181d0ef1c12939d282e07680e4aada034,顶层目录 qdata-service-quality；Java 主代码 85；测试 2；Mapper XML 2
+ui-dir,qdata-ui/src/api,一级目录,,,源码文件 151，全部文件 151
+ui-dir,qdata-ui/src/assets,一级目录,,,源码文件 2，全部文件 602
+ui-dir,qdata-ui/src/components,一级目录,,,源码文件 87，全部文件 88
+ui-dir,qdata-ui/src/composables,一级目录,,,源码文件 5，全部文件 5
+ui-dir,qdata-ui/src/directive,一级目录,,,源码文件 4，全部文件 4
+ui-dir,qdata-ui/src/layout,一级目录,,,源码文件 13，全部文件 13
+ui-dir,qdata-ui/src/locales,一级目录,,,源码文件 57，全部文件 57
+ui-dir,qdata-ui/src/plugins,一级目录,,,源码文件 8，全部文件 8
+ui-dir,qdata-ui/src/router,一级目录,,,源码文件 27，全部文件 27
+ui-dir,qdata-ui/src/store,一级目录,,,源码文件 9，全部文件 9
+ui-dir,qdata-ui/src/utils,一级目录,,,源码文件 30，全部文件 30
+ui-dir,qdata-ui/src/views,一级目录,,,源码文件 333，全部文件 333
+ui-dir,qdata-ui/src/App.vue,根级文件,2557,7823437e50e951180835b5bc082b6dcf262b022dca3ff7b1033e89739fb58542,源码文件 1
+ui-dir,qdata-ui/src/main.js,根级文件,6092,bd779e408802b7bfa7f2850d87c29ef692bbe212e34520390fb4b1e3ac2eaec9,源码文件 1
+ui-dir,qdata-ui/src/permission.js,根级文件,3555,8657cdb9fc968f27c56786f0c89c3e65667f5cfe6aaf23544f85bf94e01e8d0e,源码文件 1
+ui-dir,qdata-ui/src/settings.js,根级文件,1937,108f0e325e613e09bb50348815a81efb43d750d1d6f229e0cbc73d228e7f0359,源码文件 1

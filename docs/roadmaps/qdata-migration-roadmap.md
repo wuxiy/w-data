@@ -24,7 +24,7 @@ audit-rounds: 0
 ### M2 — P0 基线与追踪
 
 - [x] WI7 qData 1.6.9 固定基线清单：菜单种子、建表、字段、前端源码 (Owner: `docs/references/qdata-1.6.9/README.md`; Evidence: `docs/logs/2026/12-01.md`)
-- [ ] WI8 qData 1.6.9 固定快照的全量分类基线：补全快照清单（后端模块、全部 SQL 脚本、前端源码），185 张表与 730 个前端源码文件的全量分类，依赖声明与许可证来源清单 (Owner: `docs/references/qdata-1.6.9/README.md`)
+- [x] WI8 qData 1.6.9 固定快照的全量分类基线：补全快照清单（后端模块、全部 SQL 脚本、前端源码），185 张表与 730 个前端源码文件的全量分类，依赖声明与许可证来源清单 (Owner: `docs/references/qdata-1.6.9/README.md`; Evidence: `docs/logs/2026/12-06-qdata-migration.md`)
 - [ ] WI38 基础管理域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI39 数据源与资产基础域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI40 数据研发与集成域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态，含旧引擎选项、节点与调度配置的来源清单 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
@@ -90,7 +90,7 @@ audit-rounds: 0
 
 ## Current Baseline
 
-- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）、消息 WebSocket 握手凭证改走子协议并关闭 URL 通道（WI3）、两条 w-data 模拟接口浏览器回归对生产包运行并通过稳定性验证（WI6）。注：WI3 与 WI6 经 AGE 闭环（独立评审、独立执行与闭环审计）；其余勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
+- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、qData 1.6.9 固定快照的全量分类基线（WI8）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）、消息 WebSocket 握手凭证改走子协议并关闭 URL 通道（WI3）、两条 w-data 模拟接口浏览器回归对生产包运行并通过稳定性验证（WI6）。注：WI3、WI6 与 WI8 经 AGE 闭环（独立评审、独立执行与闭环审计）；其余勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
 - **未接入**：SeaTunnel、Doris、AgentScope、数据源研发侧入口及其他数据源类型；远程实验环境——所有者指定的测试服务器上没有发现 DS / Zeta 实验遗留，后续是否在该服务器上重新准备由所有者决定（`docs/testing/2026/12-06.md` 的附录）。
 - **已知未修复**：工作台消息提示的两处问题——错误 toast 覆盖右侧抽屉页脚的操作按钮约 5 秒、登录公告弹窗的未读数请求未声明 silent（WI36）、默认真实后端套件仍纳入 6 条 w-data 模拟用例并在开发服务器上运行且负载下的稳定性没有验证（WI37）、原实验服务器上保留的测试容器与数据卷状态仍未核实——所有者指定的测试服务器不是当时的实验服务器（WI5）、`project` 与 `scheduler` 两包互相直接读写对方领域内的表（WI35）。
 

@@ -6,7 +6,7 @@ Start each new day by creating the dated file if it does not already exist.
 
 ## 2026
 
-- `docs/logs/2026/12-06-qdata-migration.md` — 迁移路线图：M1-WI3 闭环审计第 1 轮返修（owner doc 同步遗漏的补正与记录评估）；M1-WI6 两条模拟接口浏览器回归对生产包运行（执行取舍、记录评估与验证状态）
+- `docs/logs/2026/12-06-qdata-migration.md` — 迁移路线图：M1-WI3 闭环审计第 1 轮返修（owner doc 同步遗漏的补正与记录评估）；M1-WI6 两条模拟接口浏览器回归对生产包运行（执行取舍、记录评估与验证状态）；所有者决定（合并并推送、WI6 取舍、WI4 预留、WI5 服务器信息、合并推送长期授权）；M1-WI5 只读核实与更正；M2-WI8 拆分决定与全量分类基线（执行取舍、记录评估与验证状态）
 - `docs/logs/2026/12-05-qdata-migration.md` — 迁移路线图：M1-WI3 消息 WebSocket 握手凭证改走子协议（所有者决定、执行取舍、记录评估与验证状态）
 - `docs/logs/2026/12-05.md` — AGE 产品侧基线与路由契约落地 + 首个验证基线（实时条目）
 - `docs/logs/2026/12-04.md` — AGE 接入与旧文档迁移（实时条目）+ P2 PostgreSQL 数据源首条切片与迁移交接回填

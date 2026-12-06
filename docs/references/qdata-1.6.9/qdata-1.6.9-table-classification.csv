@@ -1,0 +1,186 @@
+table_name,table_prefix,table_comment,column_count,source_line,backend_reference_count,domain,category,disposition,note
+ai_chat_conversation,ai,ai聊天对话表,22,26,0,智能问数,业务模型,保留为业务模型,ai聊天对话表；后端在 qdata-module-ai 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+ai_chat_message,ai,ai聊天消息表,17,53,0,智能问数,业务模型,保留为业务模型,ai聊天消息表；后端在 qdata-module-ai 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+ai_model,ai,模型管理,16,75,0,智能问数,业务模型,保留为业务模型,模型管理；后端在 qdata-module-ai 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+att_api_cat,att,数据服务类目管理,15,96,0,基础管理,业务模型,保留为业务模型,数据服务类目管理；后端在 qdata-module-att、qdata-module-ds 以大写表名引用（10 个文件），按计划的区分大小写口径计为 0
+att_asset_cat,att,数据资产类目管理,15,116,0,基础管理,业务模型,保留为业务模型,数据资产类目管理；后端在 qdata-module-att、qdata-module-da 以大写表名引用（11 个文件），按计划的区分大小写口径计为 0
+att_audit_rule,att,稽查规则表,20,136,0,基础管理,业务模型,保留为业务模型,稽查规则表；后端在 qdata-module-att 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+att_bas_base,att,流域基础信息表,13,161,0,基础管理,业务模型,保留为业务模型,流域基础信息表；后端 src/main 无引用
+att_clean_cat,att,清洗规则类目表,15,178,0,基础管理,业务模型,保留为业务模型,清洗规则类目表；后端在 qdata-module-att 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+att_clean_rule,att,清洗规则表,19,198,0,基础管理,业务模型,保留为业务模型,清洗规则表；后端在 qdata-module-att 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+att_client,att,应用管理,19,222,0,基础管理,业务模型,保留为业务模型,应用管理；后端在 qdata-module-att 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+att_client_api_rel,att,应用API服务关联表,16,246,0,基础管理,业务模型,保留为业务模型,应用API服务关联表；后端在 qdata-module-att 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+att_data_dev_cat,att,数据开发类目管理,17,267,0,基础管理,业务模型,保留为业务模型,数据开发类目管理；后端在 qdata-framework、qdata-module-att、qdata-module-dpp 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+att_data_elem_cat,att,数据元类目管理,15,289,0,基础管理,业务模型,保留为业务模型,数据元类目管理；后端在 qdata-module-att、qdata-module-dp 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+att_discover_task_cat,att,数据发现任务类目管理,15,309,0,基础管理,业务模型,保留为业务模型,数据发现任务类目管理；后端在 qdata-module-att、qdata-module-da 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+att_doc_cat,att,数据资产文档类目管理,15,329,0,基础管理,业务模型,保留为业务模型,数据资产文档类目管理；后端在 qdata-module-att 以大写表名引用（5 个文件），按计划的区分大小写口径计为 0
+att_document_cat,att,标准信息分类管理,15,349,0,基础管理,业务模型,保留为业务模型,标准信息分类管理；后端在 qdata-module-att、qdata-module-dp 以大写表名引用（11 个文件），按计划的区分大小写口径计为 0
+att_job_cat,att,作业类目管理,17,369,0,基础管理,业务模型,保留为业务模型,作业类目管理；后端在 qdata-framework、qdata-module-att、qdata-module-dpp 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+att_model_cat,att,逻辑模型类目管理,15,391,0,基础管理,业务模型,保留为业务模型,逻辑模型类目管理；后端在 qdata-module-att、qdata-module-dp 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+att_project,att,项目表,14,411,0,基础管理,业务模型,保留为业务模型,项目表；后端在 qdata-module-att、qdata-module-da 以大写表名引用（10 个文件），按计划的区分大小写口径计为 0
+att_project_user_rel,att,项目表与用户表关联关系表,12,430,0,基础管理,业务模型,保留为业务模型,项目表与用户表关联关系表；后端在 qdata-module-att 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+att_quality_cat,att,数据质量类目表,15,447,0,基础管理,业务模型,保留为业务模型,数据质量类目表；后端在 qdata-module-att、qdata-module-dpp 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+att_source_system,att,来源系统,16,467,0,基础管理,业务模型,保留为业务模型,来源系统；后端在 qdata-module-att、qdata-module-mc 以大写表名引用（10 个文件），按计划的区分大小写口径计为 0
+att_tag,att,标签管理表,19,488,0,基础管理,业务模型,保留为业务模型,标签管理表；后端在 qdata-module-att、qdata-module-da 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+att_tag_asset_rel,att,标签表与资产关联关系表,12,512,0,基础管理,业务模型,保留为业务模型,标签表与资产关联关系表；后端在 qdata-module-att、qdata-module-da 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+att_tag_cat,att,标签类目管理,15,529,0,基础管理,业务模型,保留为业务模型,标签类目管理；后端在 qdata-module-att 以大写表名引用（5 个文件），按计划的区分大小写口径计为 0
+att_task_cat,att,数据集成任务类目管理,17,549,0,基础管理,业务模型,保留为业务模型,数据集成任务类目管理；后端在 qdata-framework、qdata-module-att、qdata-module-dpp 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+att_theme,att,主题,14,571,0,基础管理,业务模型,保留为业务模型,主题；后端在 qdata-module-att、qdata-module-da 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+auth_client,auth,应用管理,18,590,0,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（开放应用与客户端配置，见 docs/design/continew-foundation.md）；后端 src/main 无引用
+auth_client_user,auth,应用和用户关联表,3,613,0,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（开放应用与客户端配置，见 docs/design/continew-foundation.md）；后端 src/main 无引用
+ca_cert,ca,证书管理,17,620,2,系统与公共能力,框架与系统,待定,证书与主体管理（qdata-module-system 引用）；用途与可达性由 WI45 核实后裁定；后端在 qdata-module-system 以大写表名引用（2 个文件），按计划的区分大小写口径计为 0
+ca_subject,ca,主体管理,18,642,2,系统与公共能力,框架与系统,待定,证书与主体管理（qdata-module-system 引用）；用途与可达性由 WI45 核实后裁定；后端在 qdata-module-system 以大写表名引用（2 个文件），按计划的区分大小写口径计为 0
+container_server,container,容器管理-服务器配置,15,665,0,系统与公共能力,框架与系统,待定,容器部署的服务器配置；容器管理能力是否纳入由 WI45 裁定；后端 src/main 无引用
+da_asset,da,数据资产表,31,685,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产表；后端在 qdata-module-da、qdata-module-dg、qdata-module-dm、qdata-module-dp、qdata-module-mc、qdata-service-quality 以大写表名引用（19 个文件），按计划的区分大小写口径计为 0
+da_asset_api,da,数据资产-外部API表,16,721,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产-外部API表；后端在 qdata-module-da 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+da_asset_api_param,da,数据资产-外部API-参数表,19,742,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产-外部API-参数表；后端在 qdata-module-da 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+da_asset_apply,da,数据资产申请表,17,766,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产申请表；后端在 qdata-module-da 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+da_asset_audit_alert,da,数据资产-质量预警表,17,788,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产-质量预警表；后端在 qdata-module-da 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+da_asset_audit_rule,da,数据资产质量结果记录表,24,810,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产质量结果记录表；后端在 qdata-module-da 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+da_asset_audit_schedule,da,资产稽查调度表,18,839,0,数据治理质量与元数据,业务模型,保留为业务模型,资产稽查调度表；后端在 qdata-module-da 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+da_asset_column,da,数据资产字段表,26,862,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产字段表；后端在 qdata-module-da、qdata-module-dg 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+da_asset_file,da,数据资产-非结构化数据表,18,893,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产-非结构化数据表；后端在 qdata-module-da 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+da_asset_files,da,数据资产-文件服务,16,916,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产-文件服务；后端在 qdata-module-da 以大写表名引用（4 个文件），按计划的区分大小写口径计为 0
+da_asset_geo,da,数据资产-矢量表,17,937,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产-矢量表；后端在 qdata-module-da 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+da_asset_gis,da,数据资产-地理空间服务表,16,959,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产-地理空间服务表；后端在 qdata-module-da 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+da_asset_operate_apply,da,数据资产操作申请表,19,980,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产操作申请表；后端在 qdata-module-da 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+da_asset_operate_log,da,数据资产操作记录表,24,1004,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产操作记录表；后端在 qdata-module-da 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+da_asset_project_rel,da,数据资产与项目关联关系表,13,1033,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产与项目关联关系表；后端在 qdata-module-da 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+da_asset_theme_rel,da,数据资产-主题关联关系表,12,1051,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产-主题关联关系表；后端在 qdata-module-da 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+da_asset_video,da,数据资产-视频数据表,17,1068,0,数据治理质量与元数据,业务模型,保留为业务模型,数据资产-视频数据表；后端在 qdata-module-da 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+da_dashboard_config,da,数据可视化大屏配置表,14,1090,0,数据治理质量与元数据,业务模型,保留为业务模型,数据可视化大屏配置表；后端 src/main 无引用
+da_datasource,da,数据源表,19,1109,0,数据源与资产基础,业务模型,保留为业务模型,数据源表；后端在 qdata-module-da、qdata-module-mc、qdata-service-quality 以大写表名引用（18 个文件），按计划的区分大小写口径计为 0
+da_datasource_project_rel,da,数据源与项目关联关系表,14,1133,0,数据源与资产基础,业务模型,保留为业务模型,数据源与项目关联关系表；后端在 qdata-module-da 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+da_discovery_column,da,数据发现字段表,20,1152,0,数据治理质量与元数据,业务模型,保留为业务模型,数据发现字段表；后端在 qdata-module-da 以大写表名引用（6 个文件），按计划的区分大小写口径计为 0
+da_discovery_table,da,数据发现库表信息,18,1177,0,数据治理质量与元数据,业务模型,保留为业务模型,数据发现库表信息；后端在 qdata-module-da 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+da_discovery_table_log,da,数据发现库表提交记录表,20,1200,0,数据治理质量与元数据,业务模型,保留为业务模型,数据发现库表提交记录表；后端 src/main 无引用
+da_discovery_task,da,数据发现任务,27,1225,0,数据治理质量与元数据,业务模型,保留为业务模型,数据发现任务；后端在 qdata-module-da 以大写表名引用（6 个文件），按计划的区分大小写口径计为 0
+da_discovery_task_log,da,数据发现任务日志表,29,1257,0,数据治理质量与元数据,业务模型,保留为业务模型,数据发现任务日志表；后端在 qdata-module-da 以大写表名引用（6 个文件），按计划的区分大小写口径计为 0
+da_doc,da,文档数据表,16,1291,0,数据治理质量与元数据,业务模型,保留为业务模型,文档数据表；后端 src/main 无引用
+da_sensitive_level,da,敏感等级表,17,1312,0,数据治理质量与元数据,业务模型,保留为业务模型,敏感等级表；后端在 qdata-module-da、qdata-module-dg 以大写表名引用（11 个文件），按计划的区分大小写口径计为 0
+dg_data_category,dg,数据分类,17,1334,0,数据治理质量与元数据,业务模型,保留为业务模型,数据分类；后端在 qdata-module-dg 以大写表名引用（12 个文件），按计划的区分大小写口径计为 0
+dg_desensitize_assetcolumn,dg,脱敏清单关联关系,15,1356,0,数据治理质量与元数据,业务模型,保留为业务模型,脱敏清单关联关系；后端在 qdata-module-dg 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+dm_business_category,dm,业务分类,19,1376,0,数据建模与标准,业务模型,保留为业务模型,业务分类；后端在 qdata-module-da、qdata-module-dm、qdata-module-dp 以大写表名引用（13 个文件），按计划的区分大小写口径计为 0
+dm_business_domain_rel,dm,业务分类数据域关联关系,16,1400,0,数据建模与标准,业务模型,保留为业务模型,业务分类数据域关联关系；后端在 qdata-module-dm 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+dm_data_domain,dm,数据域管理,14,1421,0,数据建模与标准,业务模型,保留为业务模型,数据域管理；后端在 qdata-module-da、qdata-module-dm、qdata-module-dp 以大写表名引用（12 个文件），按计划的区分大小写口径计为 0
+dm_data_layer,dm,数仓分层管理,15,1440,0,数据建模与标准,业务模型,保留为业务模型,数仓分层管理；后端在 qdata-module-da、qdata-module-dm、qdata-module-dp 以大写表名引用（12 个文件），按计划的区分大小写口径计为 0
+dm_data_layer_specification,dm,数仓分层-规范管理,17,1460,0,数据建模与标准,业务模型,保留为业务模型,数仓分层-规范管理；后端在 qdata-module-dm 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+dm_theme_domain,dm,主题域管理,17,1482,0,数据建模与标准,业务模型,保留为业务模型,主题域管理；后端在 qdata-module-da、qdata-module-dm、qdata-module-dp 以大写表名引用（12 个文件），按计划的区分大小写口径计为 0
+dp_code_map,dp,数据元代码映射表,14,1504,0,数据建模与标准,业务模型,保留为业务模型,数据元代码映射表；后端在 qdata-module-dp 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+dp_data_elem,dp,数据元表,21,1523,0,数据建模与标准,业务模型,保留为业务模型,数据元表；后端在 qdata-module-dp 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+dp_data_elem_asset_rel,dp,数据元数据资产关联信息表,16,1549,0,数据建模与标准,业务模型,保留为业务模型,数据元数据资产关联信息表；后端在 qdata-module-dp 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+dp_data_elem_code,dp,数据元代码表,13,1570,0,数据建模与标准,业务模型,保留为业务模型,数据元代码表；后端在 qdata-module-dp 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+dp_data_elem_rule_rel,dp,数据元数据规则关联信息表,24,1588,0,数据建模与标准,业务模型,保留为业务模型,数据元数据规则关联信息表；后端在 qdata-module-att、qdata-module-dp 以大写表名引用（10 个文件），按计划的区分大小写口径计为 0
+dp_document,dp,标准信息登记表,23,1617,0,数据建模与标准,业务模型,保留为业务模型,标准信息登记表；后端在 qdata-module-dp 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+dp_model,dp,逻辑模型表,28,1645,0,数据建模与标准,业务模型,保留为业务模型,逻辑模型表；后端在 qdata-module-dp 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+dp_model_column,dp,逻辑模型属性信息表,22,1678,0,数据建模与标准,业务模型,保留为业务模型,逻辑模型属性信息表；后端在 qdata-module-dp 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+dp_model_materialized,dp,物化模型记录表,21,1705,0,数据建模与标准,业务模型,保留为业务模型,物化模型记录表；后端在 qdata-module-dp 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+dpp_etl_node,dpp,数据集成节点,28,1731,0,数据研发与集成,业务模型,保留为业务模型,数据集成节点；后端在 qdata-module-dpp 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+dpp_etl_node_instance,dpp,数据集成节点实例,36,1764,0,数据研发与集成,业务模型,历史只读,旧执行引擎（DataX/Spark/Quartz）的运行记录与日志；新调度由 DolphinScheduler 承接，旧数据保留可读快照（需求 5.3 节）；后端在 qdata-module-dpp 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+dpp_etl_node_instance_log,dpp,数据集成节点实例-日志,16,1804,0,数据研发与集成,业务模型,历史只读,旧执行引擎（DataX/Spark/Quartz）的运行记录与日志；新调度由 DolphinScheduler 承接，旧数据保留可读快照（需求 5.3 节）；后端在 qdata-module-dpp 以大写表名引用（6 个文件），按计划的区分大小写口径计为 0
+dpp_etl_node_log,dpp,数据集成节点-日志表,28,1824,0,数据研发与集成,业务模型,历史只读,旧执行引擎（DataX/Spark/Quartz）的运行记录与日志；新调度由 DolphinScheduler 承接，旧数据保留可读快照（需求 5.3 节）；后端在 qdata-module-dpp 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+dpp_etl_scheduler,dpp,数据集成调度信息,20,1857,0,数据研发与集成,业务模型,历史只读,旧执行引擎（DataX/Spark/Quartz）的调度配置；新调度由 DolphinScheduler 承接，旧数据保留可读快照（需求 5.3 节）；后端在 qdata-module-dpp 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+dpp_etl_sql_temp,dpp,数据集成SQL模版,14,1882,0,数据研发与集成,业务模型,保留为业务模型,数据集成SQL模版；后端在 qdata-module-dpp 以大写表名引用（4 个文件），按计划的区分大小写口径计为 0
+dpp_etl_task,dpp,数据集成任务,33,1901,0,数据研发与集成,业务模型,保留为业务模型,数据集成任务；后端在 qdata-module-dpp 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+dpp_etl_task_ext,dpp,数据集成任务-扩展数据,18,1939,0,数据研发与集成,业务模型,保留为业务模型,数据集成任务-扩展数据；后端在 qdata-module-dpp 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+dpp_etl_task_instance,dpp,数据集成任务实例,34,1962,0,数据研发与集成,业务模型,历史只读,旧执行引擎（DataX/Spark/Quartz）的运行记录与日志；新调度由 DolphinScheduler 承接，旧数据保留可读快照（需求 5.3 节）；后端在 qdata-module-dpp 以大写表名引用（10 个文件），按计划的区分大小写口径计为 0
+dpp_etl_task_instance_log,dpp,数据集成任务实例-日志,15,2000,0,数据研发与集成,业务模型,历史只读,旧执行引擎（DataX/Spark/Quartz）的运行记录与日志；新调度由 DolphinScheduler 承接，旧数据保留可读快照（需求 5.3 节）；后端在 qdata-module-dpp 以大写表名引用（6 个文件），按计划的区分大小写口径计为 0
+dpp_etl_task_log,dpp,数据集成任务-日志表,26,2019,0,数据研发与集成,业务模型,历史只读,旧执行引擎（DataX/Spark/Quartz）的运行记录与日志；新调度由 DolphinScheduler 承接，旧数据保留可读快照（需求 5.3 节）；后端在 qdata-module-dpp 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+dpp_etl_task_node_rel,dpp,数据集成任务节点关系表,21,2050,0,数据研发与集成,业务模型,保留为业务模型,数据集成任务节点关系表；后端在 qdata-module-dpp 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+dpp_etl_task_node_rel_log,dpp,数据集成任务节点关系表-日志,21,2076,0,数据研发与集成,业务模型,历史只读,旧执行引擎（DataX/Spark/Quartz）的运行记录与日志；新调度由 DolphinScheduler 承接，旧数据保留可读快照（需求 5.3 节）；后端在 qdata-module-dpp 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+dpp_evaluate_log,dpp,评测规则结果表,22,2102,0,数据研发与集成,业务模型,保留为业务模型,评测规则结果表；后端在 qdata-module-dpp、qdata-service-quality 以大写表名引用（13 个文件），按计划的区分大小写口径计为 0
+dpp_onl_desform,dpp,在线表单设计器,23,2129,0,数据研发与集成,业务模型,保留为业务模型,在线表单设计器；后端在 qdata-module-dpp 以大写表名引用（4 个文件），按计划的区分大小写口径计为 0
+dpp_onl_desform_data,dpp,在线表单数据,14,2157,0,数据研发与集成,业务模型,保留为业务模型,在线表单数据；后端在 qdata-module-dpp 以大写表名引用（3 个文件），按计划的区分大小写口径计为 0
+dpp_quality_log,dpp,数据质量日志表,18,2176,0,数据治理质量与元数据,业务模型,保留为业务模型,数据质量日志表；后端在 qdata-module-dpp、qdata-service-quality 以大写表名引用（10 个文件），按计划的区分大小写口径计为 0
+dpp_quality_task,dpp,数据质量任务,31,2199,0,数据治理质量与元数据,业务模型,保留为业务模型,数据质量任务；后端在 qdata-module-dpp、qdata-service-quality 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+dpp_quality_task_evaluate,dpp,数据质量任务-评测规则,27,2235,0,数据治理质量与元数据,业务模型,保留为业务模型,数据质量任务-评测规则；后端在 qdata-module-dpp、qdata-service-quality 以大写表名引用（10 个文件），按计划的区分大小写口径计为 0
+dpp_quality_task_obj,dpp,数据质量任务-稽查对象,14,2267,0,数据治理质量与元数据,业务模型,保留为业务模型,数据质量任务-稽查对象；后端在 qdata-module-dpp、qdata-service-quality 以大写表名引用（10 个文件），按计划的区分大小写口径计为 0
+ds_api,ds,API服务,28,2286,0,数据服务,业务模型,保留为业务模型,API服务；后端在 qdata-module-att、qdata-module-ds 以大写表名引用（11 个文件），按计划的区分大小写口径计为 0
+ds_api_apply,ds,API服务-申请表,22,2319,0,数据服务,业务模型,保留为业务模型,API服务-申请表；后端在 qdata-module-ds 以大写表名引用（2 个文件），按计划的区分大小写口径计为 0
+ds_api_log,ds,API服务调用日志,25,2346,0,数据服务,业务模型,保留为业务模型,API服务调用日志；后端在 qdata-module-ds 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+gen_table,gen,代码生成业务表,21,2376,2,系统与公共能力,框架与系统,待定,qData 代码生成器的存储表；ContiNew 无对应能力，是否纳入由系统与公共能力台账（WI45）结合所有者意见裁定；后端在 qdata-framework 以大写表名引用（2 个文件），按计划的区分大小写口径计为 0
+gen_table_column,gen,代码生成业务表字段,22,2402,3,系统与公共能力,框架与系统,待定,qData 代码生成器的存储表；ContiNew 无对应能力，是否纳入由系统与公共能力台账（WI45）结合所有者意见裁定；后端在 qdata-framework 以大写表名引用（3 个文件），按计划的区分大小写口径计为 0
+gw_b_stinfo,gw,监测站基本信息,5,2429,0,系统与公共能力,示例,待定,示例演示数据表（监测站基本信息），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+huiyuan_age,huiyuan,,3,2439,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+huiyuan_fengongsi,huiyuan,,4,2446,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+huiyuan_huoyuedu,huiyuan,,3,2454,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+huiyuan_sex,huiyuan,,3,2461,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+huiyuan_work,huiyuan,,3,2468,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+huiyuan_wxtl,huiyuan,,3,2475,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+huiyuan_wxtlshuliang,huiyuan,,3,2482,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+huiyuan_xueli,huiyuan,,3,2489,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+jimu_dict,jimu,,11,2496,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_dict_item,jimu,,11,2512,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_report,jimu,在线excel设计器,24,2527,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_report_category,jimu,分类,12,2556,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_report_data_source,jimu,,17,2572,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_report_db,jimu,,26,2593,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_report_db_field,jimu,,18,2623,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_report_db_param,jimu,,16,2645,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_report_export_job,jimu,积木报表导出计划表,15,2665,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_report_export_log,jimu,积木报表自动导出记录表,14,2684,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_report_icon_lib,jimu,积木图库表,9,2702,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_report_link,jimu,超链接配置表,11,2715,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_report_map,jimu,地图配置表,10,2730,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+jimu_report_share,jimu,积木报表预览权限表,9,2745,0,系统与公共能力,报表,待定,报表引擎 JimuReport 的存储表（外部依赖，后端无引用）；是否迁移报表能力由 WI45 结合参考环境与所有者意见裁定；后端 src/main 无引用
+mc_column,mc,元数据字段信息表,42,2759,0,数据治理质量与元数据,业务模型,保留为业务模型,元数据字段信息表；后端在 qdata-module-mc 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+mc_column_log,mc,元数据字段信息 - 日志表,36,2806,0,数据治理质量与元数据,业务模型,保留为业务模型,元数据字段信息 - 日志表；后端在 qdata-module-mc 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+mc_db,mc,数据库表,38,2847,0,数据治理质量与元数据,业务模型,保留为业务模型,数据库表；后端在 qdata-module-mc 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+mc_domain,mc,业务域表,15,2890,0,数据治理质量与元数据,业务模型,保留为业务模型,业务域表；后端在 qdata-module-mc 以大写表名引用（5 个文件），按计划的区分大小写口径计为 0
+mc_table,mc,元数据表信息表,42,2910,0,数据治理质量与元数据,业务模型,保留为业务模型,元数据表信息表；后端在 qdata-module-mc 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+mc_table_column_rel_log,mc,元数据数据库与表信息及字段信息关系-日志表,19,2957,0,数据治理质量与元数据,业务模型,保留为业务模型,元数据数据库与表信息及字段信息关系-日志表；后端在 qdata-module-mc 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+mc_table_log,mc,元数据表信息 - 日志表,34,2981,0,数据治理质量与元数据,业务模型,保留为业务模型,元数据表信息 - 日志表；后端在 qdata-module-mc 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+mc_task,mc,采集任务表,24,3020,0,数据治理质量与元数据,业务模型,保留为业务模型,采集任务表；后端在 qdata-module-mc 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+mc_task_instance,mc,采集任务实例表,27,3049,0,数据治理质量与元数据,业务模型,历史只读,元数据采集任务的旧运行记录与调度配置，保留可读快照；新实现由治理域台账核对；后端在 qdata-module-mc 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+mc_task_instance_log,mc,采集任务实例-日志表,13,3081,0,数据治理质量与元数据,业务模型,历史只读,元数据采集任务的旧运行记录与调度配置，保留可读快照；新实现由治理域台账核对；后端在 qdata-module-mc 以大写表名引用（8 个文件），按计划的区分大小写口径计为 0
+mc_task_scheduler,mc,数据集成调度信息,20,3098,0,数据治理质量与元数据,业务模型,历史只读,元数据采集任务的旧运行记录与调度配置，保留可读快照；新实现由治理域台账核对；后端在 qdata-module-mc 以大写表名引用（9 个文件），按计划的区分大小写口径计为 0
+mc_task_scope,mc,采集范围表,14,3123,0,数据治理质量与元数据,业务模型,保留为业务模型,采集范围表；后端在 qdata-module-mc 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0
+message,message,消息,22,3142,336,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（消息与个人中心，见 docs/design/continew-foundation.md）；后端 16 个顶层模块共 344 个文件大小写不敏感地包含该标识符，按计划的区分大小写口径计为 0；通用名词 message 被大量无关代码引用，计数不代表业务引用强度
+message_template,message,消息模板,14,3169,3,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（消息模板，见 docs/design/continew-foundation.md）；后端在 qdata-module-system 以大写表名引用（3 个文件），按计划的区分大小写口径计为 0
+onl_drag_comp,onl,组件库,13,3188,0,系统与公共能力,框架与系统,待定,在线拖拽开发/仪表盘的存储表，由外部引擎管理；是否纳入由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+onl_drag_dataset_head,onl,,16,3205,0,系统与公共能力,框架与系统,待定,在线拖拽开发/仪表盘的存储表，由外部引擎管理；是否纳入由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+onl_drag_dataset_item,onl,,18,3225,0,系统与公共能力,框架与系统,待定,在线拖拽开发/仪表盘的存储表，由外部引擎管理；是否纳入由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+onl_drag_dataset_param,onl,,14,3247,0,系统与公共能力,框架与系统,待定,在线拖拽开发/仪表盘的存储表，由外部引擎管理；是否纳入由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+onl_drag_page,onl,可视化拖拽界面,23,3265,0,系统与公共能力,框架与系统,待定,在线拖拽开发/仪表盘的存储表，由外部引擎管理；是否纳入由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+onl_drag_page_comp,onl,可视化拖拽页面组件,10,3292,0,系统与公共能力,框架与系统,待定,在线拖拽开发/仪表盘的存储表，由外部引擎管理；是否纳入由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+onl_drag_share,onl,仪表盘预览分享表,9,3306,0,系统与公共能力,框架与系统,待定,在线拖拽开发/仪表盘的存储表，由外部引擎管理；是否纳入由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+onl_drag_table_relation,onl,仪表盘聚合表,15,3320,0,系统与公共能力,框架与系统,待定,在线拖拽开发/仪表盘的存储表，由外部引擎管理；是否纳入由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+qrtz_blob_triggers,qrtz,Blob类型的触发器表,4,3339,0,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端 src/main 无引用
+qrtz_calendars,qrtz,日历信息表,3,3347,0,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端 src/main 无引用
+qrtz_cron_triggers,qrtz,Cron类型的触发器表,5,3354,0,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端 src/main 无引用
+qrtz_fired_triggers,qrtz,已触发的触发器表,13,3363,0,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端 src/main 无引用
+qrtz_job_details,qrtz,任务详细信息表,10,3380,1,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端在 qdata-framework 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+qrtz_locks,qrtz,存储的悲观锁信息表,2,3394,0,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端 src/main 无引用
+qrtz_paused_trigger_grps,qrtz,暂停的触发器表,2,3400,0,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端 src/main 无引用
+qrtz_scheduler_state,qrtz,调度器状态表,4,3406,0,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端 src/main 无引用
+qrtz_simple_triggers,qrtz,简单触发器的信息表,6,3414,0,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端 src/main 无引用
+qrtz_simprop_triggers,qrtz,同步机制的行锁表,14,3424,0,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端 src/main 无引用
+qrtz_triggers,qrtz,触发器详细信息表,16,3442,0,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端 src/main 无引用
+quartz_job,quartz,定时任务调度表,14,3462,2,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端在 qdata-framework 以大写表名引用（2 个文件），按计划的区分大小写口径计为 0
+quartz_job_log,quartz,定时任务调度日志表,8,3481,1,系统与公共能力,调度（Quartz）,历史只读,Quartz 引擎内部表（触发器/任务/锁等运行状态与配置）；新调度由 DolphinScheduler 承接，旧数据保留只读快照（需求 5.3 节）；后端在 qdata-framework 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+rel_user_auth_product,rel,用户与认证中心关系表,3,3494,1,系统与公共能力,框架与系统,待定,用户与认证中心（产品授权）关系表（qdata-module-system 引用）；是否保留由 WI45 与所有者裁定；后端在 qdata-module-system 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+rep_demo_dxtj,rep,,10,3501,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+rep_demo_employee,rep,,32,3515,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+rep_demo_gongsi,rep,,7,3551,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+rep_demo_jianpiao,rep,,10,3563,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+rep_demo_xiaoshou,rep,,12,3578,0,系统与公共能力,示例,待定,示例演示数据表（表注释为空），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定；后端 src/main 无引用
+system_config,system,参数配置表,10,3595,1,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（网站/安全/登录等参数配置，见 docs/design/continew-foundation.md）；后端在 qdata-module-system 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+system_content,system,,19,3610,6,系统与公共能力,框架与系统,待定,表注释为空，内容管理用途需结合源码核实（qdata-module-system 有引用）；由 WI45 核实后裁定；后端在 qdata-module-system 以大写表名引用（6 个文件），按计划的区分大小写口径计为 0
+system_dept,system,部门表,14,3633,4,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（部门，见 docs/design/continew-foundation.md）；后端在 qdata-framework、qdata-module-att、qdata-module-mc、qdata-module-system 以大写表名引用（6 个文件），按计划的区分大小写口径计为 0
+system_dict_data,system,字典数据表,14,3652,1,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（字典，见 docs/design/continew-foundation.md）；后端在 qdata-module-system 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+system_dict_type,system,字典类型表,9,3671,1,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（字典，见 docs/design/continew-foundation.md）；后端在 qdata-module-system 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+system_flow_my_business,system,审批记录表,26,3686,0,系统与公共能力,框架与系统,待定,审批记录表，工作流能力是否纳入由 WI45 裁定；后端 src/main 无引用
+system_job,system,定时任务调度表,13,3717,1,系统与公共能力,框架与系统,历史只读,旧 Quartz 任务管理的配置与运行记录（qdata-framework 引用）；新调度由 DolphinScheduler 承接（需求 5.3 节）；后端在 qdata-framework 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+system_job_log,system,定时任务调度日志表,8,3735,1,系统与公共能力,框架与系统,历史只读,旧 Quartz 任务管理的配置与运行记录（qdata-framework 引用）；新调度由 DolphinScheduler 承接（需求 5.3 节）；后端在 qdata-framework 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+system_logininfor,system,系统访问记录,9,3748,1,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（系统日志（登录记录），见 docs/design/continew-foundation.md）；后端在 qdata-module-system 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+system_menu,system,菜单权限表,20,3762,1,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（菜单，见 docs/design/continew-foundation.md）；后端在 qdata-module-system 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+system_notice,system,通知公告表,15,3787,1,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（公告，见 docs/design/continew-foundation.md）；后端在 qdata-module-system 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+system_oper_log,system,操作日志记录,17,3807,1,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（系统日志（操作记录），见 docs/design/continew-foundation.md）；后端在 qdata-module-system 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+system_post,system,岗位信息表,10,3829,1,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（岗位（ContiNew Admin 标准能力；底座清单未逐项列出），见 docs/design/continew-foundation.md）；后端在 qdata-module-system 以大写表名引用（1 个文件），按计划的区分大小写口径计为 0
+system_role,system,角色信息表,15,3844,4,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（角色，见 docs/design/continew-foundation.md）；后端在 qdata-module-att、qdata-module-system 以大写表名引用（4 个文件），按计划的区分大小写口径计为 0
+system_role_dept,system,角色和部门关联表,2,3864,4,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（角色与部门，见 docs/design/continew-foundation.md）；后端在 qdata-framework、qdata-module-system 以大写表名引用（4 个文件），按计划的区分大小写口径计为 0
+system_role_menu,system,角色和菜单关联表,3,3870,2,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（角色与菜单，见 docs/design/continew-foundation.md）；后端在 qdata-module-system 以大写表名引用（2 个文件），按计划的区分大小写口径计为 0
+system_user,system,用户信息表,20,3877,5,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（用户，见 docs/design/continew-foundation.md）；后端在 qdata-module-att、qdata-module-da、qdata-module-dg、qdata-module-dm、qdata-module-dp、qdata-module-dpp、qdata-module-mc、qdata-module-system 以大写表名引用（33 个文件），按计划的区分大小写口径计为 0
+system_user_post,system,用户与岗位关联表,2,3902,2,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（用户与岗位，见 docs/design/continew-foundation.md）；后端在 qdata-module-system 以大写表名引用（2 个文件），按计划的区分大小写口径计为 0
+system_user_role,system,用户和角色关联表,2,3908,5,系统与公共能力,框架与系统,映射到 ContiNew,由 ContiNew 承接（用户与角色，见 docs/design/continew-foundation.md）；后端在 qdata-module-att、qdata-module-system 以大写表名引用（5 个文件），按计划的区分大小写口径计为 0
+system_version_track,system,版本跟踪,13,3914,0,系统与公共能力,框架与系统,待定,版本跟踪（qdata-module-system 引用）；页面可达性与用途由 WI45 核实后裁定；后端在 qdata-module-system 以大写表名引用（7 个文件），按计划的区分大小写口径计为 0

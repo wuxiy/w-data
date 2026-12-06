@@ -1,0 +1,430 @@
+ecosystem,name,declared_version,scope,source_file,note
+maven,org.springframework:spring-framework-bom,5.3.33,import,pom.xml,dependencyManagement 管理条目；属性 spring-framework.version=5.3.33
+maven,org.springframework.security:spring-security-bom,5.7.12,import,pom.xml,dependencyManagement 管理条目；属性 spring-security.version=5.7.12
+maven,org.springframework.boot:spring-boot-dependencies,2.5.15,import,pom.xml,dependencyManagement 管理条目
+maven,com.alibaba:druid-spring-boot-starter,1.2.23,compile,pom.xml,dependencyManagement 管理条目；属性 druid.version=1.2.23
+maven,eu.bitwalker:UserAgentUtils,1.21,compile,pom.xml,dependencyManagement 管理条目；属性 bitwalker.version=1.21
+maven,com.github.pagehelper:pagehelper-spring-boot-starter,1.4.7,compile,pom.xml,dependencyManagement 管理条目；属性 pagehelper.boot.version=1.4.7
+maven,com.github.oshi:oshi-core,6.6.1,compile,pom.xml,dependencyManagement 管理条目；属性 oshi.version=6.6.1
+maven,commons-io:commons-io,2.13.0,compile,pom.xml,dependencyManagement 管理条目；属性 commons.io.version=2.13.0
+maven,org.apache.poi:poi-ooxml,4.1.2,compile,pom.xml,dependencyManagement 管理条目；属性 poi.version=4.1.2
+maven,org.apache.velocity:velocity-engine-core,2.3,compile,pom.xml,dependencyManagement 管理条目；属性 velocity.version=2.3
+maven,com.alibaba.fastjson2:fastjson2,2.0.43,compile,pom.xml,dependencyManagement 管理条目；属性 fastjson.version=2.0.43
+maven,io.jsonwebtoken:jjwt,0.9.1,compile,pom.xml,dependencyManagement 管理条目；属性 jwt.version=0.9.1
+maven,pro.fessional:kaptcha,2.3.3,compile,pom.xml,dependencyManagement 管理条目；属性 kaptcha.version=2.3.3
+maven,tech.qiantong:qdata-quartz,1.6.9,compile,pom.xml,dependencyManagement 管理条目；属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-generator,1.6.9,compile,pom.xml,dependencyManagement 管理条目；属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-framework,1.6.9,compile,pom.xml,dependencyManagement 管理条目；属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-system,1.6.9,compile,pom.xml,dependencyManagement 管理条目；属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,1.6.9,compile,pom.xml,dependencyManagement 管理条目；属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-api-ds/qdata-api-ds-api/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-api-ds/qdata-api-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-websocket,1.6.9,compile,qdata-api-ds/qdata-api-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-security,1.6.9,compile,qdata-api-ds/qdata-api-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-api-ds/qdata-api-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-api-ds/qdata-api-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-api-ds/qdata-api-ds-biz/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-file,1.6.9,compile,qdata-api-ds/qdata-api-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,junit:junit,unresolved,test,qdata-api-ds/qdata-api-ds-biz/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-api-ds-api,1.6.9,compile,qdata-api-ds/qdata-api-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,com.fasterxml.jackson.core:jackson-databind,2.13.0,compile,qdata-executor-etl/pom.xml,
+maven,com.fasterxml.jackson.module:jackson-module-scala_2.12,2.13.4,compile,qdata-executor-etl/pom.xml,
+maven,org.apache.spark:spark-core_2.12,3.4.4,compile,qdata-executor-etl/pom.xml,属性 spark.version=3.4.4
+maven,org.apache.spark:spark-sql_2.12,3.4.4,compile,qdata-executor-etl/pom.xml,属性 spark.version=3.4.4
+maven,org.apache.spark:spark-sql-kafka-0-10_2.12,3.4.4,compile,qdata-executor-etl/pom.xml,属性 spark.version=3.4.4
+maven,org.apache.hadoop:hadoop-hdfs,3.0.0,compile,qdata-executor-etl/pom.xml,属性 hadoop.version=3.0.0
+maven,com.mysql:mysql-connector-j,8.0.33,compile,qdata-executor-etl/pom.xml,
+maven,com.dameng:DmJdbcDriver18,8.1.3.62,compile,qdata-executor-etl/pom.xml,
+maven,com.oracle.database.jdbc:ojdbc8,21.1.0.0,compile,qdata-executor-etl/pom.xml,
+maven,cn.com.kingbase:kingbase8,8.6.0,compile,qdata-executor-etl/pom.xml,
+maven,com.microsoft.sqlserver:mssql-jdbc,12.10.1.jre8,compile,qdata-executor-etl/pom.xml,
+maven,net.sourceforge.jtds:jtds,1.3.1,compile,qdata-executor-etl/pom.xml,
+maven,cn.hutool:hutool-all,5.8.31,compile,qdata-executor-etl/pom.xml,
+maven,com.rabbitmq:amqp-client,5.12.0,compile,qdata-executor-etl/pom.xml,
+maven,org.springframework.boot:spring-boot-starter-data-redis,unresolved,compile,qdata-executor-etl/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,ch.qos.logback:logback-classic,1.2.10,compile,qdata-executor-etl/pom.xml,
+maven,org.springframework.boot:spring-boot-test,unresolved,test,qdata-executor-etl/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.junit.platform:junit-platform-launcher,unresolved,test,qdata-executor-etl/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-common,1.6.9,compile,qdata-executor-etl/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-api-ds-api,1.6.9,compile,qdata-executor-etl/pom.xml,属性 qdata.version=1.6.9
+maven,org.springframework.boot:spring-boot-starter-thymeleaf,unresolved,compile,qdata-framework/qdata-auth/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-security,1.6.9,compile,qdata-framework/qdata-auth/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-framework/qdata-auth/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,cn.dev33:sa-token-spring-boot-starter,1.40.0,compile,qdata-framework/qdata-auth/pom.xml,
+maven,cn.dev33:sa-token-oauth2,1.40.0,compile,qdata-framework/qdata-auth/pom.xml,
+maven,cn.dev33:sa-token-redis-jackson,1.40.0,compile,qdata-framework/qdata-auth/pom.xml,
+maven,org.apache.commons:commons-pool2,unresolved,compile,qdata-framework/qdata-auth/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,com.alibaba:easyexcel,3.3.4,compile,qdata-framework/qdata-common/pom.xml,
+maven,org.springframework:spring-context-support,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.springframework:spring-web,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.springframework.boot:spring-boot-starter-security,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,com.github.pagehelper:pagehelper-spring-boot-starter,managed,compile,qdata-framework/qdata-common/pom.xml,版本 ${pagehelper.boot.version}（解析为 1.4.7）来自 pom.xml 的 dependencyManagement
+maven,org.springframework.boot:spring-boot-starter-validation,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.apache.commons:commons-lang3,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,com.fasterxml.jackson.core:jackson-databind,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,com.alibaba.fastjson2:fastjson2,managed,compile,qdata-framework/qdata-common/pom.xml,版本 ${fastjson.version}（解析为 2.0.43）来自 pom.xml 的 dependencyManagement
+maven,com.alibaba:fastjson,1.2.83,compile,qdata-framework/qdata-common/pom.xml,
+maven,commons-io:commons-io,managed,compile,qdata-framework/qdata-common/pom.xml,版本 ${commons.io.version}（解析为 2.13.0）来自 pom.xml 的 dependencyManagement
+maven,org.apache.poi:poi-ooxml,managed,compile,qdata-framework/qdata-common/pom.xml,版本 ${poi.version}（解析为 4.1.2）来自 pom.xml 的 dependencyManagement
+maven,org.yaml:snakeyaml,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,io.jsonwebtoken:jjwt,managed,compile,qdata-framework/qdata-common/pom.xml,版本 ${jwt.version}（解析为 0.9.1）来自 pom.xml 的 dependencyManagement
+maven,javax.xml.bind:jaxb-api,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.springframework.boot:spring-boot-starter-data-redis,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.apache.commons:commons-pool2,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,eu.bitwalker:UserAgentUtils,managed,compile,qdata-framework/qdata-common/pom.xml,版本 ${bitwalker.version}（解析为 1.21）来自 pom.xml 的 dependencyManagement
+maven,javax.servlet:javax.servlet-api,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.springframework.boot:spring-boot-starter-test,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.bouncycastle:bcprov-jdk15on,1.59,compile,qdata-framework/qdata-common/pom.xml,
+maven,cn.hutool:hutool-all,5.8.31,compile,qdata-framework/qdata-common/pom.xml,
+maven,org.projectlombok:lombok,1.18.36,compile,qdata-framework/qdata-common/pom.xml,
+maven,com.baomidou:mybatis-plus-boot-starter,3.5.2,compile,qdata-framework/qdata-common/pom.xml,
+maven,com.baomidou:dynamic-datasource-spring-boot-starter,4.3.0,compile,qdata-framework/qdata-common/pom.xml,
+maven,org.elasticsearch.client:elasticsearch-rest-high-level-client,7.14.0,compile,qdata-framework/qdata-common/pom.xml,
+maven,org.elasticsearch:elasticsearch,7.14.0,compile,qdata-framework/qdata-common/pom.xml,
+maven,org.mapstruct:mapstruct,1.5.5.Final,compile,qdata-framework/qdata-common/pom.xml,
+maven,org.mapstruct:mapstruct-jdk8,1.5.5.Final,compile,qdata-framework/qdata-common/pom.xml,
+maven,org.mapstruct:mapstruct-processor,1.5.5.Final,compile,qdata-framework/qdata-common/pom.xml,
+maven,com.github.xiaoymin:knife4j-openapi3-spring-boot-starter,4.4.0,compile,qdata-framework/qdata-common/pom.xml,
+maven,com.google.guava:guava,33.2.1-jre,compile,qdata-framework/qdata-common/pom.xml,
+maven,com.ejlchina:okhttps,3.1.1,compile,qdata-framework/qdata-common/pom.xml,
+maven,org.springframework.boot:spring-boot-starter-amqp,unresolved,compile,qdata-framework/qdata-common/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.apache.kafka:kafka-clients,3.0.0,compile,qdata-framework/qdata-common/pom.xml,
+maven,org.apache.hadoop:hadoop-client,3.0.0,compile,qdata-framework/qdata-common/pom.xml,属性 hadoop.version=3.0.0
+maven,org.apache.hadoop:hadoop-common,3.0.0,compile,qdata-framework/qdata-common/pom.xml,属性 hadoop.version=3.0.0
+maven,org.apache.hadoop:hadoop-hdfs,3.0.0,compile,qdata-framework/qdata-common/pom.xml,属性 hadoop.version=3.0.0
+maven,cn.com.kingbase:kingbase8,8.6.0,compile,qdata-framework/qdata-common/pom.xml,
+maven,org.springframework.boot:spring-boot-starter-web,unresolved,compile,qdata-framework/qdata-config/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.springframework.boot:spring-boot-starter-aop,unresolved,compile,qdata-framework/qdata-config/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,pro.fessional:kaptcha,managed,compile,qdata-framework/qdata-config/pom.xml,版本 ${kaptcha.version}（解析为 2.3.3）来自 pom.xml 的 dependencyManagement
+maven,com.github.oshi:oshi-core,managed,compile,qdata-framework/qdata-config/pom.xml,版本 ${oshi.version}（解析为 6.6.1）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-common,managed,compile,qdata-framework/qdata-config/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-common,managed,compile,qdata-framework/qdata-file/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,org.dromara.x-file-storage:x-file-storage-spring,2.2.1,compile,qdata-framework/qdata-file/pom.xml,
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-framework/qdata-file/pom.xml,属性 qdata.version=1.6.9
+maven,com.aliyun.oss:aliyun-sdk-oss,3.16.1,compile,qdata-framework/qdata-file/pom.xml,
+maven,org.apache.velocity:velocity-engine-core,managed,compile,qdata-framework/qdata-generator/pom.xml,版本 ${velocity.version}（解析为 2.3）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-common,managed,compile,qdata-framework/qdata-generator/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,com.alibaba:druid-spring-boot-starter,managed,compile,qdata-framework/qdata-generator/pom.xml,版本 ${druid.version}（解析为 1.2.23）来自 pom.xml 的 dependencyManagement
+maven,com.alibaba:druid-spring-boot-starter,managed,compile,qdata-framework/qdata-mybatis/pom.xml,版本 ${druid.version}（解析为 1.2.23）来自 pom.xml 的 dependencyManagement
+maven,mysql:mysql-connector-java,8.0.33,compile,qdata-framework/qdata-mybatis/pom.xml,
+maven,com.dameng:DmJdbcDriver18,8.1.3.62,compile,qdata-framework/qdata-mybatis/pom.xml,
+maven,com.oracle.database.jdbc:ojdbc8,21.1.0.0,compile,qdata-framework/qdata-mybatis/pom.xml,
+maven,cn.easyproject:orai18n,12.1.0.2.0,runtime,qdata-framework/qdata-mybatis/pom.xml,
+maven,cn.com.kingbase:kingbase8,8.6.0,compile,qdata-framework/qdata-mybatis/pom.xml,
+maven,com.microsoft.sqlserver:mssql-jdbc,12.10.1.jre8,compile,qdata-framework/qdata-mybatis/pom.xml,
+maven,net.sourceforge.jtds:jtds,1.3.1,compile,qdata-framework/qdata-mybatis/pom.xml,
+maven,com.baomidou:mybatis-plus-boot-starter,3.5.3,compile,qdata-framework/qdata-mybatis/pom.xml,
+maven,com.github.yulichang:mybatis-plus-join-boot-starter,1.4.13,compile,qdata-framework/qdata-mybatis/pom.xml,
+maven,com.baomidou:dynamic-datasource-spring-boot-starter,4.3.0,compile,qdata-framework/qdata-mybatis/pom.xml,
+maven,com.github.pagehelper:pagehelper-spring-boot-starter,managed,compile,qdata-framework/qdata-mybatis/pom.xml,版本 ${pagehelper.boot.version}（解析为 1.4.7）来自 pom.xml 的 dependencyManagement
+maven,org.projectlombok:lombok,unresolved,compile,qdata-framework/qdata-mybatis/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,cn.hutool:hutool-all,5.8.31,compile,qdata-framework/qdata-mybatis/pom.xml,
+maven,tech.qiantong:qdata-common,managed,compile,qdata-framework/qdata-mybatis/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,org.springframework.boot:spring-boot-starter-data-neo4j,unresolved,compile,qdata-framework/qdata-neo4j/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,cn.hutool:hutool-all,5.8.31,provided,qdata-framework/qdata-neo4j/pom.xml,
+maven,tech.qiantong:qdata-common,1.6.9,compile,qdata-framework/qdata-neo4j/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-framework/qdata-pay/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,com.alipay.sdk:alipay-sdk-java,4.22.110.ALL,compile,qdata-framework/qdata-pay/pom.xml,
+maven,com.alipay.sdk:alipay-easysdk,2.2.0,compile,qdata-framework/qdata-pay/pom.xml,
+maven,org.quartz-scheduler:quartz,unresolved,compile,qdata-framework/qdata-quartz/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-common,managed,compile,qdata-framework/qdata-quartz/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,org.springframework.boot:spring-boot-starter-data-redis,unresolved,compile,qdata-framework/qdata-redis/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,com.alibaba.fastjson2:fastjson2,managed,compile,qdata-framework/qdata-redis/pom.xml,版本 ${fastjson.version}（解析为 2.0.43）来自 pom.xml 的 dependencyManagement
+maven,org.springframework.boot:spring-boot-starter-cache,unresolved,compile,qdata-framework/qdata-redis/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,javax.cache:cache-api,unresolved,compile,qdata-framework/qdata-redis/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.ehcache:ehcache,3.10.8,compile,qdata-framework/qdata-redis/pom.xml,
+maven,org.springframework.boot:spring-boot-starter-web,unresolved,compile,qdata-framework/qdata-security/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.springframework.boot:spring-boot-starter-security,unresolved,compile,qdata-framework/qdata-security/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,com.alibaba.fastjson2:fastjson2,managed,compile,qdata-framework/qdata-security/pom.xml,版本 ${fastjson.version}（解析为 2.0.43）来自 pom.xml 的 dependencyManagement
+maven,org.apache.commons:commons-lang3,unresolved,compile,qdata-framework/qdata-security/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-framework/qdata-security/pom.xml,属性 qdata.version=1.6.9
+maven,cn.hutool:hutool-all,5.8.31,compile,qdata-framework/qdata-security/pom.xml,
+maven,tech.qiantong:qdata-common,managed,compile,qdata-framework/qdata-security/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-module-system-api,1.6.9,compile,qdata-framework/qdata-security/pom.xml,属性 qdata.version=1.6.9
+maven,org.springframework.boot:spring-boot-starter-websocket,unresolved,compile,qdata-framework/qdata-websocket/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-common,1.6.9,compile,qdata-module-ai/qdata-module-ai-api/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-module-ai/qdata-module-ai-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-websocket,1.6.9,compile,qdata-module-ai/qdata-module-ai-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-security,1.6.9,compile,qdata-module-ai/qdata-module-ai-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-module-ai/qdata-module-ai-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-module-ai/qdata-module-ai-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-file,1.6.9,compile,qdata-module-ai/qdata-module-ai-biz/pom.xml,属性 qdata.version=1.6.9
+maven,junit:junit,unresolved,test,qdata-module-ai/qdata-module-ai-biz/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-module-system-api,1.6.9,compile,qdata-module-ai/qdata-module-ai-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-ai-api,1.6.9,compile,qdata-module-ai/qdata-module-ai-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-att/qdata-module-att-api/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-websocket,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-security,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-att/qdata-module-att-biz/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-file,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,junit:junit,unresolved,test,qdata-module-att/qdata-module-att-biz/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-module-da-api,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dp-api,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-system-api,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-api-ds-api,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-att-api,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-ds-api,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dpp-api,1.6.9,compile,qdata-module-att/qdata-module-att-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-da/qdata-module-da-api/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-module-mc-api,1.6.9,compile,qdata-module-da/qdata-module-da-api/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-quartz,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-websocket,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-security,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-da/qdata-module-da-biz/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-file,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,junit:junit,unresolved,test,qdata-module-da/qdata-module-da-biz/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-module-da-api,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dp-api,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-api-ds-api,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-ds-api,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-att-api,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dpp-api,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,com.hikvision.ga:artemis-http-client,1.1.8,system,qdata-module-da/qdata-module-da-biz/pom.xml,
+maven,tech.qiantong:qdata-module-dm-api,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-mc-api,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dg-biz,1.6.9,compile,qdata-module-da/qdata-module-da-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,1.6.9,compile,qdata-module-dg/qdata-module-dg-api/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-module-dg/qdata-module-dg-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-websocket,1.6.9,compile,qdata-module-dg/qdata-module-dg-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-security,1.6.9,compile,qdata-module-dg/qdata-module-dg-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-module-dg/qdata-module-dg-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-module-dg/qdata-module-dg-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,1.6.9,compile,qdata-module-dg/qdata-module-dg-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-file,1.6.9,compile,qdata-module-dg/qdata-module-dg-biz/pom.xml,属性 qdata.version=1.6.9
+maven,junit:junit,unresolved,test,qdata-module-dg/qdata-module-dg-biz/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-module-da-api,1.6.9,compile,qdata-module-dg/qdata-module-dg-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dg-api,1.6.9,compile,qdata-module-dg/qdata-module-dg-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-att-biz,1.6.9,compile,qdata-module-dg/qdata-module-dg-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-mc-api,1.6.9,compile,qdata-module-dg/qdata-module-dg-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-neo4j,1.6.9,compile,qdata-module-dg/qdata-module-dg-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-dm/qdata-module-dm-api/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-module-dm/qdata-module-dm-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-websocket,1.6.9,compile,qdata-module-dm/qdata-module-dm-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-security,1.6.9,compile,qdata-module-dm/qdata-module-dm-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-module-dm/qdata-module-dm-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-module-dm/qdata-module-dm-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-file,1.6.9,compile,qdata-module-dm/qdata-module-dm-biz/pom.xml,属性 qdata.version=1.6.9
+maven,junit:junit,unresolved,test,qdata-module-dm/qdata-module-dm-biz/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-module-dm-api,1.6.9,compile,qdata-module-dm/qdata-module-dm-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-dp/qdata-module-dp-api/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-module-dp/qdata-module-dp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-websocket,1.6.9,compile,qdata-module-dp/qdata-module-dp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-security,1.6.9,compile,qdata-module-dp/qdata-module-dp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-module-dp/qdata-module-dp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-module-dp/qdata-module-dp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-dp/qdata-module-dp-biz/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-file,1.6.9,compile,qdata-module-dp/qdata-module-dp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,junit:junit,unresolved,test,qdata-module-dp/qdata-module-dp-biz/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-module-da-api,1.6.9,compile,qdata-module-dp/qdata-module-dp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dp-api,1.6.9,compile,qdata-module-dp/qdata-module-dp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dm-api,1.6.9,compile,qdata-module-dp/qdata-module-dp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-dpp/qdata-module-dpp-api/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-quartz,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-websocket,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-security,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-file,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-executor-etl,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,junit:junit,unresolved,test,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-module-dpp-api,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-api-ds-api,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-att-api,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dpp-api,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-da-api,1.6.9,compile,qdata-module-dpp/qdata-module-dpp-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-ds/qdata-module-ds-api/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-module-ds/qdata-module-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-websocket,1.6.9,compile,qdata-module-ds/qdata-module-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-security,1.6.9,compile,qdata-module-ds/qdata-module-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-module-ds/qdata-module-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-module-ds/qdata-module-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-auth,1.6.9,compile,qdata-module-ds/qdata-module-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-ds/qdata-module-ds-biz/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-file,1.6.9,compile,qdata-module-ds/qdata-module-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,junit:junit,unresolved,test,qdata-module-ds/qdata-module-ds-biz/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-module-da-api,1.6.9,compile,qdata-module-ds/qdata-module-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-att-api,1.6.9,compile,qdata-module-ds/qdata-module-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-ds-api,1.6.9,compile,qdata-module-ds/qdata-module-ds-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-mc/qdata-module-mc-api/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,org.projectlombok:lombok,1.18.26,provided,qdata-module-mc/qdata-module-mc-api/pom.xml,
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-module-mc/qdata-module-mc-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-quartz,1.6.9,compile,qdata-module-mc/qdata-module-mc-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-websocket,1.6.9,compile,qdata-module-mc/qdata-module-mc-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-security,1.6.9,compile,qdata-module-mc/qdata-module-mc-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-module-mc/qdata-module-mc-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-module-mc/qdata-module-mc-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-mc/qdata-module-mc-biz/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-file,1.6.9,compile,qdata-module-mc/qdata-module-mc-biz/pom.xml,属性 qdata.version=1.6.9
+maven,junit:junit,unresolved,test,qdata-module-mc/qdata-module-mc-biz/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-module-mc-api,1.6.9,compile,qdata-module-mc/qdata-module-mc-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-da-api,1.6.9,compile,qdata-module-mc/qdata-module-mc-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-att-api,1.6.9,compile,qdata-module-mc/qdata-module-mc-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-api-ds-api,1.6.9,compile,qdata-module-mc/qdata-module-mc-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-generator,managed,compile,qdata-module-system/qdata-module-system-api/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-system/qdata-module-system-api/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-module-system/qdata-module-system-api/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-module-system/qdata-module-system-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-websocket,1.6.9,compile,qdata-module-system/qdata-module-system-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-security,1.6.9,compile,qdata-module-system/qdata-module-system-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-module-system/qdata-module-system-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-module-system/qdata-module-system-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-system-api,1.6.9,compile,qdata-module-system/qdata-module-system-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-ds-api,1.6.9,compile,qdata-module-system/qdata-module-system-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-quartz,managed,compile,qdata-module-system/qdata-module-system-biz/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-generator,managed,compile,qdata-module-system/qdata-module-system-biz/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-common,managed,compile,qdata-module-system/qdata-module-system-biz/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,tech.qiantong:qdata-file,1.6.9,compile,qdata-module-system/qdata-module-system-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-auth,1.6.9,compile,qdata-module-system/qdata-module-system-biz/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-system-biz,1.6.9,compile,qdata-server/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-att-biz,1.6.9,compile,qdata-server/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-da-biz,1.6.9,compile,qdata-server/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dp-biz,1.6.9,compile,qdata-server/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dpp-biz,1.6.9,compile,qdata-server/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-ds-biz,1.6.9,compile,qdata-server/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-api-ds-biz,1.6.9,compile,qdata-server/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dm-biz,1.6.9,compile,qdata-server/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-ai-biz,1.6.9,compile,qdata-server/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-mc-biz,1.6.9,compile,qdata-server/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dg-biz,1.6.9,compile,qdata-server/pom.xml,属性 qdata.version=1.6.9
+maven,org.springframework.boot:spring-boot-starter-thymeleaf,unresolved,compile,qdata-server/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,junit:junit,unresolved,test,qdata-server/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,com.github.codemonstur:embedded-redis,1.4.3,compile,qdata-server/pom.xml,
+maven,org.springframework.ai:spring-ai-bom,1.1.0,import,qdata-service-ai/pom.xml,dependencyManagement 管理条目；属性 springAi.version=1.1.0
+maven,com.alibaba.cloud.ai:spring-ai-alibaba-bom,1.1.2.2,import,qdata-service-ai/pom.xml,dependencyManagement 管理条目；属性 springAiAlibab.version=1.1.2.2
+maven,org.springframework.boot:spring-boot-dependencies,3.5.8,import,qdata-service-ai/pom.xml,dependencyManagement 管理条目
+maven,org.apache.tomcat.embed:tomcat-embed-jasper,10.1.24,compile,qdata-service-ai/pom.xml,dependencyManagement 管理条目
+maven,org.projectlombok:lombok,unresolved,provided,qdata-service-ai/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,com.alibaba.cloud.ai:spring-ai-alibaba-agent-framework,1.1.2.2,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 springAiAlibab.version=1.1.2.2
+maven,com.alibaba.cloud.ai:spring-ai-alibaba-dashscope,1.1.2.2,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 springAiAlibab.version=1.1.2.2
+maven,org.springframework.ai:spring-ai-ollama,unresolved,compile,qdata-service-ai/qdata-ai-core/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.springframework.ai:spring-ai-openai,unresolved,compile,qdata-service-ai/qdata-ai-core/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.springframework.ai:spring-ai-weaviate-store,unresolved,compile,qdata-service-ai/qdata-ai-core/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,com.alibaba.cloud.ai:spring-ai-alibaba-starter-tool-calling-baidusearch,1.1.2.2,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 springAiAlibab.version=1.1.2.2
+maven,tech.qiantong:qdata-module-ai-biz,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dm-biz,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dg-biz,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-api-ds-api,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-att-api,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-da-api,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dp-api,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dpp-api,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-ds-api,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dg-api,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-dm-api,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-mc-api,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-da-biz,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-mc-biz,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-neo4j,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-system-biz,1.6.9,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 qdata.version=1.6.9
+maven,org.springframework.boot:spring-boot-starter-security,unresolved,compile,qdata-service-ai/qdata-ai-core/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,com.baomidou:mybatis-plus-spring-boot3-starter,3.5.15,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 mybatis-plus.version=3.5.15
+maven,cn.dev33:sa-token-spring-boot3-starter,1.44.0,compile,qdata-service-ai/qdata-ai-core/pom.xml,
+maven,com.baomidou:mybatis-plus-jsqlparser,3.5.15,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 mybatis-plus.version=3.5.15
+maven,com.github.yulichang:mybatis-plus-join-boot-starter,1.5.5,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 mybatis-plus-join.version=1.5.5
+maven,com.baomidou:dynamic-datasource-spring-boot3-starter,4.3.0,compile,qdata-service-ai/qdata-ai-core/pom.xml,
+maven,com.alibaba:druid-spring-boot-3-starter,1.2.27,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 druid.version=1.2.27
+maven,com.github.pagehelper:pagehelper-spring-boot-starter,2.1.1,compile,qdata-service-ai/qdata-ai-core/pom.xml,属性 pagehelper.boot.version=2.1.1
+maven,com.github.codemonstur:embedded-redis,1.4.3,compile,qdata-service-ai/qdata-ai-core/pom.xml,
+maven,jakarta.validation:jakarta.validation-api,2.0.2,compile,qdata-service-ai/qdata-ai-core/pom.xml,
+maven,org.springframework.boot:spring-boot-starter-web,unresolved,compile,qdata-service-ai/qdata-ai-server/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.apache.tomcat.embed:tomcat-embed-jasper,10.1.24,compile,qdata-service-ai/qdata-ai-server/pom.xml,
+maven,org.projectlombok:lombok,1.18.36,compile,qdata-service-ai/qdata-ai-server/pom.xml,
+maven,tech.qiantong:qdata-ai-core,1.6.9,compile,qdata-service-ai/qdata-ai-server/pom.xml,属性 qdata.version=1.6.9
+maven,javax.annotation:javax.annotation-api,1.2,compile,qdata-service-ai/qdata-ai-server/pom.xml,
+maven,tech.qiantong:qdata-module-da-api,1.6.9,compile,qdata-service-quality/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-module-att-api,1.6.9,compile,qdata-service-quality/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-config,1.6.9,compile,qdata-service-quality/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-mybatis,1.6.9,compile,qdata-service-quality/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-redis,1.6.9,compile,qdata-service-quality/pom.xml,属性 qdata.version=1.6.9
+maven,tech.qiantong:qdata-common,managed,compile,qdata-service-quality/pom.xml,版本 ${qdata.version}（解析为 1.6.9）来自 pom.xml 的 dependencyManagement
+maven,org.springframework.boot:spring-boot-starter-thymeleaf,unresolved,compile,qdata-service-quality/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,tech.qiantong:qdata-file,1.6.9,compile,qdata-service-quality/pom.xml,属性 qdata.version=1.6.9
+maven,junit:junit,unresolved,test,qdata-service-quality/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.springframework.boot:spring-boot-starter-data-mongodb,unresolved,compile,qdata-service-quality/pom.xml,推定由 import 的 BOM 管理，无法从快照解析
+maven,org.apache.hadoop:hadoop-common,3.0.0,compile,qdata-service-quality/pom.xml,属性 hadoop.version=3.0.0
+npm,@antv/layout,^0.3.25,dependency,qdata-ui/package.json,
+npm,@antv/x6,^2.18.1,dependency,qdata-ui/package.json,
+npm,@antv/x6-plugin-dnd,^2.1.1,dependency,qdata-ui/package.json,
+npm,@antv/x6-plugin-export,^2.1.6,dependency,qdata-ui/package.json,
+npm,@antv/x6-plugin-history,^2.2.4,dependency,qdata-ui/package.json,
+npm,@antv/x6-plugin-keyboard,^2.2.3,dependency,qdata-ui/package.json,
+npm,@antv/x6-plugin-selection,^2.2.2,dependency,qdata-ui/package.json,
+npm,@antv/x6-vue-shape,^2.1.2,dependency,qdata-ui/package.json,
+npm,@codemirror/basic-setup,^0.20.0,dependency,qdata-ui/package.json,
+npm,@codemirror/state,^6.5.2,dependency,qdata-ui/package.json,
+npm,@codemirror/view,^6.36.4,dependency,qdata-ui/package.json,
+npm,@element-plus/icons-vue,2.3.1,dependency,qdata-ui/package.json,
+npm,@eslint/js,^9.15.0,devDependency,qdata-ui/package.json,
+npm,@form-create/designer,^3.2.11,dependency,qdata-ui/package.json,
+npm,@form-create/element-ui,^3.2.20,dependency,qdata-ui/package.json,
+npm,@microsoft/fetch-event-source,^2.0.1,dependency,qdata-ui/package.json,
+npm,@types/sortablejs,^1.15.8,dependency,qdata-ui/package.json,
+npm,@vitejs/plugin-vue,5.0.5,devDependency,qdata-ui/package.json,
+npm,@vue-office/docx,^1.6.3,dependency,qdata-ui/package.json,
+npm,@vue-office/excel,^1.7.14,dependency,qdata-ui/package.json,
+npm,@vue-office/pdf,^2.0.10,dependency,qdata-ui/package.json,
+npm,@vueup/vue-quill,1.2.0,dependency,qdata-ui/package.json,
+npm,@vueuse/core,10.11.0,dependency,qdata-ui/package.json,
+npm,@wecom/jssdk,^2.2.5,dependency,qdata-ui/package.json,
+npm,ace-builds,^1.40.1,dependency,qdata-ui/package.json,
+npm,anivia-components,^1.0.0,dependency,qdata-ui/package.json,
+npm,autofit.js,^3.2.7,dependency,qdata-ui/package.json,
+npm,axios,0.28.1,dependency,qdata-ui/package.json,
+npm,codemirror,^5.65.19,dependency,qdata-ui/package.json,
+npm,codemirror-editor-vue3,^2.8.0,dependency,qdata-ui/package.json,
+npm,cronstrue,^2.54.0,dependency,qdata-ui/package.json,
+npm,crypto-js,^4.2.0,dependency,qdata-ui/package.json,
+npm,echarts,5.5.1,dependency,qdata-ui/package.json,
+npm,element-plus,2.7.6,dependency,qdata-ui/package.json,
+npm,eslint,^9.15.0,devDependency,qdata-ui/package.json,
+npm,eslint-plugin-vue,^9.31.0,devDependency,qdata-ui/package.json,
+npm,file-saver,2.0.5,dependency,qdata-ui/package.json,
+npm,fuse.js,6.6.2,dependency,qdata-ui/package.json,
+npm,globals,^15.12.0,devDependency,qdata-ui/package.json,
+npm,highlight.js,^11.11.1,dependency,qdata-ui/package.json,
+npm,js-beautify,^1.15.4,dependency,qdata-ui/package.json,
+npm,js-cookie,3.0.5,dependency,qdata-ui/package.json,
+npm,jsencrypt,3.3.2,dependency,qdata-ui/package.json,
+npm,jszip,^3.10.1,dependency,qdata-ui/package.json,
+npm,less,^4.2.0,dependency,qdata-ui/package.json,
+npm,lodash-es,^4.17.21,dependency,qdata-ui/package.json,
+npm,markdown-it,^14.1.0,dependency,qdata-ui/package.json,
+npm,moment,^2.30.1,dependency,qdata-ui/package.json,
+npm,monaco-editor,^0.52.2,dependency,qdata-ui/package.json,
+npm,monaco-editor-webpack-plugin,^7.1.0,dependency,qdata-ui/package.json,
+npm,nprogress,0.2.0,dependency,qdata-ui/package.json,
+npm,pinia,2.1.7,dependency,qdata-ui/package.json,
+npm,qrcode,^1.5.4,dependency,qdata-ui/package.json,
+npm,rollup-plugin-visualizer,^5.12.0,dependency,qdata-ui/package.json,
+npm,sass,1.77.5,devDependency,qdata-ui/package.json,
+npm,sortablejs,^1.15.6,dependency,qdata-ui/package.json,
+npm,sql-formatter,^15.6.5,dependency,qdata-ui/package.json,
+npm,swiper,8.4.7,dependency,qdata-ui/package.json,
+npm,unplugin-auto-import,0.17.6,devDependency,qdata-ui/package.json,
+npm,unplugin-vue-components,^0.27.0,devDependency,qdata-ui/package.json,
+npm,unplugin-vue-setup-extend-plus,1.0.1,devDependency,qdata-ui/package.json,
+npm,uuid,^11.1.0,dependency,qdata-ui/package.json,
+npm,v-code-diff,^1.13.1,dependency,qdata-ui/package.json,
+npm,vis-network,^9.1.13,dependency,qdata-ui/package.json,
+npm,vite,5.3.2,devDependency,qdata-ui/package.json,
+npm,vite-plugin-compression,0.5.1,devDependency,qdata-ui/package.json,
+npm,vite-plugin-monaco-editor-esm,^2.0.2,devDependency,qdata-ui/package.json,
+npm,vite-plugin-svg-icons,2.0.1,devDependency,qdata-ui/package.json,
+npm,vue,^3.5.21,dependency,qdata-ui/package.json,
+npm,vue-clipboard3,^2.0.0,dependency,qdata-ui/package.json,
+npm,vue-codemirror,^4.0.6,dependency,qdata-ui/package.json,
+npm,vue-cropper,1.1.1,dependency,qdata-ui/package.json,
+npm,vue-i18n,^11.4.5,dependency,qdata-ui/package.json,
+npm,vue-router,4.4.0,dependency,qdata-ui/package.json,
+npm,vue3-ace-editor,^2.2.4,dependency,qdata-ui/package.json,
+npm,vuedraggable,^4.1.0,dependency,qdata-ui/package.json,
+npm,weixin-js-sdk,^1.6.5,dependency,qdata-ui/package.json,
+npm,weixin-jsapi,^1.1.0,dependency,qdata-ui/package.json,

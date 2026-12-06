@@ -29,7 +29,7 @@
 | 约束证据 | 上述 `CREATE TABLE` 中 129 张声明主键、56 张未在建表语句中声明主键，且该段未见显式外键。 | 不能据此推断实际数据库没有后续约束，也不能依据表名前缀猜测关系；需结合后续 SQL、实体、Mapper、服务及实际数据核对。 |
 | ContiNew | 当前 Admin gitlink 为 `e9a6c72…`；工作树另有 PostgreSQL 驱动补丁 `70b00a7`，补丁文件已在 w-continew 跟踪。Admin 实际使用 Starter `3.0.0`；前端为 React 19 / TypeScript / TanStack / Tailwind / shadcn。 | 固定 gitlink 并单独重放补丁；新前端依赖与 Admin 实际消费版本对齐，不能把 Starter 跟踪工作树的开发版本当作 Admin 实际依赖。 |
 
-可直接审阅的清单：[菜单种子](../references/qdata-1.6.9/qdata-1.6.9-menu-seed.csv)、[菜单与源码匹配](../references/qdata-1.6.9/qdata-1.6.9-menu-view-match.csv)、[建表](../references/qdata-1.6.9/qdata-1.6.9-schema-tables.csv)、[字段](../references/qdata-1.6.9/qdata-1.6.9-schema-fields.csv)、[前端源码文件](../references/qdata-1.6.9/qdata-1.6.9-ui-source-files.csv)，统计口径见[清单说明](../references/qdata-1.6.9/README.md)。
+可直接审阅的清单：[菜单种子](../references/qdata-1.6.9/qdata-1.6.9-menu-seed.csv)、[菜单与源码匹配](../references/qdata-1.6.9/qdata-1.6.9-menu-view-match.csv)、[建表](../references/qdata-1.6.9/qdata-1.6.9-schema-tables.csv)、[字段](../references/qdata-1.6.9/qdata-1.6.9-schema-fields.csv)、[前端源码文件](../references/qdata-1.6.9/qdata-1.6.9-ui-source-files.csv)、[快照清单](../references/qdata-1.6.9/qdata-1.6.9-snapshot-inventory.csv)、[表分类基线](../references/qdata-1.6.9/qdata-1.6.9-table-classification.csv)、[前端分类基线](../references/qdata-1.6.9/qdata-1.6.9-ui-source-classification.csv)、[依赖声明](../references/qdata-1.6.9/qdata-1.6.9-dependencies.csv)、[许可证来源](../references/qdata-1.6.9/qdata-1.6.9-license-sources.md)，统计口径、分类取值与再生成方法见[清单说明](../references/qdata-1.6.9/README.md)。
 
 已核对 qData 官方截图中的[资产地图](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/images/zh-CN/system/10-asset-management.jpg)、[数据研发](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/images/zh-CN/system/12-data-development.jpg)、[集成任务配置](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/images/zh-CN/system/23-add-data-integration-task.png)及[质量任务向导](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/images/zh-CN/system/8-configure-quality-task.jpg)。它们是静态参考，不等于已验证全部角色和交互。
 
@@ -67,7 +67,7 @@ ContiNew React 工作台 ──→ ContiNew Admin（身份、菜单、角色）
 | 智能问数 | 会话列表、数据范围、事实表与维度表选择、模型选择、消息与结果 | `ai_*` 模型和会话语义保留，AgentScope 负责新实现；模型提供方及语言版本尚未最终选定。 |
 | 系统与公共能力 | 登录、用户、角色、菜单、字典、通知、审计、文件、系统监控和工具 | 能力逐项映射到 ContiNew；历史身份、角色和权限需显式转换，不能把同名表直接覆盖。 |
 
-上表为交付分组，表名前缀只是检索线索，不代表一域只使用一种前缀。代码生成、在线表单、报表、示例及其他可达能力均进入完整台账，按实际可达性、使用场景和用户要求分类，不能以未出现在上表为由删除。
+上表为交付分组，表名前缀只是检索线索，不代表一域只使用一种前缀。代码生成、在线表单、报表、示例及其他可达能力均进入完整台账，按实际可达性、使用场景和用户要求分类，不能以未出现在上表为由删除。逐项台账按路线图 WI38 至 WI45 的八个业务域组织（基础管理、数据源与资产基础、数据研发与集成、数据建模与标准、数据治理质量与元数据、数据服务、智能问数、系统与公共能力），与本表的功能域名称不完全一一对应；逐表与逐文件的域归类以[表分类基线](../references/qdata-1.6.9/qdata-1.6.9-table-classification.csv)和[前端分类基线](../references/qdata-1.6.9/qdata-1.6.9-ui-source-classification.csv)为准。
 
 ## 5. 字段、模型与引擎差异处理
 
@@ -113,7 +113,7 @@ ContiNew React 工作台 ──→ ContiNew Admin（身份、菜单、角色）
 3. **字段与模型**：将 3,031 个源字段逐域关联到 UI、请求/响应、Java 逻辑、源表、目标字段和字典。每一项标记保留、经验证映射、只读历史或明确未支持，并记录依据；关联字段、派生字段及动态表单另外补入。
 4. **运行能力**：记录源任务、旧引擎选项、节点、调度、状态、日志、目标和新引擎支持等级；测试结果、失败原因、是否可回退必须可追溯。
 
-数据库清单中的 185 张表和前端 730 个源码文件必须全部完成**分类**，但不把源码文件直接等同于产品页面；每个已确认可达的菜单、按钮、隐藏路由、表单字段与操作都要有新旧对应或明确未支持状态。可达性及菜单异常需结合角色和参考环境判定。
+数据库清单中的 185 张表和前端 730 个源码文件的**分类基线**已完成（[表分类基线](../references/qdata-1.6.9/qdata-1.6.9-table-classification.csv)、[前端分类基线](../references/qdata-1.6.9/qdata-1.6.9-ui-source-classification.csv)，由[清单说明](../references/qdata-1.6.9/README.md)记载的生成脚本从快照重新生成并校验）；分类不把源码文件直接等同于产品页面，逐项对照仍须按下述方法执行。每个已确认可达的菜单、按钮、隐藏路由、表单字段与操作都要有新旧对应或明确未支持状态。可达性及菜单异常需结合角色和参考环境判定。
 
 ### 7.2 执行验证
 

@@ -2,6 +2,8 @@
 
 来源：[qData 固定提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23`](https://github.com/qiantongtech/qData/tree/5a455b421e07c1ac567930b6e7547e3f4c110e23)。这些清单供实施和验收时建立逐项映射，不代表对应能力已迁移或运行验证通过。
 
+## 清单一览
+
 | 清单 | 内容和边界 |
 | --- | --- |
 | [菜单种子](qdata-1.6.9-menu-seed.csv) | 初始化 SQL `system_menu` 中的 439 条记录：20 个目录、77 个菜单、342 个按钮权限；`ancestry` 标记缺失的父节点。种子不等于某个账号实际可见菜单。SQL `null` 在 CSV 中以文本 `null` 表示。 |
@@ -9,12 +11,48 @@
 | [建表清单](qdata-1.6.9-schema-tables.csv) | 初始化 SQL 首段 `CREATE TABLE` 的 185 张表，含框架、调度、报表和示例表；主键信息仅来自该建表语句。 |
 | [字段清单](qdata-1.6.9-schema-fields.csv) | 上述建表语句的 3,031 个字段及 MySQL 原始列声明；这是源端基线，不是 PostgreSQL DDL 或已完成迁移的字段。 |
 | [前端源码文件清单](qdata-1.6.9-ui-source-files.csv) | `qdata-ui/src` 下的 730 个 Vue / JS / TS / TSX 文件，包括页面、共享组件、路由、接口、字典和语言资源；文件数不等于菜单数或页面数，未列 CSS、图像和其他静态资源。 |
+| [快照清单](qdata-1.6.9-snapshot-inventory.csv) | 快照里 129 个 SQL 脚本（角色、字节数、sha256）、53 个 POM（反应堆角色、模块内 Java 主代码 / 测试 / Mapper XML 计数）与 `qdata-ui/src` 的一级目录（源码文件计数）。脚本的版本与工作区核对也由生成脚本执行。 |
+| [表分类规则](qdata-1.6.9-table-rules.csv) | 185 张表逐表的业务域、类别、处置方式与判定依据（手工维护，是分类基线的输入）。 |
+| [表分类基线](qdata-1.6.9-table-classification.csv) | 脚本生成的 185 张表全量分类：前五列来自建表清单，`backend_reference_count` 按大小写敏感口径统计 src/main 中以小写完整标识符引用该表的文件数。 |
+| [前端分类规则](qdata-1.6.9-ui-source-rules.csv) | 730 个源码文件逐文件的业务域、处置方式与判定依据（手工维护）。 |
+| [前端分类基线](qdata-1.6.9-ui-source-classification.csv) | 脚本生成的 730 个文件全量分类：`file_role` 由脚本按判定顺序得出，`linked_menu_ids` 取自菜单与源码匹配清单。 |
+| [依赖声明](qdata-1.6.9-dependencies.csv) | 53 个 POM 中注释之外的 351 条 `<dependency>`（含 dependencyManagement 条目）与 qdata-ui 目录 package.json 的 78 条依赖；版本来源分字面量、属性解析、managed、unresolved 四类并记入 note。 |
+| [许可证来源](qdata-1.6.9-license-sources.md) | 许可证文本写明的义务转述、仓库副本与快照的一致性结论，以及脚本生成的头注覆盖率统计。 |
 
-数据库清单取自 [MySQL 初始化 SQL](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/sql/mysql/initialization/latest%E5%88%9D%E5%A7%8B%E5%8C%96.sql) 首个种子数据前的建表段；菜单条目取自同一文件的 `system_menu` 种子。后续 SQL、Java 实体和服务逻辑、运行期动态表及外部数据源尚须补充核对。菜单文件只保留功能和权限相关字段，不复制种子中的创建者等人员信息。
+## 分类基线的取值与判定
+
+这些取值是 WI38 至 WI45 各业务域台账共用的口径。
+
+- `domain` 的八个业务域：基础管理、数据源与资产基础、数据研发与集成、数据建模与标准、数据治理质量与元数据、数据服务、智能问数、系统与公共能力。表的 `domain` 只用这八个值；前端文件另加「公共」，用于路由、状态、国际化、布局、插件、工具函数、跨域共享组件与根级文件。
+- 表的前缀归属：`att_*` 归基础管理；`da_*` 中仅数据源及其项目关联表归数据源与资产基础，其余归数据治理质量与元数据；`dpp_*` 归数据研发与集成但 `dpp_quality_*` 归数据治理质量与元数据；`dp_*`、`dm_*` 归数据建模与标准；`dg_*`、`mc_*` 归数据治理质量与元数据；`ds_*` 归数据服务；`ai_*` 归智能问数；其余归系统与公共能力（`qrtz_*`、`quartz_*` 取「调度（Quartz）」，`jimu_*` 取「报表」，`rep_demo_*`、`huiyuan_*`、`gw_b_stinfo` 等取「示例」，`system_*`、`gen_*`、`onl_*`、`message`、`auth_client*` 等按表注释取「框架与系统」）。前缀只是线索，与规则不符的表以表注释和后端引用为准，并在 note 写明。
+- 表的 `category`：业务模型、框架与系统、调度（Quartz）、报表、示例、其他。表的 `disposition`：保留为业务模型、映射到 ContiNew、历史只读、待定；分类基线不使用「不迁移」，是否收窄保留范围由各域台账经所有者确认后决定。
+- 前端文件的 `disposition`：待迁移、映射到 ContiNew、不迁移、待定；「不迁移」只允许 `file_role` 为 other 且不承载功能的文件（当前仅 assets 下两个图标注册辅助脚本）。
+- `file_role` 由脚本判定，共十三个值：page、view-component、shared-component、api、router、store、locale、util、layout、plugin、directive、composable、other。views 下的 Vue 文件被菜单命中或在 `src/router` 非注释代码中以字符串路径引用（按模块解析折算成文件）即为 page；路由引用解析不到文件的在脚本输出中报告（现为 1 处注释掉的引用）。
+- `backend_reference_count` 区分大小写，而 Mapper XML 多以大写书写表名，因此多数业务表的小写计数为 0；这些表的 note 记录了大写形式的引用证据。`message` 这类通用名词会被无关代码抬高计数，note 已说明。
+
+## 重新生成与校验
+
+快照由协调者取到仓库之外的独立目录（只读参照）。重新获取的方法：在一个空目录里 `git init`、添加远程 `https://github.com/qiantongtech/qData.git`、`git fetch --depth 1 origin <固定提交>`、检出 `FETCH_HEAD`，并核对 `git rev-parse HEAD` 等于固定提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23`。
+
+```bash
+export QDATA_SNAPSHOT_DIR=<快照目录>
+node scripts/qdata-reference/build.mjs --check
+```
+
+`--check` 把五份派生清单与仓库内容逐字节比较，并执行完整性断言（WI7 计数复核、建表段之外无顶层建表语句、page 集合等于菜单命中与路由引用的并集、依赖行数锚点、许可证覆盖率等）；快照缺失、提交不符或工作区不干净时 exit=2，清单不一致时 exit=1。生成脚本只把快照当数据读取，不执行其中的任何构建工具。派生清单由脚本产出，不手工编辑。
+
+## 当前状态与剩余核对
+
+- 数据库与前端源码的**分类**已完成：185 张表与 730 个源码文件都有业务域、类别 / 角色与处置方式，由脚本从快照重新生成并逐字节校验。
+- 逐项对照台账（菜单与权限、页面与行为、字段与模型、接口、权限）由各业务域工作项 WI38 至 WI45 承接；每个待迁页面的记录方法见上一节「按业务域的源码对照起点」之后的说明。
+- 建表清单不含索引：基线脚本在建表段之后还有 30 条顶层 `CREATE INDEX`；索引与约束的对照由各域台账的字段与模型部分承接。
+- 仍须补充核对的：运行期动态表与外部数据源模型、参考环境中的实际可达性（WI9、WI14）、升级脚本与达梦 / Docker 脚本相对基线的差异、未接入反应堆的 `qdata-service-ai` 是否属于交付范围。
+
+菜单条目取自 [MySQL 初始化 SQL](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/sql/mysql/initialization/latest%E5%88%9D%E5%A7%8B%E5%8C%96.sql) 的 `system_menu` 种子。菜单文件只保留功能和权限相关字段，不复制种子中的创建者等人员信息。
 
 页面源码匹配依据 qData 的 [动态路由加载代码](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/qdata-ui/src/store/system/permission.js#L192)：将菜单 `component` 与 `src/views` 下相对 Vue 文件路径精确比较。运行环境可能另有菜单配置、静态路由或其他分支，不能以未匹配直接断定页面故障或删除该功能。
 
-qData 源码标注 Apache License 2.0 及项目附加条件；保留来源、版权、许可和所要求的标识，具体以该固定快照的 [LICENSE](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/LICENSE) 和实际使用方式为准。
+qData 源码标注 Apache License 2.0 及项目附加条件；保留来源、版权、许可和所要求的标识，具体以该固定快照的 [LICENSE](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/LICENSE) 和实际使用方式为准，义务转述见[许可证来源](qdata-1.6.9-license-sources.md)。
 
 ## 按业务域的源码对照起点
 

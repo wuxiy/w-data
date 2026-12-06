@@ -1,0 +1,731 @@
+source_path,domain,disposition,note
+qdata-ui/src/App.vue,公共,映射到 ContiNew,由 ContiNew 承接（应用骨架由 ContiNew React 工作台提供）
+qdata-ui/src/api/ai/chat/conversation/index.js,智能问数,待迁移,
+qdata-ui/src/api/ai/chat/message.js,智能问数,待迁移,
+qdata-ui/src/api/ai/message/index.js,智能问数,待迁移,
+qdata-ui/src/api/ai/model.js,智能问数,待迁移,
+qdata-ui/src/api/ai/retriever/resources.js,智能问数,待迁移,
+qdata-ui/src/api/att/cat/assetCat/assetCat.js,基础管理,待迁移,
+qdata-ui/src/api/att/cat/attDataDevCat/attDataDevCat.js,基础管理,待迁移,
+qdata-ui/src/api/att/cat/attDocCat/attDocCat.js,基础管理,待迁移,
+qdata-ui/src/api/att/cat/attTag/AttTag.js,基础管理,待迁移,
+qdata-ui/src/api/att/cat/cleanCat/cleanCat.js,基础管理,待迁移,
+qdata-ui/src/api/att/cat/dataDevCat/dataDevCat.js,基础管理,待迁移,
+qdata-ui/src/api/att/cat/dataElemCat/dataElemCat.js,基础管理,待迁移,
+qdata-ui/src/api/att/cat/documentCat/documentCat.js,基础管理,待迁移,
+qdata-ui/src/api/att/cat/jobCat/jobCat.js,基础管理,待迁移,
+qdata-ui/src/api/att/cat/modelCat/modelCat.js,基础管理,待迁移,
+qdata-ui/src/api/att/cat/qualityCat/qualityCat.js,基础管理,待迁移,
+qdata-ui/src/api/att/cat/tagCat/tagCat.js,基础管理,待迁移,
+qdata-ui/src/api/att/cat/taskCat/taskCat.js,基础管理,待迁移,
+qdata-ui/src/api/att/domain/domain.js,基础管理,待迁移,
+qdata-ui/src/api/att/project/project.js,基础管理,待迁移,
+qdata-ui/src/api/att/projectUserRel/attProjectUserRel.js,基础管理,待迁移,
+qdata-ui/src/api/att/rule/auditRule.js,基础管理,待迁移,
+qdata-ui/src/api/att/rule/cleanRule.js,基础管理,待迁移,
+qdata-ui/src/api/att/sourceSystem/sourceSystem.js,基础管理,待迁移,
+qdata-ui/src/api/att/tag/tag.js,基础管理,待迁移,
+qdata-ui/src/api/att/tag/tagAssetRel.js,基础管理,待迁移,
+qdata-ui/src/api/att/theme/theme.js,基础管理,待迁移,
+qdata-ui/src/api/da/apply/apply.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/asset/asset.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/asset/assetColumn.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/assetApply/assetApply.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/assetchild/api/api.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/assetchild/api/daAssetApiParam.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/assetchild/audit/daAssetAuditAlert.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/assetchild/audit/daAssetAuditRule.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/assetchild/audit/daAssetAuditSchedule.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/assetchild/geo/daAssetGeo.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/assetchild/gis/daAssetGis.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/assetchild/operate/daAssetOperateApply.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/assetchild/operate/daAssetOperateLog.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/assetchild/theme/daAssetThemeRel.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/assetchild/video/daAssetVideo.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/autoFill/datax-jdbcDatasource.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/autoFill/metadata-query.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/autoFill/onlDesform.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/dataSource/dataSource.js,数据源与资产基础,待迁移,
+qdata-ui/src/api/da/discovery/discoveryColumn.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/discovery/discoveryTable.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/discovery/discoveryTask.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/discovery/discoveryTaskLog.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/doc/daDoc.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/quality/qualityTask.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/quality/qualityTaskLog.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/security/sensitiveLevel/sensitiveLevel.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/term/tag.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/term/tagAssetRel.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/term/tagCat.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/da/term/termColumnRel.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/compliance/sensitiveLevel.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/dataLevel/dataLevel.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/rule/auditRule.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/rule/cleanCat.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/rule/cleanRule.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/safety/DgDesensitizeList.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/safety/dataCategory/dataCategory.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/safety/dataCategory/dataCategoryCat.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/safety/desensitizationRules.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/safety/desensitizeRules.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/safety/desensitizeRules/desensitizeRules.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/safety/whitelist/desensWhitelist.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/safety/whitelist/desensitizeWhitelist.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/standard/dataElem.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dg/standard/dataElemCat.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/dm/businessCategory/businessCategory.js,数据建模与标准,待迁移,
+qdata-ui/src/api/dm/dataDomain/dataDomain.js,数据建模与标准,待迁移,
+qdata-ui/src/api/dm/dataLayer/dataLayer.js,数据建模与标准,待迁移,
+qdata-ui/src/api/dm/dataLayerSpecification/dataLayerSpecification.js,数据建模与标准,待迁移,
+qdata-ui/src/api/dm/themeDomain/themeDomain.js,数据建模与标准,待迁移,
+qdata-ui/src/api/dp/dataElem/dataElem.js,数据建模与标准,待迁移,
+qdata-ui/src/api/dp/document/document.js,数据建模与标准,待迁移,
+qdata-ui/src/api/dp/document/search.js,数据建模与标准,待迁移,
+qdata-ui/src/api/dp/model/model.js,数据建模与标准,待迁移,
+qdata-ui/src/api/dpp/datasource/datasource.js,数据研发与集成,待迁移,
+qdata-ui/src/api/dpp/instance/integratio.js,数据研发与集成,待迁移,
+qdata-ui/src/api/dpp/instance/job.js,数据研发与集成,待迁移,
+qdata-ui/src/api/dpp/onlDesform/desForm.js,数据研发与集成,待迁移,
+qdata-ui/src/api/dpp/onlDesformData/desformData.js,数据研发与集成,待迁移,
+qdata-ui/src/api/dpp/task/etlTask.js,数据研发与集成,待迁移,
+qdata-ui/src/api/dpp/task/index.js,数据研发与集成,待迁移,
+qdata-ui/src/api/ds/api/api.js,数据服务,待迁移,
+qdata-ui/src/api/ds/apiCat/apiCat.js,数据服务,待迁移,
+qdata-ui/src/api/ds/apiLog/apiLog.js,数据服务,待迁移,
+qdata-ui/src/api/ds/client/client.js,数据服务,待迁移,
+qdata-ui/src/api/ds/client/clientApiRel.js,数据服务,待迁移,
+qdata-ui/src/api/example/gen/dept.js,系统与公共能力,待定,演示示例接口（对齐示例表），是否保留由 WI45 与所有者裁定
+qdata-ui/src/api/example/genStudent/student.js,系统与公共能力,待定,演示示例接口（对齐示例表），是否保留由 WI45 与所有者裁定
+qdata-ui/src/api/example/pay.js,系统与公共能力,待定,演示示例接口（对齐示例表），是否保留由 WI45 与所有者裁定
+qdata-ui/src/api/example/user/userType.js,系统与公共能力,待定,演示示例接口（对齐示例表），是否保留由 WI45 与所有者裁定
+qdata-ui/src/api/mc/dataSource/dataSource.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/mc/retrieve.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/mc/task/task.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/mc/task/taskInstance.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/mc/task/taskInstanceLog.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/mc/task/taskScheduler.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/mc/task/taskScope.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/mc/unreleased/column.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/mc/unreleased/db.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/mc/unreleased/table.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/api/report/project.api.ts,系统与公共能力,待定,报表平台接口（对齐 jimu_* 表，基线为待定），报表能力是否纳入由 WI45 与所有者裁定
+qdata-ui/src/api/report/project.d.ts,系统与公共能力,待定,报表平台接口（对齐 jimu_* 表，基线为待定），报表能力是否纳入由 WI45 与所有者裁定
+qdata-ui/src/api/rp/rpDataCenter.js,系统与公共能力,待定,报表平台接口（对齐 jimu_* 表，基线为待定），报表能力是否纳入由 WI45 与所有者裁定
+qdata-ui/src/api/rp/rpDept.js,系统与公共能力,待定,报表平台接口（对齐 jimu_* 表，基线为待定），报表能力是否纳入由 WI45 与所有者裁定
+qdata-ui/src/api/rp/rpDict.js,系统与公共能力,待定,报表平台接口（对齐 jimu_* 表，基线为待定），报表能力是否纳入由 WI45 与所有者裁定
+qdata-ui/src/api/rp/rpLogin.js,系统与公共能力,待定,报表平台接口（对齐 jimu_* 表，基线为待定），报表能力是否纳入由 WI45 与所有者裁定
+qdata-ui/src/api/rp/rpPost.js,系统与公共能力,待定,报表平台接口（对齐 jimu_* 表，基线为待定），报表能力是否纳入由 WI45 与所有者裁定
+qdata-ui/src/api/rp/rpService.js,系统与公共能力,待定,报表平台接口（对齐 jimu_* 表，基线为待定），报表能力是否纳入由 WI45 与所有者裁定
+qdata-ui/src/api/rp/rpUser.js,系统与公共能力,待定,报表平台接口（对齐 jimu_* 表，基线为待定），报表能力是否纳入由 WI45 与所有者裁定
+qdata-ui/src/api/rp/rpUserPost.js,系统与公共能力,待定,报表平台接口（对齐 jimu_* 表，基线为待定），报表能力是否纳入由 WI45 与所有者裁定
+qdata-ui/src/api/rp/userProfile.js,系统与公共能力,待定,报表平台接口（对齐 jimu_* 表，基线为待定），报表能力是否纳入由 WI45 与所有者裁定
+qdata-ui/src/api/system/auth/client.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/工作台/菜单）
+qdata-ui/src/api/system/auth/user.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/工作台/菜单）
+qdata-ui/src/api/system/ca/cert.js,系统与公共能力,待定,对应证书管理表 ca_cert/ca_subject（基线为待定），用途与可达性由 WI45 核实
+qdata-ui/src/api/system/ca/subject.js,系统与公共能力,待定,对应证书管理表 ca_cert/ca_subject（基线为待定），用途与可达性由 WI45 核实
+qdata-ui/src/api/system/home.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/工作台/菜单）
+qdata-ui/src/api/system/login.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/工作台/菜单）
+qdata-ui/src/api/system/menu.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/工作台/菜单）
+qdata-ui/src/api/system/monitor/cache.js,系统与公共能力,待迁移,
+qdata-ui/src/api/system/monitor/containerServer.js,系统与公共能力,待定,对应 container_server（基线为待定），由 WI45 裁定
+qdata-ui/src/api/system/monitor/job.js,系统与公共能力,待定,旧 Quartz 任务接口（对应表为历史只读），由 WI45 裁定
+qdata-ui/src/api/system/monitor/jobLog.js,系统与公共能力,待定,旧 Quartz 任务接口（对应表为历史只读），由 WI45 裁定
+qdata-ui/src/api/system/monitor/logininfor.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统日志与在线用户）
+qdata-ui/src/api/system/monitor/online.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统日志与在线用户）
+qdata-ui/src/api/system/monitor/operlog.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统日志与在线用户）
+qdata-ui/src/api/system/monitor/server.js,系统与公共能力,待定,服务器监控接口（对应 container_server，基线为待定），由 WI45 裁定
+qdata-ui/src/api/system/sso-auth.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/工作台/菜单）
+qdata-ui/src/api/system/sso-login-page.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/工作台/菜单）
+qdata-ui/src/api/system/system/config.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/api/system/system/content.js,系统与公共能力,待定,对应 system_content（基线为待定），用途由 WI45 结合源码核实
+qdata-ui/src/api/system/system/dept.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/api/system/system/dict/data.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/api/system/system/dict/type.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/api/system/system/menu.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/api/system/system/message/message.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/api/system/system/message/messageTemplate.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/api/system/system/message/websocketService.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/api/system/system/notice.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/api/system/system/post.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/api/system/system/role.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/api/system/system/user.js,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/api/system/tool/gen.js,系统与公共能力,待定,代码生成器接口（对齐 gen_table 表，基线为待定），由 WI45 与所有者裁定
+qdata-ui/src/api/system/update/update.js,系统与公共能力,待定,系统更新功能（对齐 system_version_track，基线为待定），由 WI45 核实
+qdata-ui/src/assets/icons/iconfont/font/iconfont.js,公共,不迁移,图标注册辅助脚本，构建期资源，不承载功能
+qdata-ui/src/assets/icons/iconfont/fontNew/iconfont.js,公共,不迁移,图标注册辅助脚本，构建期资源，不承载功能
+qdata-ui/src/components/Breadcrumb/index.vue,公共,待迁移,
+qdata-ui/src/components/Cat/CatPage.vue,基础管理,待迁移,类目组件，仅被基础管理（att/cat）页面引用，随基础管理迁移
+qdata-ui/src/components/Cat/catEditDialog.vue,基础管理,待迁移,类目组件，仅被基础管理（att/cat）页面引用，随基础管理迁移
+qdata-ui/src/components/Cat/useCatManager.js,基础管理,待迁移,类目组件，仅被基础管理（att/cat）页面引用，随基础管理迁移
+qdata-ui/src/components/Crontab/day.vue,公共,待迁移,
+qdata-ui/src/components/Crontab/hour.vue,公共,待迁移,
+qdata-ui/src/components/Crontab/index.vue,公共,待迁移,
+qdata-ui/src/components/Crontab/min.vue,公共,待迁移,
+qdata-ui/src/components/Crontab/month.vue,公共,待迁移,
+qdata-ui/src/components/Crontab/result.vue,公共,待迁移,
+qdata-ui/src/components/Crontab/second.vue,公共,待迁移,
+qdata-ui/src/components/Crontab/week.vue,公共,待迁移,
+qdata-ui/src/components/Crontab/year.vue,公共,待迁移,
+qdata-ui/src/components/Datasource/List.vue,公共,待迁移,数据源选择组件，被问数、资产、模型等多域页面复用，归公共
+qdata-ui/src/components/Datasource/Tag.vue,公共,待迁移,数据源选择组件，被问数、资产、模型等多域页面复用，归公共
+qdata-ui/src/components/Datasource/Types.vue,公共,待迁移,数据源选择组件，被问数、资产、模型等多域页面复用，归公共
+qdata-ui/src/components/Datasource/config.js,公共,待迁移,数据源选择组件，被问数、资产、模型等多域页面复用，归公共
+qdata-ui/src/components/Datasource/utils.js,公共,待迁移,数据源选择组件，被问数、资产、模型等多域页面复用，归公共
+qdata-ui/src/components/DeleteConfirmDialog/index.vue,公共,待迁移,
+qdata-ui/src/components/DeptTree/index copy.vue,公共,待迁移,
+qdata-ui/src/components/DeptTree/index.vue,公共,待迁移,
+qdata-ui/src/components/DeptTree/index1.vue,公共,待迁移,
+qdata-ui/src/components/DeptTree/lazy.vue,公共,待迁移,
+qdata-ui/src/components/DeptTree/tree.vue,公共,待迁移,
+qdata-ui/src/components/DescriptionsInfo/index.vue,公共,待迁移,
+qdata-ui/src/components/DetailInfo/index.vue,公共,待迁移,
+qdata-ui/src/components/DictTag/index.vue,公共,待迁移,
+qdata-ui/src/components/Editor/index.vue,公共,待迁移,
+qdata-ui/src/components/FileUpload/index.vue,公共,待迁移,
+qdata-ui/src/components/FileUpload2/index.vue,公共,待迁移,
+qdata-ui/src/components/FileUploadbtn/index.vue,公共,待迁移,
+qdata-ui/src/components/FileUploadbtn/index1.vue,公共,待迁移,
+qdata-ui/src/components/GuideTip/guideTipConfig.js,公共,待迁移,
+qdata-ui/src/components/GuideTip/index.vue,公共,待迁移,
+qdata-ui/src/components/Hamburger/index.vue,公共,待迁移,
+qdata-ui/src/components/HeaderSearch/index.vue,公共,待迁移,
+qdata-ui/src/components/IconSelect/index.vue,公共,待迁移,
+qdata-ui/src/components/IconSelect/requireIcons.js,公共,待迁移,
+qdata-ui/src/components/ImagePreview/index.vue,公共,待迁移,
+qdata-ui/src/components/ImageUpload/index.vue,公共,待迁移,
+qdata-ui/src/components/LogDialog/index.vue,公共,待迁移,
+qdata-ui/src/components/MarkdownView/index.vue,公共,待迁移,
+qdata-ui/src/components/OverflowTooltip/index.vue,公共,待迁移,
+qdata-ui/src/components/Pagination/index.vue,公共,待迁移,
+qdata-ui/src/components/ParentView/index.vue,公共,待迁移,
+qdata-ui/src/components/ProTable/index.vue,公共,待迁移,
+qdata-ui/src/components/QtFormItem/index.vue,公共,待迁移,
+qdata-ui/src/components/QtFormItem/index1.vue,公共,待迁移,
+qdata-ui/src/components/QtSearchBar/index.vue,公共,待迁移,
+qdata-ui/src/components/QtTabPane/index.vue,公共,待迁移,
+qdata-ui/src/components/QtTable/index.vue,公共,待迁移,
+qdata-ui/src/components/QtTagGroup/index.vue,公共,待迁移,
+qdata-ui/src/components/QtWrap/index.vue,公共,待迁移,
+qdata-ui/src/components/RightToolbar/index.vue,公共,待迁移,
+qdata-ui/src/components/RightToolbar/index2.vue,公共,待迁移,
+qdata-ui/src/components/Screenfull/index.vue,公共,待迁移,
+qdata-ui/src/components/ShellEditor/index.vue,公共,待迁移,
+qdata-ui/src/components/SizeSelect/index.vue,公共,待迁移,
+qdata-ui/src/components/SqlEditor/CodeEdit/data.d.ts,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/CodeEdit/function.tsx,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/CodeEdit/index.tsx,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/configView/index.vue,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/console/index.vue,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/editor/index.vue,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/editor/index1.vue,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/editorShow/index.vue,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/editorShow/index1.vue,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/index.vue,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/index1.vue,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/index2.vue,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/index3.vue,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/languages/constants.ts,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/languages/flinksql/function.ts,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/languages/flinksql/index.tsx,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/languages/flinksql/keyword.ts,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/languages/index.tsx,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/languages/javalog/function.ts,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/languages/javalog/index.tsx,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SqlEditor/languages/javalog/keyword.ts,公共,待迁移,SQL 编辑器组件，被研发、服务、问数等多域页面复用，归公共
+qdata-ui/src/components/SvgIcon/index.vue,公共,待迁移,
+qdata-ui/src/components/SvgIcon/svgicon.js,公共,待迁移,
+qdata-ui/src/components/TagClamp/index.vue,公共,待迁移,
+qdata-ui/src/components/TopNav/index.vue,公共,待迁移,
+qdata-ui/src/components/TopNav/index1.vue,公共,待迁移,
+qdata-ui/src/components/TreeSelect/index.vue,公共,待迁移,
+qdata-ui/src/components/Weather/index.vue,公共,待迁移,
+qdata-ui/src/components/iFrame/index.vue,公共,待迁移,
+qdata-ui/src/composables/useDefaultLang.js,公共,待迁移,
+qdata-ui/src/composables/useLocale.js,公共,待迁移,
+qdata-ui/src/composables/useLocaleImage.js,公共,待迁移,
+qdata-ui/src/composables/usePageRefresh.js,公共,待迁移,
+qdata-ui/src/composables/useTimeGreeting.js,公共,待迁移,
+qdata-ui/src/directive/common/copyText.js,公共,待迁移,
+qdata-ui/src/directive/index.js,公共,待迁移,
+qdata-ui/src/directive/permission/hasPermi.js,公共,待迁移,
+qdata-ui/src/directive/permission/hasRole.js,公共,待迁移,
+qdata-ui/src/layout/components/AppMain.vue,公共,待迁移,
+qdata-ui/src/layout/components/IframeToggle/index.vue,公共,待迁移,
+qdata-ui/src/layout/components/InnerLink/index.vue,公共,待迁移,
+qdata-ui/src/layout/components/Navbar.vue,公共,待迁移,
+qdata-ui/src/layout/components/Settings/index.vue,公共,待迁移,
+qdata-ui/src/layout/components/Sidebar/Link.vue,公共,待迁移,
+qdata-ui/src/layout/components/Sidebar/Logo.vue,公共,待迁移,
+qdata-ui/src/layout/components/Sidebar/SidebarItem.vue,公共,待迁移,
+qdata-ui/src/layout/components/Sidebar/index.vue,公共,待迁移,
+qdata-ui/src/layout/components/TagsView/ScrollPane.vue,公共,待迁移,
+qdata-ui/src/layout/components/TagsView/index.vue,公共,待迁移,
+qdata-ui/src/layout/components/index.js,公共,待迁移,
+qdata-ui/src/layout/index.vue,公共,待迁移,
+qdata-ui/src/locales/en-US/ai/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/att/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/common/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/components/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/da/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/dg/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/dict/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/dm/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/dp/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/dpp/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/ds/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/guide/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/home/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/login/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/mc/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/meta/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/router/index.js,公共,待迁移,
+qdata-ui/src/locales/en-US/sys/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/ai/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/att/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/common/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/components/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/da/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/dg/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/dict/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/dm/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/dp/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/dpp/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/ds/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/guide/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/home/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/login/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/mc/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/meta/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/router/index.js,公共,待迁移,
+qdata-ui/src/locales/ja-JP/sys/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/ai/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/att/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/common/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/components/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/da/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/dg/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/dict/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/dm/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/dp/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/dpp/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/ds/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/guide/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/home/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/login/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/mc/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/meta/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/router/index.js,公共,待迁移,
+qdata-ui/src/locales/zh-CN/sys/index.js,公共,待迁移,
+qdata-ui/src/main.js,公共,映射到 ContiNew,由 ContiNew 承接（应用入口骨架由 ContiNew React 工作台提供）
+qdata-ui/src/permission.js,公共,待迁移,路由守卫与菜单动态加载骨架，需按 ContiNew 路由体系重写
+qdata-ui/src/plugins/auth.js,公共,待迁移,
+qdata-ui/src/plugins/cache.js,公共,待迁移,
+qdata-ui/src/plugins/download.js,公共,待迁移,
+qdata-ui/src/plugins/index.js,公共,待迁移,
+qdata-ui/src/plugins/modal.js,公共,待迁移,
+qdata-ui/src/plugins/tab.js,公共,待迁移,
+qdata-ui/src/plugins/vueI18n/helper.js,公共,待迁移,
+qdata-ui/src/plugins/vueI18n/index.js,公共,待迁移,
+qdata-ui/src/router/att/tag/index.js,公共,待迁移,
+qdata-ui/src/router/da/asset/index.js,公共,待迁移,
+qdata-ui/src/router/da/dynamic/index.js,公共,待迁移,
+qdata-ui/src/router/da/public/index.js,公共,待迁移,
+qdata-ui/src/router/da/quality/index.js,公共,待迁移,
+qdata-ui/src/router/dg/safety/desensitizationRules/index.js,公共,待迁移,
+qdata-ui/src/router/dm/businessLayer/index.js,公共,待迁移,
+qdata-ui/src/router/dp/dataCodeTable/index.js,公共,待迁移,
+qdata-ui/src/router/dp/dataElem/index.js,公共,待迁移,
+qdata-ui/src/router/dp/document/index.js,公共,待迁移,
+qdata-ui/src/router/dp/model/index.js,公共,待迁移,
+qdata-ui/src/router/dpp/index.js,公共,待迁移,
+qdata-ui/src/router/dpp/integratio/integratio.js,公共,待迁移,
+qdata-ui/src/router/dpp/task/developTask.js,公共,待迁移,
+qdata-ui/src/router/dpp/task/integratioTask.js,公共,待迁移,
+qdata-ui/src/router/ds/client/index.js,公共,待迁移,
+qdata-ui/src/router/ds/dynamic/index.js,公共,待迁移,
+qdata-ui/src/router/ds/public/index.js,公共,待迁移,
+qdata-ui/src/router/example/dynamic/index.js,公共,待迁移,
+qdata-ui/src/router/example/public/index.js,公共,待迁移,
+qdata-ui/src/router/index.js,公共,待迁移,
+qdata-ui/src/router/mc/dynamic/index.js,公共,待迁移,
+qdata-ui/src/router/mc/public/index.js,公共,待迁移,
+qdata-ui/src/router/meta/dynamic/index.js,公共,待迁移,
+qdata-ui/src/router/meta/public/index.js,公共,待迁移,
+qdata-ui/src/router/system/dynamic/index.js,公共,待迁移,
+qdata-ui/src/router/system/public/index.js,公共,待迁移,
+qdata-ui/src/settings.js,公共,映射到 ContiNew,由 ContiNew 承接（应用设置骨架由 ContiNew React 工作台提供）
+qdata-ui/src/store/index.js,公共,待迁移,
+qdata-ui/src/store/project/project.js,公共,待迁移,
+qdata-ui/src/store/system/app.js,公共,待迁移,
+qdata-ui/src/store/system/dict.js,公共,待迁移,
+qdata-ui/src/store/system/locale.js,公共,待迁移,
+qdata-ui/src/store/system/permission.js,公共,待迁移,菜单到视图的动态路由加载逻辑（菜单与源码匹配的依据），迁移时按 ContiNew 路由体系重写
+qdata-ui/src/store/system/settings.js,公共,待迁移,
+qdata-ui/src/store/system/tagsView.js,公共,待迁移,
+qdata-ui/src/store/system/user.js,公共,待迁移,
+qdata-ui/src/utils/aesEncrypt.js,公共,待迁移,
+qdata-ui/src/utils/anivia.js,公共,待迁移,
+qdata-ui/src/utils/app/chat/chat.js,公共,待迁移,
+qdata-ui/src/utils/auth.js,公共,待迁移,
+qdata-ui/src/utils/bus.js,公共,待迁移,
+qdata-ui/src/utils/consoleBanner.js,公共,待迁移,
+qdata-ui/src/utils/cronUtils.js,公共,待迁移,
+qdata-ui/src/utils/datasource.js,公共,待迁移,
+qdata-ui/src/utils/dict.js,公共,待迁移,
+qdata-ui/src/utils/dm/utils.js,公共,待迁移,
+qdata-ui/src/utils/dynamicTitle.js,公共,待迁移,
+qdata-ui/src/utils/errorCode.js,公共,待迁移,
+qdata-ui/src/utils/filePreview.js,公共,待迁移,
+qdata-ui/src/utils/function.tsx,公共,待迁移,
+qdata-ui/src/utils/functionCodemirror.tsx,公共,待迁移,
+qdata-ui/src/utils/graph.js,公共,待迁移,
+qdata-ui/src/utils/i18n.js,公共,待迁移,
+qdata-ui/src/utils/index.js,公共,待迁移,
+qdata-ui/src/utils/jsencrypt.js,公共,待迁移,
+qdata-ui/src/utils/opBase.js,公共,待迁移,
+qdata-ui/src/utils/permission.js,公共,待迁移,
+qdata-ui/src/utils/request.js,公共,待迁移,
+qdata-ui/src/utils/requestAi.js,公共,待迁移,
+qdata-ui/src/utils/rpAuth.js,公共,待迁移,
+qdata-ui/src/utils/rpRequest.js,公共,待迁移,
+qdata-ui/src/utils/scroll-to.js,公共,待迁移,
+qdata-ui/src/utils/sso-request.js,公共,待迁移,
+qdata-ui/src/utils/theme.js,公共,待迁移,
+qdata-ui/src/utils/time.js,公共,待迁移,
+qdata-ui/src/utils/validate.js,公共,待迁移,
+qdata-ui/src/views/ai/chat/index/components/DataScopeConfig.vue,智能问数,待迁移,
+qdata-ui/src/views/ai/chat/index/components/conversation/ConversationList.vue,智能问数,待迁移,
+qdata-ui/src/views/ai/chat/index/components/message/AssistantReportCard.vue,智能问数,待迁移,
+qdata-ui/src/views/ai/chat/index/components/message/MessageList.vue,智能问数,待迁移,
+qdata-ui/src/views/ai/chat/index/components/message/MessageListEmpty.vue,智能问数,待迁移,
+qdata-ui/src/views/ai/chat/index/components/message/MessageListEmpty2.vue,智能问数,待迁移,
+qdata-ui/src/views/ai/chat/index/components/message/MessageLoading.vue,智能问数,待迁移,
+qdata-ui/src/views/ai/chat/index/components/message/MessageNewConversation.vue,智能问数,待迁移,
+qdata-ui/src/views/ai/chat/index/constants.js,智能问数,待迁移,
+qdata-ui/src/views/ai/chat/index/index.vue,智能问数,待迁移,
+qdata-ui/src/views/ai/model/index.vue,智能问数,待迁移,
+qdata-ui/src/views/att/cat/assetCat/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/cat/attDocCat/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/cat/cleanCat/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/cat/components/CatPage.vue,基础管理,待迁移,
+qdata-ui/src/views/att/cat/components/catEditDialog.vue,基础管理,待迁移,
+qdata-ui/src/views/att/cat/components/useCatManager.js,基础管理,待迁移,
+qdata-ui/src/views/att/cat/dataElemCat/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/cat/documentCat/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/cat/modelCat/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/cat/qualityCat/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/cat/tagCat/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/project/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/rule/auditRule/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/rule/cleanRule/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/sourceSystem/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/tag/detail/asset.vue,基础管理,待迁移,
+qdata-ui/src/views/att/tag/detail/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/tag/detail/info.vue,基础管理,待迁移,
+qdata-ui/src/views/att/tag/index.vue,基础管理,待迁移,
+qdata-ui/src/views/att/theme/index.vue,基础管理,待迁移,
+qdata-ui/src/views/da/asset/add/apiAdd.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/add/excelAdd.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/add/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/add/tableAdd.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/add/tagForm.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/add/unstructuredAdd.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/add/videoAdd.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/addAsset/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/api/authParams.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/api/requestParamsForm.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/api/responseFormatConfig.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/api/simulation.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/assetDetail.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/components/lineageItem.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/components/previewEdit.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/components/previewEditDiff.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/components/previewEditLog.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/components/qualityTaskAdd.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/info.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/table/column.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/table/lineage.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/table/preview.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/detail/table/quality.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/asset/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/dataQuery/components/queryResult.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/dataQuery/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/datasource/index.vue,数据源与资产基础,待迁移,
+qdata-ui/src/views/da/discovery/components/progressBar.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/add/add.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/inspectionTarget.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/instance.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/rule/characterValidationRule.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/rule/combinerFieldUniqueRule.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/rule/decimalScaleRule.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/rule/enumRule.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/rule/lengthRangeRule.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/rule/numberRangeRule.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/rule/registry.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/rule/timeOrderRule.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/ruleBase.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/ruleSelectorMenu.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/components/spotCheckResult.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/data.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTask/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTaskLog/components/problemData.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTaskLog/components/problemDataDetail.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTaskLog/components/problemDataEdit.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTaskLog/detail/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/quality/qualityTaskLog/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/da/security/sensitiveLevel/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/dataCategory/components/LevelBadge.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/dataCategory/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/dataLevel/components/DataLevelDialog.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/dataLevel/components/LevelBadge.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/dataLevel/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/desensWhitelist/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/desensWhitelist/mockData.js,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/desensitizationRules/components/ruleFormDialog.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/desensitizationRules/detail/asset.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/desensitizationRules/detail/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/desensitizationRules/detail/info.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/desensitizationRules/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/sensitiveList/components/AssetColumnSelect.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/sensitiveList/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dg/safety/whitelist/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/dm/businessCategory/components/businessLayerEditDialog.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dm/businessCategory/detail/asset.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dm/businessCategory/detail/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dm/businessCategory/detail/info.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dm/businessCategory/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dm/dataDomain/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dm/dataLayer/components/layerInfoCard.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dm/dataLayer/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dm/themeDomain/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataCodeTable/detail/column/auditRule.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataCodeTable/detail/column/cleanRule.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataCodeTable/detail/column/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataCodeTable/detail/column/info.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataCodeTable/detail/components/asset.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataCodeTable/detail/dict/codeDict.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataCodeTable/detail/dict/codeMap.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataCodeTable/detail/dict/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataCodeTable/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataElem/detail/column/auditRule.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataElem/detail/column/cleanRule.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataElem/detail/column/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataElem/detail/column/info.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataElem/detail/components/asset.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataElem/detail/dict/codeDict.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataElem/detail/dict/codeMap.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataElem/detail/dict/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/dataElem/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/document/components/add.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/document/detail/dataElem.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/document/detail/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/document/detail/info.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/document/detail/model.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/document/group/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/document/industry/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/document/national/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/document/provincial/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/document/search/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/materializedModel/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/model/components/add.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/model/components/columnAdd.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/model/detail/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/model/detail/info.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/model/detail/materialization.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/model/detail/materializationLog.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/model/detail/modelColumn.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dp/model/index.vue,数据建模与标准,待迁移,
+qdata-ui/src/views/dpp/components/MetadataSelectModal.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/components/instance.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/components/logs/RunningTasksPanel.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/components/logs/StatsCardContainer.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/components/logs/StatusTag.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/components/logs/instance.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/components/logs/taskLog.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/components/nodeView.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/components/taskLog.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/datasource/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/instance/developTask/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/instance/integratioTask/detail/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/instance/integratioTask/detail/instanceLog.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/instance/integratioTask/detail/processNode.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/instance/integratioTask/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/setting/dataDevCat/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/setting/projectUserRel/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/setting/projectUserRel/role.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/setting/projectUserRel/user.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/setting/taskCat/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/developTask/add/add.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/developTask/data.js,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/developTask/detail/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/developTask/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/add/add.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/cleanForm.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/affixEditorRule.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/cleanExpiredDataRule.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/combinerFieldUniqueRule.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/dateFormatter.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/decimalFormatterRule.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/emptyRule.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/enumMapRule/dataElem.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/enumMapRule/dataElemDetail.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/enumMapRule/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/longFieldTruncator.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/numberBoundaryRule.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/regexReplaceRule.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/registry.js,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/ruleBase copy.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/ruleBase.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/ruleSelectorMenu.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/ruleSelectorTree.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/clean/rule/trimSpaceRule.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/codeMap.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/excelUpload.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/fieldDetection.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/fieldMap.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/fieldMergeModal.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/fieldPreview.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/hdfsFUpload.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/input/csvForm.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/input/excelForm.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/input/inputColumnEdit.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/input/tableForm.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/kafkaUpload.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/output/tableForm.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/transform/addConstants.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/transform/dedupFilter.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/transform/fieldBuilder.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/transform/fieldSelectAndmodificat.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/transform/orderConfig.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/components/transform/valueMapping.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/data.js,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/detail/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/detail/info.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/detail/process.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/edit/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/index.vue,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/task/integratioTask/utils/foolproof.js,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/utils/aceConfig.js,数据研发与集成,待迁移,
+qdata-ui/src/views/dpp/utils/opBase.js,数据研发与集成,待迁移,
+qdata-ui/src/views/ds/api/detail/index.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/api/detail/parameter.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/api/detail/simulation.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/api/edit/components/base.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/api/edit/components/parameter.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/api/edit/components/simulation.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/api/edit/components/tableDialog.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/api/edit/components/tableDialogApi.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/api/edit/components/testApi.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/api/edit/index.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/api/index.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/apiCat/index.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/apiLog/index.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/client/detail/api.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/client/detail/index.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/client/detail/info.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/client/index.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/client/select/multiple.vue,数据服务,待迁移,
+qdata-ui/src/views/ds/client/select/single.vue,数据服务,待迁移,
+qdata-ui/src/views/example/components/view-a1-chart.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-a1.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-a2-chart.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-a2.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-a3.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-a4.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-b.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-c1.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-c2.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-c3.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-c4.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-c5.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-c6.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-c7.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-d.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/components/view-e.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/coms.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/gen/index.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/genStudent/detail/componentOne.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/genStudent/detail/componentTwo.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/genStudent/detail/index.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/genStudent/index.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/genStudent/selection/studentMultiple.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/genStudent/selection/studentSingle.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/pay.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/user/complexdetails.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/user/index.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/example/websocket.vue,系统与公共能力,待定,演示示例页面（对齐示例表），不承载平台业务语义；是否保留由 WI45 结合参考环境可达性与所有者意见裁定
+qdata-ui/src/views/mc/instance/structured/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/mc/task/structured/components/SourceSystemTree.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/mc/task/structured/detail/BaseInfo.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/mc/task/structured/detail/CollectInstance.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/mc/task/structured/detail/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/mc/task/structured/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/meta/released/structured/column/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/meta/released/structured/database/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/meta/released/structured/table/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/meta/unreleased/structured/table/detail/BaseInfo.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/meta/unreleased/structured/table/detail/ColumnList.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/meta/unreleased/structured/table/detail/DataGovern.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/meta/unreleased/structured/table/detail/VersionManagement.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/meta/unreleased/structured/table/detail/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/meta/unreleased/structured/table/handle/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/meta/unreleased/structured/table/index.vue,数据治理质量与元数据,待迁移,
+qdata-ui/src/views/sys/auth/client/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/框架页）
+qdata-ui/src/views/sys/ca/cert/index.vue,系统与公共能力,待定,对应证书管理表 ca_cert/ca_subject（基线为待定），用途与可达性由 WI45 核实
+qdata-ui/src/views/sys/ca/subject/index.vue,系统与公共能力,待定,对应证书管理表 ca_cert/ca_subject（基线为待定），用途与可达性由 WI45 核实
+qdata-ui/src/views/sys/developing/index.vue,系统与公共能力,待迁移,开发中占位页
+qdata-ui/src/views/sys/error/401.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/框架页）
+qdata-ui/src/views/sys/error/404.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/框架页）
+qdata-ui/src/views/sys/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/框架页）
+qdata-ui/src/views/sys/login.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/框架页）
+qdata-ui/src/views/sys/monitor/cache/index.vue,系统与公共能力,待迁移,缓存监控页（底座清单未列出该能力）
+qdata-ui/src/views/sys/monitor/cache/list.vue,系统与公共能力,待迁移,缓存监控页（底座清单未列出该能力）
+qdata-ui/src/views/sys/monitor/druid/index.vue,系统与公共能力,待迁移,数据源连接池监控页
+qdata-ui/src/views/sys/monitor/job/index.vue,系统与公共能力,待定,旧 Quartz 任务管理页（对应表为历史只读），调度由 DolphinScheduler 承接后是否保留由 WI45 裁定
+qdata-ui/src/views/sys/monitor/job/log.vue,系统与公共能力,待定,旧 Quartz 任务管理页（对应表为历史只读），调度由 DolphinScheduler 承接后是否保留由 WI45 裁定
+qdata-ui/src/views/sys/monitor/logininfor/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统日志与在线用户）
+qdata-ui/src/views/sys/monitor/online/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统日志与在线用户）
+qdata-ui/src/views/sys/monitor/operlog/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统日志与在线用户）
+qdata-ui/src/views/sys/monitor/server/index.vue,系统与公共能力,待定,服务器监控（对应 container_server，基线为待定），由 WI45 裁定
+qdata-ui/src/views/sys/redirect/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/框架页）
+qdata-ui/src/views/sys/register.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/框架页）
+qdata-ui/src/views/sys/sso.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（登录认证/框架页）
+qdata-ui/src/views/sys/system/config/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/content/index.vue,系统与公共能力,待定,对应 system_content（基线为待定），用途由 WI45 结合源码核实
+qdata-ui/src/views/sys/system/dept/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/dict/data.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/dict/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/menu/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/message/components/item.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/message/components/messageList.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/message/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/messageTemplate/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/notice/ImportantNote.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/notice/detail.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/notice/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/post/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/role/authUser.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/role/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/role/selectUser.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/user/authRole.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/user/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/user/profile/index.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/user/profile/resetPwd.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/user/profile/userAvatar.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/system/user/profile/userInfo.vue,系统与公共能力,映射到 ContiNew,由 ContiNew 承接（能力见 docs/design/continew-foundation.md）（系统管理能力）
+qdata-ui/src/views/sys/tool/build/index.vue,系统与公共能力,待定,在线表单构建页（对齐 onl_drag_* 表，基线为待定），由 WI45 与所有者裁定
+qdata-ui/src/views/sys/tool/choose/index.vue,系统与公共能力,待定,工具目录页面，用途需结合源码核实，由 WI45 核实后裁定
+qdata-ui/src/views/sys/tool/choose/temp-current.vue,系统与公共能力,待定,工具目录页面，用途需结合源码核实，由 WI45 核实后裁定
+qdata-ui/src/views/sys/tool/choose/temp-selection.vue,系统与公共能力,待定,工具目录页面，用途需结合源码核实，由 WI45 核实后裁定
+qdata-ui/src/views/sys/tool/choose/userTypeMultiple.vue,系统与公共能力,待定,工具目录页面，用途需结合源码核实，由 WI45 核实后裁定
+qdata-ui/src/views/sys/tool/gen/basicInfoForm.vue,系统与公共能力,待定,代码生成器页面（对齐 gen_table 表，基线为待定），由 WI45 与所有者裁定
+qdata-ui/src/views/sys/tool/gen/createTable.vue,系统与公共能力,待定,代码生成器页面（对齐 gen_table 表，基线为待定），由 WI45 与所有者裁定
+qdata-ui/src/views/sys/tool/gen/editTable.vue,系统与公共能力,待定,代码生成器页面（对齐 gen_table 表，基线为待定），由 WI45 与所有者裁定
+qdata-ui/src/views/sys/tool/gen/genInfoForm.vue,系统与公共能力,待定,代码生成器页面（对齐 gen_table 表，基线为待定），由 WI45 与所有者裁定
+qdata-ui/src/views/sys/tool/gen/importTable.vue,系统与公共能力,待定,代码生成器页面（对齐 gen_table 表，基线为待定），由 WI45 与所有者裁定
+qdata-ui/src/views/sys/tool/gen/index.vue,系统与公共能力,待定,代码生成器页面（对齐 gen_table 表，基线为待定），由 WI45 与所有者裁定
+qdata-ui/src/views/sys/tool/swagger/index.vue,系统与公共能力,待定,开发辅助工具页（Swagger 文档查看），是否保留由 WI45 与所有者裁定
