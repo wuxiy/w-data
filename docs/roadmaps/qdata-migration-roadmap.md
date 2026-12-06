@@ -18,22 +18,16 @@ audit-rounds: 0
 - [ ] WI4 多节点缓存、真实邮件 / 短信 / 文件存储及全部表单的部署验证（所有者决定：预留，现阶段不接入） (Owner: `docs/design/continew-foundation.md`)
 - [ ] WI5 核实原实验服务器上保留的测试容器与数据卷状态（SSH 超时后未确认；所有者 2026-12-06 指定的测试服务器上没有发现实验遗留，且与实验记录所述的服务器不是同一台，原实验服务器待所有者指认）
 - [x] WI6 消除 Playwright 回归的间歇性失败（project-role-form 复选框点击超时；datasource 保存按钮被 toast 关闭按钮拦截） (Evidence: `docs/logs/2026/12-06-qdata-migration.md`)
-- [ ] WI36 工作台消息提示的两处小问题：错误 toast 覆盖右侧抽屉页脚的操作按钮约 5 秒；登录公告弹窗的未读数请求未声明 silent，后端不可达时弹出错误 toast
-- [ ] WI37 默认真实后端套件仍纳入 6 条 w-data 模拟用例并在开发服务器上运行：用 `testIgnore` 排除它们，或保留为开发态覆盖并测量负载下的耗时 (Owner: `docs/context/project-context.md`)
+- [ ] WI36 工作台消息提示的两处小问题：错误 toast 覆盖右侧抽屉页脚的操作按钮约 5 秒；登录公告弹窗的未读数请求未声明 silent，后端不可达时弹出错误 toast（所有者 2026-12-07 决定：现在修，排在接下来的功能项里最先做）
+- [ ] WI37 默认真实后端套件用 `testIgnore` 排除 6 条 w-data 模拟用例（它们已由两条模拟套件对生产包覆盖；所有者 2026-12-07 决定） (Owner: `docs/context/project-context.md`)
 
 ### M2 — P0 基线与追踪
 
 - [x] WI7 qData 1.6.9 固定基线清单：菜单种子、建表、字段、前端源码 (Owner: `docs/references/qdata-1.6.9/README.md`; Evidence: `docs/logs/2026/12-01.md`)
 - [x] WI8 qData 1.6.9 固定快照的全量分类基线：补全快照清单（后端模块、全部 SQL 脚本、前端源码），185 张表与 730 个前端源码文件的全量分类，依赖声明与许可证来源清单 (Owner: `docs/references/qdata-1.6.9/README.md`; Evidence: `docs/logs/2026/12-06-qdata-migration.md`)
-- [ ] WI38 基础管理域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
-- [ ] WI39 数据源与资产基础域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
-- [ ] WI40 数据研发与集成域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态，含旧引擎选项、节点与调度配置的来源清单 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
-- [ ] WI41 数据建模与标准域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
-- [ ] WI42 数据治理、质量与元数据域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
-- [ ] WI43 数据服务域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
-- [ ] WI44 智能问数域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
-- [ ] WI45 系统与公共能力域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态，含代码生成、在线表单、报表、示例与工具的可达性分类及到 ContiNew 的映射 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI9 核验菜单种子中 3 条父节点缺失、6 条组件路径未匹配的条目（需 qData 参考环境） (deps: WI8)
+- [ ] WI38 基础管理域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)（所有者 2026-12-07 决定：随所属域的功能工作启动；该域目前没有待开发的功能项，不作为当前的选择对象）
+- [ ] WI45 系统与公共能力域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态，含代码生成、在线表单、报表、示例与工具的可达性分类及到 ContiNew 的映射 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)（所有者 2026-12-07 决定：随所属域的功能工作启动；该域目前没有待开发的功能项，不作为当前的选择对象）
 
 ### M3 — P1 项目权限与调度项目
 
@@ -48,12 +42,14 @@ audit-rounds: 0
 ### M4 — P2 数据源
 
 - [x] WI16 PostgreSQL 数据源首条切片：登记、加密凭据、项目分配、连接测试、表列发现 (Owner: `docs/design/datasource-management.md`; Evidence: `docs/logs/2026/12-04.md`)
+- [ ] WI39 数据源与资产基础域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI17 对照 qData 资产与研发两个入口的项目语义 (Owner: `docs/requirements/qdata-capability-preservation.md`)
 - [ ] WI18 以真实隔离 Doris 验证连接、权限和元数据，并接入 Doris 及其他数据源类型 (Owner: `docs/design/datasource-management.md`; deps: WI17)
 - [ ] WI19 数据源导入导出、任务引用检查及普通成员真实浏览器全流程 (Owner: `docs/design/datasource-management.md`; deps: WI17)
 
 ### M5 — P3 批集成与调度
 
+- [ ] WI40 数据研发与集成域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态，含旧引擎选项、节点与调度配置的来源清单 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI20 锁定 DolphinScheduler / SeaTunnel / Doris / PostgreSQL 的实施版本与制品校验，并确定接入的源库、批 / CDC 表与敏感数据范围（人工决策；对应 `docs/architecture/system-architecture.md` §10 第 2、4 条）
 - [ ] WI21 保留任务配置流程，完成一个由 DS 调度的 PostgreSQL → SeaTunnel → Doris 批任务并展示状态和日志 (Owner: `docs/architecture/system-architecture.md`; deps: WI18, WI20)
 - [ ] WI22 手动 / 定时、结果对账、失败 / 停止、重复与未知状态、真实 DS / Zeta 重启与日志验证 (deps: WI21)
@@ -62,22 +58,26 @@ audit-rounds: 0
 
 ### M6 — P4 建模与数仓
 
+- [ ] WI41 数据建模与标准域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI25 分层、业务 / 主题域、标准、逻辑模型和字段 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI18)
 - [ ] WI26 完成一条 Doris 物化链并核对物化状态与目标结果 (deps: WI25)
 
 ### M7 — P5 质量、治理和资产
 
+- [ ] WI42 数据治理、质量与元数据域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI27 质量规则与向导按独立切片交付 (deps: WI17)
 - [ ] WI28 质量明细（MongoDB）与血缘（Neo4j）的 PostgreSQL 替代方案原型验证 (deps: WI17)
 - [ ] WI29 元数据、资产目录 / 详情、血缘按独立切片交付 (deps: WI28)
 
 ### M8 — P6 数据服务
 
+- [ ] WI43 数据服务域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI30 API 定义、参数、测试与发布 (deps: WI17)
 - [ ] WI31 申请授权、调用与日志 (deps: WI30)
 
 ### M9 — P7 智能问数
 
+- [ ] WI44 智能问数域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI32 确定 AgentScope 语言与版本、模型提供方及是否允许向外部模型发送数据（人工决策；对应 `docs/architecture/system-architecture.md` §10 第 1 条）
 - [ ] WI33 模型配置、会话与受控 AgentScope 问数 (Owner: `docs/architecture/system-architecture.md`; deps: WI26, WI32)
 - [ ] WI34 身份 / 项目权限、SQL 与对象校验、Doris 只读隔离、提示注入和模型故障测试 (deps: WI33)
