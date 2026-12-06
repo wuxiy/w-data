@@ -40,6 +40,7 @@ Use document audits, retrospectives, skill extraction, and extra testing notes o
 - Isolation and credential rules: `AGENTS.md` Hard Rule 12.
 - Before migrating a business slice, check it against `docs/requirements/qdata-capability-preservation.md` and `docs/references/`.
 - Frontend rules for `apps/web`: `apps/web/AGENTS.md`.
+- Delivery and publication: a roadmap delivery accepted by an independent closure audit is fast-forward merged to `main` and pushed by the coordinator without asking each time (standing authorization from the project owner, recorded in `docs/logs/2026/12-06-qdata-migration.md`). The authorization does not cover rewriting or force-pushing published history.
 
 ## Optional Extended Layers
 
