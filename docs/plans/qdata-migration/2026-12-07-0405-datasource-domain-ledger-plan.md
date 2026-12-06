@@ -106,9 +106,9 @@ verify: [datasource-ledger, reference-baseline, doc-timeliness, doc-references, 
    - 页面：按 `item_kind` 比较行数与页面里剔除注释后的计数（`action` 对权限指令、`form_item` 对表单项、`table_column` 对表格列、`dialog` 对对话框、`switch` 对开关）；接口文件导出的函数名与 `api_function` 行一一对应；
    - 引用覆盖：页面脚本里的命名处理函数（顶层 `function` 与 `async function` 声明、顶层箭头函数）各自至少被一行 `behavior` 或 `action` 的 `qdata_evidence` 或 `note` 引用；页面模板里每个含 `datasourceType` 或 `type ==` 的 `v-if`、`v-show` 表达式（属性值跨多行的要完整取到），至少被一行 `form_item`、`table_column` 或 `behavior` 的 `qdata_evidence` 或 `note` 引用，比对时先归一空白；这两项与下一项里的字典值并集检查，只在所属台账（`pages.csv`、`types.csv`）没有骨架行时运行，其余检查始终运行；
    - 类型：`types.csv` 的 `qdata_dbtype` 集合与 `DbType` 的常量集合相等且无重复；`qdata_dict_value` 里出现的字典值合起来与字典 `datasource_type` 的值集合相等且无重复——骨架里这个映射留空，所以这一项只在 `types.csv` 没有骨架行时运行。
-3. 取值与证据：`status` 非空且在各自的集合内；每行的 w-data 侧至少一列非空；`有意不同` 与 `待所有者裁定` 有 `note`；`归属其他域` 有 `owner_ledger`；`owner_ledger` 与 `note` 里的工作项编号都是路线图里存在的工作项；`used_by` 里的路径在快照里存在；`已实现并验证` 的行至少有一个 `::` 引用落在测试文件里并在该文件中检索得到，或一个指向 `docs/testing/`、`docs/logs/` 下文件的引用；证据里形如“路径:行号”的引用，路径存在且行数不超过该文件的行数（`qdata_evidence` 里的路径先相对快照根解析，快照根下没有的再相对仓库根解析——菜单与字段的 qData 侧证据指向仓库里的种子清单与字段清单；`wdata_evidence` 里的相对仓库根解析）。
+3. 取值与证据：`status` 非空且在各自的集合内；每行的 w-data 侧至少一列非空；`有意不同` 与 `待所有者裁定` 有 `note`；`归属其他域` 的行写明承接的工作项——`apis.csv` 在 `owner_ledger`，没有这一列的台账在 `note`；`owner_ledger` 与 `note` 里的工作项编号都是路线图里存在的工作项；`used_by` 里的路径在快照里存在；`已实现并验证` 的行至少有一个 `::` 引用落在测试文件里并在该文件中检索得到，或一个指向 `docs/testing/`、`docs/logs/` 下文件的引用；证据里形如“路径:行号”的引用，路径存在且行数不超过该文件的行数（`qdata_evidence` 里的路径先相对快照根解析，快照根下没有的再相对仓库根解析——菜单与字段的 qData 侧证据指向仓库里的种子清单与字段清单；`wdata_evidence` 里的相对仓库根解析）。
 4. 总览里标记之间的统计块与 CSV 的实际分布一致（标记各恰好出现一次；`--write` 只替换标记之间的内容）；总览文件不存在时不检查这一项。
-5. 任何一项不满足则 exit=1 并打印差异。`--print-anchors` 分两部分打印：锚点类清单（菜单行、字段、端点、页面五类结构元素、接口函数、类型常量），用来生成骨架行；引用覆盖清单（处理函数、显隐条件），供 Phase 3 立 `behavior` 行与填写显隐条件。`--summary` 打印各台账各状态的行数、菜单行 `visible` 与 `status` 的取值分布、以及状态意味着有承接方却没写工作项编号的行（台账、键、状态）。
+5. 任何一项不满足则 exit=1 并打印差异。`--print-anchors` 分两部分打印：锚点类清单（菜单行、字段、端点、页面五类结构元素、接口函数、类型常量），用来生成骨架行；引用覆盖清单（处理函数、显隐条件），供 Phase 3 立 `behavior` 行与填写显隐条件。`--summary` 打印各台账各状态的行数、菜单行 `visible` 与 `status` 的取值分布、以及状态意味着有承接方却没写工作项编号的行（台账、键、状态）。`LEDGER_ROOT` 环境变量把台账目录指到别处，只供在 `_tmp/` 下对副本运行反例，验证键的命令不设置它。
 
 ## 验证键定义
 
@@ -126,52 +126,52 @@ verify: [datasource-ledger, reference-baseline, doc-timeliness, doc-references, 
 Targets: `scripts/qdata-reference/ledger.mjs`（新）、`docs/references/qdata-1.6.9/ledgers/datasource/scope.json`（新）、同目录下的五份 CSV 骨架
 Skill: `none`
 
-- [ ] Add: `scope.json`：域名称与各锚点来源，取值与“台账的形态”一致。
-- [ ] Add: `scripts/qdata-reference/ledger.mjs`：按“校验脚本”一节实现 `--check --domain <目录名>`、`--print-anchors`、`--write` 与 `--summary`；快照只当数据读取，内容经 `build.mjs` 导出的 `loadSnapshot` 与 `BlobReader` 取已提交的 blob。
-- [ ] Decision: 复用而不复制——`ledger.mjs` 直接引用 `build.mjs` 已经导出的 `loadSnapshot`、`BlobReader`、`readBlobText`、`stripJsComments`、`parseCsv`、`csvTable`，不另提取共享模块；Java 源码的注释剥离直接用 `stripJsComments`（Java 与 JS 的注释语法相同），Vue 模板的 HTML 注释剥离在 `ledger.mjs` 里新写。`build.mjs` 里只有路由文件用的 `stripJsComments` 与 POM 用的 `stripXmlComments`，没有 Java 注释剥离，也没有 Vue 模板注释剥离。需要而 `build.mjs` 没导出的函数，补进它的导出列表，不复制实现。备选：抽出共享模块并让 `build.mjs` 改为引用——要多改一份已交付的脚本，换来的只是目录整洁。
-- [ ] Add: 五份 CSV 的骨架行由 `--print-anchors` 的锚点类清单生成：键与 qData 侧证据预填，`status` 留空；锚点类条目一行不缺。骨架不含 `behavior` 行，`form_item` 行的 `note` 留空，`types.csv` 的 `qdata_dict_value` 留空（字典值与常量的对应要读后端的换算代码，不在骨架里预填）——引用覆盖与字典值并集检查因此在这个阶段不运行（见“校验脚本”）。骨架只是中间产物，由 Phase 2、Phase 3 逐行填成有状态与证据的行。
-- [ ] No owner-doc update required for this phase（文档在 Phase 4 统一更新）。
-- [ ] `docs/logs/` updated — 本阶段不写日志（决策与验证条目在 Phase 4 汇总写入）。
+- [x] Add: `scope.json`：域名称与各锚点来源，取值与“台账的形态”一致。
+- [x] Add: `scripts/qdata-reference/ledger.mjs`：按“校验脚本”一节实现 `--check --domain <目录名>`、`--print-anchors`、`--write` 与 `--summary`；快照只当数据读取，内容经 `build.mjs` 导出的 `loadSnapshot` 与 `BlobReader` 取已提交的 blob。
+- [x] Decision: 复用而不复制——`ledger.mjs` 直接引用 `build.mjs` 已经导出的 `loadSnapshot`、`BlobReader`、`readBlobText`、`stripJsComments`、`parseCsv`、`csvTable`，不另提取共享模块；Java 源码的注释剥离直接用 `stripJsComments`（Java 与 JS 的注释语法相同），Vue 模板的 HTML 注释剥离在 `ledger.mjs` 里新写。`build.mjs` 里只有路由文件用的 `stripJsComments` 与 POM 用的 `stripXmlComments`，没有 Java 注释剥离，也没有 Vue 模板注释剥离。需要而 `build.mjs` 没导出的函数，补进它的导出列表，不复制实现。备选：抽出共享模块并让 `build.mjs` 改为引用——要多改一份已交付的脚本，换来的只是目录整洁。
+- [x] Add: 五份 CSV 的骨架行由 `--print-anchors` 的锚点类清单生成：键与 qData 侧证据预填，`status` 留空；锚点类条目一行不缺。骨架不含 `behavior` 行，`form_item` 行的 `note` 留空，`types.csv` 的 `qdata_dict_value` 留空（字典值与常量的对应要读后端的换算代码，不在骨架里预填）——引用覆盖与字典值并集检查因此在这个阶段不运行（见“校验脚本”）。骨架只是中间产物，由 Phase 2、Phase 3 逐行填成有状态与证据的行。
+- [x] No owner-doc update required for this phase（文档在 Phase 4 统一更新）。
+- [x] `docs/logs/` updated — 本阶段不写日志（决策与验证条目在 Phase 4 汇总写入）。
 
 Exit Criteria:
 
-- [ ] 对骨架台账运行 `--check`：exit=1，打印的差异只有骨架行（`status` 为空、w-data 侧各列为空），没有锚点差异；引用覆盖与字典值并集检查因 `pages.csv`、`types.csv` 还有骨架行而没有运行，总览统计块因总览文件尚不存在而没有检查；`--print-anchors` 锚点类清单的各锚点数量与骨架行数一致。
-- [ ] `reference-baseline` 键仍 exit=0。
+- [x] 对骨架台账运行 `--check`：exit=1，打印的差异只有骨架行（`status` 为空、w-data 侧各列为空），没有锚点差异；引用覆盖与字典值并集检查因 `pages.csv`、`types.csv` 还有骨架行而没有运行，总览统计块因总览文件尚不存在而没有检查；`--print-anchors` 锚点类清单的各锚点数量与骨架行数一致。
+- [x] `reference-baseline` 键仍 exit=0。
 
 ## Phase 2 — 菜单与权限、接口与数据表
 
 Targets: `menus.csv`、`apis.csv`
 Skill: `none`
 
-- [ ] Add: `menus.csv` 14 行逐行填写：qData 侧每行的类型、名称、权限串、查询参数（两条菜单行分别是 `{"type":0}` 与 `{"type":1}`）与在种子清单里的行号；w-data 侧对应到 ContiNew 菜单或权限码并给出证据（覆盖层 SQL 的行、后端检查权限的位置）；权限串是小写的那 6 行如实写明“qData 的种子与页面、后端的检查串不一致”。
-- [ ] Decision: 研发入口的 7 条菜单行收进本域台账——它与资产入口共用 `da:dataSource:` 开头的权限串，权限的映射必须一次说清；这些行的状态按 w-data 的现状写，并注明页面与行为由 WI40 对照。`api/dpp/datasource/datasource.js` 没有调用方也没有控制器，不立行，只在总览登记。备选：把研发入口的菜单行留给 WI40——那样 `da:dataSource:*` 六个权限串的映射会被拆在两份台账里。
-- [ ] Add: `apis.csv` 29 行逐行填写：方法、路径、处理器、qData 的权限串与行号、全部调用方；w-data 侧的对应端点与证据。资产入口页面调用的端点按本域页面的用法判定状态；qData 有而 w-data 没有的端点写 `未实现` 并指向承接的工作项。w-data 以别的方式具备的能力（例如项目分配）在 `note` 写明差别，不让读者把 `未实现` 读成能力缺失；差别以 `docs/design/datasource-management.md` 与代码为据。
-- [ ] Decision: 跨域端点的归属按调用方定，`owner_ledger` 可以写多个工作项——调用方横跨几个业务域，单值会漏掉承接方。只有“公共”文件调用的端点不硬指给某个域，写 `待所有者裁定`。备选：写主调用方域、其余写进 `note`——读台账的域要自己从备注里找自己，容易漏。
-- [ ] Proof: 全部 `归属其他域` 与 `待所有者裁定` 行逐行核对调用方：`used_by` 列出的每个文件在前端分类基线里的域已查过，业务域的台账工作项都出现在 `owner_ledger` 里。调用方的穷举按 import 语句匹配（含跨行的 import 语句），不按名字全文检索——按名字会命中对象上的同名属性。核对用的命令与结果写进报告。
-- [ ] No owner-doc update required for this phase。
-- [ ] `docs/logs/` updated — 本阶段不写日志。
+- [x] Add: `menus.csv` 14 行逐行填写：qData 侧每行的类型、名称、权限串、查询参数（两条菜单行分别是 `{"type":0}` 与 `{"type":1}`）与在种子清单里的行号；w-data 侧对应到 ContiNew 菜单或权限码并给出证据（覆盖层 SQL 的行、后端检查权限的位置）；权限串是小写的那 6 行如实写明“qData 的种子与页面、后端的检查串不一致”。
+- [x] Decision: 研发入口的 7 条菜单行收进本域台账——它与资产入口共用 `da:dataSource:` 开头的权限串，权限的映射必须一次说清；这些行的状态按 w-data 的现状写，并注明页面与行为由 WI40 对照。`api/dpp/datasource/datasource.js` 没有调用方也没有控制器，不立行，只在总览登记。备选：把研发入口的菜单行留给 WI40——那样 `da:dataSource:*` 六个权限串的映射会被拆在两份台账里。
+- [x] Add: `apis.csv` 29 行逐行填写：方法、路径、处理器、qData 的权限串与行号、全部调用方；w-data 侧的对应端点与证据。资产入口页面调用的端点按本域页面的用法判定状态；qData 有而 w-data 没有的端点写 `未实现` 并指向承接的工作项。w-data 以别的方式具备的能力（例如项目分配）在 `note` 写明差别，不让读者把 `未实现` 读成能力缺失；差别以 `docs/design/datasource-management.md` 与代码为据。
+- [x] Decision: 跨域端点的归属按调用方定，`owner_ledger` 可以写多个工作项——调用方横跨几个业务域，单值会漏掉承接方。只有“公共”文件调用的端点不硬指给某个域，写 `待所有者裁定`。备选：写主调用方域、其余写进 `note`——读台账的域要自己从备注里找自己，容易漏。
+- [x] Proof: 全部 `归属其他域` 与 `待所有者裁定` 行逐行核对调用方：`used_by` 列出的每个文件在前端分类基线里的域已查过，业务域的台账工作项都出现在 `owner_ledger` 里。调用方的穷举按 import 语句匹配（含跨行的 import 语句），不按名字全文检索——按名字会命中对象上的同名属性。核对用的命令与结果写进报告。
+- [x] No owner-doc update required for this phase。
+- [x] `docs/logs/` updated — 本阶段不写日志。
 
 Exit Criteria:
 
-- [ ] `menus.csv` 与 `apis.csv` 没有骨架行残留：`--check` 的差异只剩 `fields.csv`、`pages.csv`、`types.csv` 的骨架行（引用覆盖与字典值并集检查仍不运行），这两份台账的取值与证据规则没有差异。
+- [x] `menus.csv` 与 `apis.csv` 没有骨架行残留：`--check` 的差异只剩 `fields.csv`、`pages.csv`、`types.csv` 的骨架行（引用覆盖与字典值并集检查仍不运行），这两份台账的取值与证据规则没有差异。
 
 ## Phase 3 — 字段与模型、类型、页面与行为
 
 Targets: `fields.csv`、`types.csv`、`pages.csv`
 Skill: `none`
 
-- [ ] Add: `fields.csv` 33 行：两张表每个字段的 qData 类型与注释、在字段清单里的行号；w-data 侧的落点（`005-datasource.sql` 里的列、`datasource_config` 的 JSONB 键、`wdata_datasource_secret`，或没有落点）与证据行号。不再以明文列保存的密码写明密文表的对应；`明确未支持` 与 `只读历史` 的行写明原因。
-- [ ] Add: `types.csv` 一行一个 `DbType` 常量：常量在 `DbType.java` 的行号、对应到它的字典值及其在字典文件里的行号、后端把字典值换成常量的代码位置；w-data 侧写支持与否及证据（迁移里 `datasource_type` 的检查约束、入参校验、测试）。w-data 只支持 PostgreSQL：它写 `已实现并验证` 并引用测试，其余写 `未实现`，`note` 指向 WI18；字典里没有入口的常量在 `note` 写明；表单显隐条件里出现的类型名要与字典值核对，条件里有而字典里没有的（如 `MongoDB`）在对应的行写明。
-- [ ] Add: `pages.csv`——`action`、`form_item`、`table_column`、`dialog`、`switch` 五类按锚点逐项立行，`form_item` 行的 `note` 照抄所在分组的显隐条件；`api_function` 21 行写明每个函数被哪个页面行为使用、对应 `apis.csv` 的哪一行（指向域外端点的按“台账的形态”里的规则写）；`behavior` 行覆盖页面脚本里全部 30 个命名处理函数，每行给出 qData 的行号区间与 w-data 的落点（页面文件与行号、接口函数、测试）。
-- [ ] Fix: w-data 没有的能力（其他数据源类型、导入导出、行内状态开关、研发入口、SQL 查询类端点）状态如实写 `未实现`，`note` 指向承接的工作项；w-data 多出的能力（`test` 与 `assign` 两个权限码、元数据发现、按项目限制 Schema）单独立行并标 `有意不同`，依据写 `docs/design/datasource-management.md`。
-- [ ] Proof: 检查会拒绝错误——在 `_tmp/` 下用通过检查的台账准备六份副本：删去一行菜单；把一个状态改成集合外的值；把一行的状态清空（骨架行残留）；让一行 `已实现并验证` 引用仓库里不存在的测试名；把一行的 w-data 侧各列全部清空；把一行 `归属其他域` 的 `owner_ledger` 改成路线图里不存在的工作项。各运行一次 `--check`，六次都 exit=1 并打印出对应的差异。结果写进报告。
-- [ ] No owner-doc update required for this phase。
-- [ ] `docs/logs/` updated — 本阶段不写日志。
+- [x] Add: `fields.csv` 33 行：两张表每个字段的 qData 类型与注释、在字段清单里的行号；w-data 侧的落点（`005-datasource.sql` 里的列、`datasource_config` 的 JSONB 键、`wdata_datasource_secret`，或没有落点）与证据行号。不再以明文列保存的密码写明密文表的对应；`明确未支持` 与 `只读历史` 的行写明原因。
+- [x] Add: `types.csv` 一行一个 `DbType` 常量：常量在 `DbType.java` 的行号、对应到它的字典值及其在字典文件里的行号、后端把字典值换成常量的代码位置；w-data 侧写支持与否及证据（迁移里 `datasource_type` 的检查约束、入参校验、测试）。w-data 只支持 PostgreSQL：它写 `已实现并验证` 并引用测试，其余写 `未实现`，`note` 指向 WI18；字典里没有入口的常量在 `note` 写明；表单显隐条件里出现的类型名要与字典值核对，条件里有而字典里没有的（如 `MongoDB`）在对应的行写明。
+- [x] Add: `pages.csv`——`action`、`form_item`、`table_column`、`dialog`、`switch` 五类按锚点逐项立行，`form_item` 行的 `note` 照抄所在分组的显隐条件；`api_function` 21 行写明每个函数被哪个页面行为使用、对应 `apis.csv` 的哪一行（指向域外端点的按“台账的形态”里的规则写）；`behavior` 行覆盖页面脚本里全部 30 个命名处理函数，每行给出 qData 的行号区间与 w-data 的落点（页面文件与行号、接口函数、测试）。
+- [x] Fix: w-data 没有的能力（其他数据源类型、导入导出、行内状态开关、研发入口、SQL 查询类端点）状态如实写 `未实现`，`note` 指向承接的工作项；w-data 多出的能力（`test` 与 `assign` 两个权限码、元数据发现、按项目限制 Schema）单独立行并标 `有意不同`，依据写 `docs/design/datasource-management.md`。
+- [x] Proof: 检查会拒绝错误——在 `_tmp/` 下用通过检查的台账准备六份副本：删去一行菜单；把一个状态改成集合外的值；把一行的状态清空（骨架行残留）；让一行 `已实现并验证` 引用仓库里不存在的测试名；把一行的 w-data 侧各列全部清空；把一行 `归属其他域` 的 `owner_ledger` 改成路线图里不存在的工作项。各运行一次 `--check`，六次都 exit=1 并打印出对应的差异。结果写进报告。
+- [x] No owner-doc update required for this phase。
+- [x] `docs/logs/` updated — 本阶段不写日志。
 
 Exit Criteria:
 
-- [ ] `datasource-ledger` 键 exit=0（五份台账都没有骨架行，状态都在各自的集合内，引用覆盖与字典值并集检查已运行并通过）。
-- [ ] 六类反例都被拒绝。
+- [x] `datasource-ledger` 键 exit=0（五份台账都没有骨架行，状态都在各自的集合内，引用覆盖与字典值并集检查已运行并通过）。
+- [x] 六类反例都被拒绝。
 
 ## Phase 4 — 总览与文档对齐
 
@@ -180,15 +180,15 @@ Skill: `none`
 
 规范性文档一律用现在时描述当前基线（`docs/guides/doc-organization.md`）。被引用检查扫描的文档里，反引号内的路径必须真实存在。
 
-- [ ] Add: 总览 `README.md`：范围与边界、方法、状态取值、统计块（由 `--write` 生成，不手写数字）、类型对照怎么读、qData 侧的四处异常、留给 WI17、WI18、WI19、WI9、WI40 的未决项、残余。
-- [ ] Fix: `docs/references/qdata-1.6.9/README.md` 登记本域台账目录与校验命令；`docs/references/README.md` 的清单一节补上台账与校验脚本，并写明依赖声明仍以 `qdata-1.6.9-dependencies.csv` 为准。
-- [ ] Fix: `docs/requirements/qdata-capability-preservation.md` §7.1 指向数据源域的逐项台账（现在时），其余域的台账仍由各自的工作项交付。
-- [ ] Fix: `docs/context/codebase-map.md` 的 Scripts 一行补上 `scripts/qdata-reference/` 的台账校验脚本。
-- [ ] Add: 路线图专用日志追加 `AI decision:` 条目（研发入口的菜单行收进本域、跨域端点的归属写法与“公共”调用方的处理、骨架行是没有状态值的行、类型对照表、状态取值的设计、测试引用的形式、未实现的条目不写成“不迁移”）与一条 `Verification:` 状态行。
-- [ ] Proof: `datasource-ledger`、`reference-baseline`、`doc-timeliness`、`doc-references`、`doc-garbled`、`roadmap-structure` 六个键均 exit=0。
-- [ ] Proof: `git status --porcelain` 列出的路径只落在 `scripts/qdata-reference/` 与 `docs/` 之下。
-- [ ] `docs/logs/` updated（路线图专用日志）。
-- [ ] 记录评估已给出结论与理由并写进日志：是否需要 `docs/bugs/` 的 bug note、是否需要 `docs/lessons/` 的 lesson（`docs/guides/plan-authoring-and-execution.md` When Closing 第 8 条）。
+- [x] Add: 总览 `README.md`：范围与边界、方法、状态取值、统计块（由 `--write` 生成，不手写数字）、类型对照怎么读、qData 侧的四处异常、留给 WI17、WI18、WI19、WI9、WI40 的未决项、残余。
+- [x] Fix: `docs/references/qdata-1.6.9/README.md` 登记本域台账目录与校验命令；`docs/references/README.md` 的清单一节补上台账与校验脚本，并写明依赖声明仍以 `qdata-1.6.9-dependencies.csv` 为准。
+- [x] Fix: `docs/requirements/qdata-capability-preservation.md` §7.1 指向数据源域的逐项台账（现在时），其余域的台账仍由各自的工作项交付。
+- [x] Fix: `docs/context/codebase-map.md` 的 Scripts 一行补上 `scripts/qdata-reference/` 的台账校验脚本。
+- [x] Add: 路线图专用日志追加 `AI decision:` 条目（研发入口的菜单行收进本域、跨域端点的归属写法与“公共”调用方的处理、骨架行是没有状态值的行、类型对照表、状态取值的设计、测试引用的形式、未实现的条目不写成“不迁移”）与一条 `Verification:` 状态行。
+- [x] Proof: `datasource-ledger`、`reference-baseline`、`doc-timeliness`、`doc-references`、`doc-garbled`、`roadmap-structure` 六个键均 exit=0。
+- [x] Proof: `git status --porcelain` 列出的路径只落在 `scripts/qdata-reference/` 与 `docs/` 之下。
+- [x] `docs/logs/` updated（路线图专用日志）。
+- [x] 记录评估已给出结论与理由并写进日志：是否需要 `docs/bugs/` 的 bug note、是否需要 `docs/lessons/` 的 lesson（`docs/guides/plan-authoring-and-execution.md` When Closing 第 8 条）。
 
 ## Execution
 
@@ -215,8 +215,28 @@ Skill: `none`
   独立评审（只读，同一评审者第 4 轮）结论 passes draft review：无新增的 P0 至 P3。第 3 轮的五处改动全部核实落地且互相一致；评审者对骨架态、Phase 2 末态、Phase 3 末态、Phase 4 末态把“校验脚本”第 2 至 4 条的每个检查各推演一遍，没有第三处必然失败却没有门控的检查，三个阶段的退出标准按字面可达；`_tmp/` 在 `.gitignore` 里，反例副本不会出现在交付路径判据里；改动句里的事实内容（`note` 写差别的例子、日志里的全集口径）经复核成立。残余风险六条，不阻断：只有“公共”文件调用的端点要到 Phase 2 才穷举出来；字典值并集的无重复约束在换算代码把一个字典值分派给两个常量时会失败并逼出显式决定；`已实现并验证` 的引用相关性靠闭环审计把关；菜单的运行期可见性归残余；588 这个数字只与命令一起引用；脚本的工程风险由六类反例与六个验证键兜底。
 
 ## Verification
+- pass datasource-ledger final-20261207 exit=0 payload=727f0e00d6e8e8abd8d4d3a62586f16b31aa856de5d255cc59a00c2f28473b69
+- pass reference-baseline final-20261207 exit=0 payload=727f0e00d6e8e8abd8d4d3a62586f16b31aa856de5d255cc59a00c2f28473b69
+- pass doc-timeliness final-20261207 exit=0 payload=727f0e00d6e8e8abd8d4d3a62586f16b31aa856de5d255cc59a00c2f28473b69
+- pass doc-references final-20261207 exit=0 payload=727f0e00d6e8e8abd8d4d3a62586f16b31aa856de5d255cc59a00c2f28473b69
+- pass doc-garbled final-20261207 exit=0 payload=727f0e00d6e8e8abd8d4d3a62586f16b31aa856de5d255cc59a00c2f28473b69
+- pass roadmap-structure final-20261207 exit=0 payload=727f0e00d6e8e8abd8d4d3a62586f16b31aa856de5d255cc59a00c2f28473b69
+
+- payload 727f0e00d6e8e8abd8d4d3a62586f16b31aa856de5d255cc59a00c2f28473b69 base=989c23180d9f82446a0d8c48c0e7a0e2ddd5b97d paths=["docs/context/codebase-map.md","docs/logs/2026/12-07-qdata-migration.md","docs/logs/index.md","docs/plans/qdata-migration/2026-12-07-0405-datasource-domain-ledger-plan.md","docs/references/README.md","docs/references/qdata-1.6.9/README.md","docs/references/qdata-1.6.9/ledgers/datasource/README.md","docs/references/qdata-1.6.9/ledgers/datasource/apis.csv","docs/references/qdata-1.6.9/ledgers/datasource/fields.csv","docs/references/qdata-1.6.9/ledgers/datasource/menus.csv","docs/references/qdata-1.6.9/ledgers/datasource/pages.csv","docs/references/qdata-1.6.9/ledgers/datasource/scope.json","docs/references/qdata-1.6.9/ledgers/datasource/types.csv","docs/requirements/qdata-capability-preservation.md","docs/roadmaps/qdata-migration-roadmap.md","scripts/qdata-reference/ledger.mjs"]
+- payload 01f44a301c6c4ccd605937ddc1453fc264b8f9a26a291025596a7e660bce6ac5 base=989c23180d9f82446a0d8c48c0e7a0e2ddd5b97d paths=["docs/context/codebase-map.md","docs/logs/2026/12-07-qdata-migration.md","docs/logs/index.md","docs/plans/qdata-migration/2026-12-07-0405-datasource-domain-ledger-plan.md","docs/references/README.md","docs/references/qdata-1.6.9/README.md","docs/references/qdata-1.6.9/ledgers/datasource/README.md","docs/references/qdata-1.6.9/ledgers/datasource/apis.csv","docs/references/qdata-1.6.9/ledgers/datasource/fields.csv","docs/references/qdata-1.6.9/ledgers/datasource/menus.csv","docs/references/qdata-1.6.9/ledgers/datasource/pages.csv","docs/references/qdata-1.6.9/ledgers/datasource/scope.json","docs/references/qdata-1.6.9/ledgers/datasource/types.csv","docs/requirements/qdata-capability-preservation.md","docs/roadmaps/qdata-migration-roadmap.md","scripts/qdata-reference/ledger.mjs"]
+- pass datasource-ledger rework-20261207 exit=0 payload=01f44a301c6c4ccd605937ddc1453fc264b8f9a26a291025596a7e660bce6ac5
+- pass reference-baseline rework-20261207 exit=0 payload=01f44a301c6c4ccd605937ddc1453fc264b8f9a26a291025596a7e660bce6ac5
+- pass doc-timeliness rework-20261207 exit=0 payload=01f44a301c6c4ccd605937ddc1453fc264b8f9a26a291025596a7e660bce6ac5
+- pass doc-references rework-20261207 exit=0 payload=01f44a301c6c4ccd605937ddc1453fc264b8f9a26a291025596a7e660bce6ac5
+- pass doc-garbled rework-20261207 exit=0 payload=01f44a301c6c4ccd605937ddc1453fc264b8f9a26a291025596a7e660bce6ac5
+- pass roadmap-structure rework-20261207 exit=0 payload=01f44a301c6c4ccd605937ddc1453fc264b8f9a26a291025596a7e660bce6ac5
 
 ## Closure
+
+- dispatch audit #audit-a2-20261207-2026-12-07-0405-datasource-domain-ledger-plan-1-83160495 to s-wi39-audit-01
+- rejected #audit-a2-20261207-2026-12-07-0405-datasource-domain-ledger-plan-1-83160495: needs rework——闭环审计者 s-wi39-audit-01 为冷启动独立会话，区别于草稿评审者 s-wi39-review-01 与执行者 s-wi39-exec-01。载荷复算一致，六个验证键独立复跑全部 exit=0，六类反例在副本上独立复跑均被拒绝，22 行已实现并验证的测试引用、10 个端点的调用方、类型换算、菜单映射、四处规范文档与日志条目均经核对。P1 一项：`GET /da/dataSource/tableList/{id}` 的 `used_by` 只列了 3 个调用方，漏掉经 api/dpp/task 下两个接口文件里的 `getTablesByDataSourceId`（函数名不同、端点相同）访问该端点的 7 个文件，`owner_ledger` 因此漏了 WI40 与 WI44。P2 三项：`pages.csv` 的 `getDaDatasourceList` 行把归属写成另一端点的 WI41;WI42，`getTablesByDataSourceId` 与 `getColumnByAssetId` 两行把 api/dpp/task 下同名函数的调用方算给了域外端点。P3 两项：总览“需要所有者裁定的行”只列了 25 项而 `--summary` 是 26 行；乱码检查的文本扩展名不含 CSV（模板既定口径，备忘）。
+- dispatch audit #audit-a2-20261207-2026-12-07-0405-datasource-domain-ledger-plan-2-4d51d11d to s-wi39-audit-01
+- accepted #audit-a2-20261207-2026-12-07-0405-datasource-domain-ledger-plan-2-4d51d11d: passes closure audit——闭环审计者 s-wi39-audit-01 为冷启动独立会话，区别于草稿评审者 s-wi39-review-01 与执行者 s-wi39-exec-01。第 1 轮结论 needs rework（一处端点的调用方遗漏、三行接口函数备注写错、总览少列一项），返修后第 2 轮增量审计：载荷复算一致，六个验证键独立复跑全部 exit=0，返修七处逐项核实，协调者的 29 端点调用方全量穷举由审计者自行复跑（有差异的端点数 1，即直接写路径的查询结果导出，台账已登记），六类反例在返修后的台账副本上复跑均被拒绝，改动范围仍为 16 个路径。第 1 轮已核实、第 2 轮沿用的范围：菜单、类型、字段三份台账与 scope.json 的全文，22 行已实现并验证条目的测试引用与行号，类型换算，四处规范文档与受保护区域。P3 两条不阻断并在此如实记录：总览“范围与边界”的登记句只点了 createTaskTempTableByExcel2，同族的 createTaskTempTable 与 createTaskTempTableByExcel（api/dpp/task 下 index.js 与 etlTask.js 的第 112、225 行）同样指向没有控制器端点的路径、同样没有引入方，留给 WI40 的台账登记；乱码检查的文本扩展名不含 CSV（模板既定口径）。payload=01f44a301c6c4ccd605937ddc1453fc264b8f9a26a291025596a7e660bce6ac5 ownership=whole-files
 
 ## Deferred But Adjudicated
 

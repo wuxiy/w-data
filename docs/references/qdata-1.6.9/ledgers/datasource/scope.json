@@ -1,0 +1,22 @@
+{
+  "domain": "数据源与资产基础",
+  "workItem": "WI39",
+  "comment": "M4-WI39 数据源与资产基础域对照台账的锚点来源；校验脚本 scripts/qdata-reference/ledger.mjs 按本文件取锚点。",
+  "menus": {
+    "componentPrefixes": ["da/datasource/index", "dpp/datasource/index"],
+    "seedCsv": "docs/references/qdata-1.6.9/qdata-1.6.9-menu-seed.csv"
+  },
+  "tables": ["da_datasource", "da_datasource_project_rel"],
+  "fieldsCsv": "docs/references/qdata-1.6.9/qdata-1.6.9-schema-fields.csv",
+  "controllers": [
+    "qdata-module-da/qdata-module-da-biz/src/main/java/tech/qiantong/qdata/module/da/controller/admin/datasource/DaDatasourceController.java",
+    "qdata-module-da/qdata-module-da-biz/src/main/java/tech/qiantong/qdata/module/da/controller/admin/datasource/DaDatasourceProjectRelController.java"
+  ],
+  "page": "qdata-ui/src/views/da/datasource/index.vue",
+  "apiFile": "qdata-ui/src/api/da/dataSource/dataSource.js",
+  "types": {
+    "dictFile": "qdata-ui/src/locales/zh-CN/dict/index.js",
+    "dictKey": "datasource_type",
+    "enumFile": "qdata-framework/qdata-common/src/main/java/tech/qiantong/qdata/common/database/constants/DbType.java"
+  }
+}
