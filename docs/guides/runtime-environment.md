@@ -114,7 +114,7 @@ pnpm check
 pnpm dev
 ```
 
-项目状态失败回退的隔离浏览器回归测试为 `pnpm e2e:project`；浏览器按 Playwright 配置提供。
+项目状态失败回退的隔离浏览器回归测试为 `pnpm e2e:project`：每次运行先执行生产构建，再由预览服务器在 `127.0.0.1:5173` 提供页面，接口全部由用例模拟，不需要真实后端；浏览器经 `WDATA_E2E_BROWSER` 指定，未设置时用 Playwright 自带的浏览器，5173 被占用时命令直接失败。
 
 ## PostgreSQL 集成测试
 

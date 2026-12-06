@@ -16,6 +16,7 @@
   "include": [
     "**/*.ts",
     "../playwright.config.ts",
+    "../playwright.datasource.config.ts",
     "../playwright.project.config.ts",
     "../playwright.websocket.config.ts"
   ],

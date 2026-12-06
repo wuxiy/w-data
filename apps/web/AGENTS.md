@@ -47,6 +47,8 @@ pnpm check    # 依次执行下列五条，任一步失败即中断
 
 排查失败原因时单独运行对应一条；提交前用 `pnpm check` 一把跑完。
 
+两条 w-data 模拟接口的浏览器回归是 `pnpm e2e:project` 与 `pnpm exec playwright test -c playwright.datasource.config.ts`：每次运行先执行生产构建，再由预览服务器在 `127.0.0.1:5173` 提供页面，接口全部由用例模拟，不需要后端。浏览器经 `WDATA_E2E_BROWSER` 指定（未设置时用 Playwright 自带的浏览器）；5173 必须空闲，被占用时命令直接失败，不复用已有的服务器；不得与 `pnpm check`（同样写构建输出目录）或其他 Playwright 套件（同样用 5173）并发运行。
+
 oxfmt 会重排代码（含 JSX 折行），改动会波及你没动过的行。**提交前先跑 `pnpm fmt`**，避免把格式化噪声混进功能提交。
 
 本文件不受格式检查约束：`.oxfmtrc.json` 的 `ignorePatterns` 已排除 `**/AGENTS.md`，修改它无需跑 `pnpm fmt`。

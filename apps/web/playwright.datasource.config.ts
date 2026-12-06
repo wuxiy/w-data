@@ -12,9 +12,9 @@ export default defineConfig({
     launchOptions: process.env.WDATA_E2E_BROWSER ? { executablePath: process.env.WDATA_E2E_BROWSER } : undefined
   },
   webServer: {
-    command: 'pnpm exec vite --host 127.0.0.1 --port 5173 --strictPort',
+    command: 'pnpm build && pnpm exec vite preview --host 127.0.0.1 --port 5173 --strictPort',
     url: baseURL,
-    reuseExistingServer: true,
+    reuseExistingServer: false,
     timeout: 120_000
   }
 })

@@ -58,6 +58,8 @@ async function installFixture(page: Page, origin: string, options: { failTest?: 
       })
     if (url.pathname === '/api/system/common/dict/option/site')
       return route.fulfill({ json: { success: true, data: [] } })
+    if (url.pathname === '/api/user/message/notice/unread/POPUP' && request.method() === 'GET')
+      return route.fulfill({ json: { success: true, data: [] } })
     if (url.pathname === '/api/wdata/projects/current')
       return route.fulfill({
         json: { success: true, data: { list: [{ id: '1', name: '项目甲', permissions: ['*:*:*'] }], total: 1 } }
@@ -140,8 +142,12 @@ test('编辑保留原密码，改变 SSL 后要求重新输入', async ({ page, 
   await expect(page.getByLabel('数据库名 *')).toBeDisabled()
   await expect(page.getByLabel('Schema *')).toBeDisabled()
   await page.getByRole('button', { name: '保存', exact: true }).click()
-  await expect(page.getByText('数据连接已更新')).toBeVisible()
+  const updatedToast = page.getByText('数据连接已更新')
+  await expect(updatedToast).toBeVisible()
   expect(fixture.saves[0].body.password).toBeNull()
+  await updatedToast.hover()
+  await page.getByRole('button', { name: 'Close toast' }).click()
+  await expect(updatedToast).toHaveCount(0)
   await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '编辑' }).click()
   await page.getByLabel('SSL 模式').selectOption('require')
   await expect(page.getByRole('button', { name: '保存', exact: true })).toBeDisabled()

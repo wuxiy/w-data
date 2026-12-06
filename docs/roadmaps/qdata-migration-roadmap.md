@@ -17,7 +17,9 @@ audit-rounds: 0
 - [x] WI3 修复消息 WebSocket 在 URL 中携带访问令牌的问题，并验证握手认证与断线恢复 (Owner: `docs/design/continew-foundation.md`; Evidence: `docs/logs/2026/12-05-qdata-migration.md`)
 - [ ] WI4 多节点缓存、真实邮件 / 短信 / 文件存储及全部表单的部署验证 (Owner: `docs/design/continew-foundation.md`)
 - [ ] WI5 核实远程实验服务器上保留的测试容器与数据卷状态（SSH 超时后未确认）
-- [ ] WI6 消除 Playwright 回归的间歇性失败（project-role-form 复选框点击超时；datasource 保存按钮被 toast 关闭按钮拦截）
+- [x] WI6 消除 Playwright 回归的间歇性失败（project-role-form 复选框点击超时；datasource 保存按钮被 toast 关闭按钮拦截） (Evidence: `docs/logs/2026/12-06-qdata-migration.md`)
+- [ ] WI36 工作台消息提示的两处小问题：错误 toast 覆盖右侧抽屉页脚的操作按钮约 5 秒；登录公告弹窗的未读数请求未声明 silent，后端不可达时弹出错误 toast
+- [ ] WI37 默认真实后端套件仍纳入 6 条 w-data 模拟用例并在开发服务器上运行：用 `testIgnore` 排除它们，或保留为开发态覆盖并测量负载下的耗时 (Owner: `docs/context/project-context.md`)
 
 ### M2 — P0 基线与追踪
 
@@ -80,9 +82,9 @@ audit-rounds: 0
 
 ## Current Baseline
 
-- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）、消息 WebSocket 握手凭证改走子协议并关闭 URL 通道（WI3，经 AGE 闭环：独立评审、独立执行与闭环审计）。注：WI3 之前的勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
+- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）、消息 WebSocket 握手凭证改走子协议并关闭 URL 通道（WI3）、两条 w-data 模拟接口浏览器回归对生产包运行并通过稳定性验证（WI6）。注：WI3 与 WI6 经 AGE 闭环（独立评审、独立执行与闭环审计）；其余勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
 - **未接入**：SeaTunnel、Doris、AgentScope、数据源研发侧入口及其他数据源类型。
-- **已知未修复**：两条 Playwright 回归在系统 Chrome 158 下间歇性失败（WI6）、远程实验服务器保留容器与数据卷状态在 SSH 超时后未确认（WI5）、`project` 与 `scheduler` 两包互相直接读写对方领域内的表（WI35）。
+- **已知未修复**：工作台消息提示的两处问题——错误 toast 覆盖右侧抽屉页脚的操作按钮约 5 秒、登录公告弹窗的未读数请求未声明 silent（WI36）、默认真实后端套件仍纳入 6 条 w-data 模拟用例并在开发服务器上运行且负载下的稳定性没有验证（WI37）、远程实验服务器保留容器与数据卷状态在 SSH 超时后未确认（WI5）、`project` 与 `scheduler` 两包互相直接读写对方领域内的表（WI35）。
 
 ## Dependency Graph
 
