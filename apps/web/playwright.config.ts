@@ -58,8 +58,15 @@ export default defineConfig({
     { name: 'setup', testMatch: /.*\.setup\.ts/ },
     {
       name: 'smoke',
-      // websocket-reconnect 需要真实 Admin 与断线注入代理，由 playwright.websocket.config.ts 单独运行
-      testIgnore: [/.*\.setup\.ts/, /websocket-reconnect\.spec\.ts/],
+      // websocket-reconnect 需要真实 Admin 与断线注入代理，由 playwright.websocket.config.ts 单独运行；
+      // datasource 与 project 三条 spec 是 w-data 模拟用例，由 playwright.datasource.config.ts
+      // 与 playwright.project.config.ts 对生产包覆盖，这里不再在开发服务器上重复运行
+      testIgnore: [
+        /.*\.setup\.ts/,
+        /websocket-reconnect\.spec\.ts/,
+        /datasource\.spec\.ts/,
+        /project-(status|role-form|scheduler)\.spec\.ts/
+      ],
       dependencies: ['setup']
     }
   ]

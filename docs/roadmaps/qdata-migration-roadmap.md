@@ -18,8 +18,8 @@ audit-rounds: 0
 - [ ] WI4 多节点缓存、真实邮件 / 短信 / 文件存储及全部表单的部署验证（所有者决定：预留，现阶段不接入） (Owner: `docs/design/continew-foundation.md`)
 - [ ] WI5 核实原实验服务器上保留的测试容器与数据卷状态（SSH 超时后未确认；所有者 2026-12-06 指定的测试服务器上没有发现实验遗留，且与实验记录所述的服务器不是同一台，原实验服务器待所有者指认）
 - [x] WI6 消除 Playwright 回归的间歇性失败（project-role-form 复选框点击超时；datasource 保存按钮被 toast 关闭按钮拦截） (Evidence: `docs/logs/2026/12-06-qdata-migration.md`)
-- [ ] WI36 工作台消息提示的两处小问题：错误 toast 覆盖右侧抽屉页脚的操作按钮约 5 秒；登录公告弹窗的未读数请求未声明 silent，后端不可达时弹出错误 toast（所有者 2026-12-07 决定：现在修，排在接下来的功能项里最先做）
-- [ ] WI37 默认真实后端套件用 `testIgnore` 排除 6 条 w-data 模拟用例（它们已由两条模拟套件对生产包覆盖；所有者 2026-12-07 决定） (Owner: `docs/context/project-context.md`)
+- [x] WI36 工作台消息提示的两处小问题：错误 toast 覆盖右侧抽屉页脚的操作按钮约 5 秒；登录公告弹窗的未读数请求未声明 silent，后端不可达时弹出错误 toast (Owner: `docs/design/app-overview.md`; Evidence: `docs/logs/2026/12-07-qdata-migration.md`)
+- [x] WI37 默认真实后端套件用 `testIgnore` 排除 6 条 w-data 模拟用例（它们由两条模拟套件对生产包覆盖） (Owner: `docs/context/project-context.md`; Evidence: `docs/logs/2026/12-07-qdata-migration.md`)
 
 ### M2 — P0 基线与追踪
 
@@ -90,9 +90,9 @@ audit-rounds: 0
 
 ## Current Baseline
 
-- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、qData 1.6.9 固定快照的全量分类基线（WI8）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）、消息 WebSocket 握手凭证改走子协议并关闭 URL 通道（WI3）、两条 w-data 模拟接口浏览器回归对生产包运行并通过稳定性验证（WI6）。注：WI3、WI6 与 WI8 经 AGE 闭环（独立评审、独立执行与闭环审计）；其余勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
+- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、qData 1.6.9 固定快照的全量分类基线（WI8）、工作台消息提示的两处修复与默认套件排除模拟用例（WI36、WI37）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）、消息 WebSocket 握手凭证改走子协议并关闭 URL 通道（WI3）、两条 w-data 模拟接口浏览器回归对生产包运行并通过稳定性验证（WI6）。注：WI3、WI6 与 WI8 经 AGE 闭环（独立评审、独立执行与闭环审计）；其余勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
 - **未接入**：SeaTunnel、Doris、AgentScope、数据源研发侧入口及其他数据源类型；远程实验环境——所有者指定的测试服务器上没有发现 DS / Zeta 实验遗留，后续是否在该服务器上重新准备由所有者决定（`docs/testing/2026/12-06.md` 的附录）。
-- **已知未修复**：工作台消息提示的两处问题——错误 toast 覆盖右侧抽屉页脚的操作按钮约 5 秒、登录公告弹窗的未读数请求未声明 silent（WI36）、默认真实后端套件仍纳入 6 条 w-data 模拟用例并在开发服务器上运行且负载下的稳定性没有验证（WI37）、原实验服务器上保留的测试容器与数据卷状态仍未核实——所有者指定的测试服务器不是当时的实验服务器（WI5）、`project` 与 `scheduler` 两包互相直接读写对方领域内的表（WI35）。
+- **已知未修复**：原实验服务器上保留的测试容器与数据卷状态仍未核实——所有者指定的测试服务器不是当时的实验服务器（WI5）、`project` 与 `scheduler` 两包互相直接读写对方领域内的表（WI35）。
 
 ## Dependency Graph
 

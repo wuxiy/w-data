@@ -2,7 +2,8 @@
 # Runs the two w-data mocked-API browser suites under CPU contention. 16 marked busy loops emulate a
 # loaded machine; each suite gets 3 independent cold-start runs, and every invocation rebuilds the app
 # and starts its own preview server. A run passes only when the command exits 0, a freshly written JSON
-# report exists, and the report holds exactly 3 tests, each passed within the duration limit.
+# report exists, and the report holds exactly the suite's expected number of tests (project 3,
+# datasource 5), each passed within the duration limit.
 #
 # Usage, from any directory inside the repository:
 #   WDATA_E2E_BROWSER=<chrome executable> bash scripts/verify-e2e-under-load.sh
@@ -21,7 +22,8 @@ pid_file="$work_dir/busy-loops.pid"
 
 busy_loop_count=16
 rounds=3
-expected_tests=3
+expected_tests_project=3
+expected_tests_datasource=5
 max_test_ms=15000
 # Not a substring of this script's name or path, so the marker can never match the script itself.
 marker=wdata-e2e-busy-loop-9c4e7a
@@ -122,9 +124,10 @@ kill_tree() {
 }
 
 # Rules for a run, all three required: exit code 0, a new JSON report, and a report that holds exactly
-# the expected number of tests, each passed and none slower than the limit. `node` reads the report.
+# the suite's expected number of tests (argument 2), each passed and none slower than the limit.
+# `node` reads the report.
 check_report() {
-  node - "$1" "$expected_tests" "$max_test_ms" <<'EOF'
+  node - "$1" "$2" "$max_test_ms" <<'EOF'
 const [file, expected, limit] = process.argv.slice(2)
 let report
 try {
@@ -166,7 +169,11 @@ EOF
 # afterwards was written by this invocation. Fills `run_verdict` and `run_line`.
 run_suite() {
   local name="$1" round="$2" report="$work_dir/$1-round$2.json" check="$work_dir/$1-round$2.check"
-  local log="$work_dir/$1-round$2.log" code started
+  local log="$work_dir/$1-round$2.log" code started expected
+  case "$name" in
+    project) expected=$expected_tests_project ;;
+    datasource) expected=$expected_tests_datasource ;;
+  esac
   rm -f "$report" "$check"
   started=$SECONDS
   (
@@ -188,7 +195,7 @@ run_suite() {
   if [ ! -f "$report" ]; then
     run_line="$run_line, no new JSON report"
     run_verdict=1
-  elif ! check_report "$report" > "$check"; then
+  elif ! check_report "$report" "$expected" > "$check"; then
     run_verdict=1
   fi
   [ -f "$check" ] && run_line="$run_line, $(tr '\n' ';' < "$check" | sed 's/;$//')"

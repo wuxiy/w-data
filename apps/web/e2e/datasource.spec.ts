@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const source = {
   id: '31',
@@ -21,9 +21,10 @@ const source = {
   updateTime: '2026-01-01T00:00:00Z'
 }
 
-async function installFixture(page: Page, origin: string, options: { failTest?: boolean } = {}) {
+async function installFixture(page: Page, origin: string, options: { failTest?: boolean; failSave?: boolean } = {}) {
   const saves: Array<{ method: string; body: Record<string, unknown> }> = []
   const metadataUrls: string[] = []
+  let popupAttempts = 0
   await page.addInitScript(() => {
     sessionStorage.setItem('continew.access-token', 'fixture-only-token')
     sessionStorage.setItem('continew.tenant-id', '0')
@@ -58,8 +59,12 @@ async function installFixture(page: Page, origin: string, options: { failTest?: 
       })
     if (url.pathname === '/api/system/common/dict/option/site')
       return route.fulfill({ json: { success: true, data: [] } })
-    if (url.pathname === '/api/user/message/notice/unread/POPUP' && request.method() === 'GET')
-      return route.fulfill({ json: { success: true, data: [] } })
+    // 登录公告弹窗的未读数请求故意不被模拟（直接中止）：listUnreadNoticeIds 声明了 silent，
+    // 失败必须保持安静，不弹错误提示；计数用于确认失败路径确实发生（首次 + 1 次重试）。
+    if (url.pathname === '/api/user/message/notice/unread/POPUP' && request.method() === 'GET') {
+      popupAttempts += 1
+      return route.abort('blockedbyclient')
+    }
     if (url.pathname === '/api/wdata/projects/current')
       return route.fulfill({
         json: { success: true, data: { list: [{ id: '1', name: '项目甲', permissions: ['*:*:*'] }], total: 1 } }
@@ -77,6 +82,8 @@ async function installFixture(page: Page, origin: string, options: { failTest?: 
     }
     if (url.pathname === '/api/wdata/datasources/31' && request.method() === 'PUT') {
       saves.push({ method: request.method(), body: request.postDataJSON() })
+      if (options.failSave)
+        return route.fulfill({ status: 500, json: { success: false, code: '500', msg: '保存失败' } })
       return route.fulfill({ json: { success: true, data: null } })
     }
     if (url.pathname === '/api/wdata/datasources/31' && request.method() === 'GET')
@@ -110,7 +117,7 @@ async function installFixture(page: Page, origin: string, options: { failTest?: 
       return route.abort('blockedbyclient')
     return route.continue()
   })
-  return { saves, metadataUrls }
+  return { saves, metadataUrls, popupAttempts: () => popupAttempts }
 }
 
 test('新增连接测试失败后只能确认保存为停用', async ({ page, baseURL }) => {
@@ -142,12 +149,8 @@ test('编辑保留原密码，改变 SSL 后要求重新输入', async ({ page, 
   await expect(page.getByLabel('数据库名 *')).toBeDisabled()
   await expect(page.getByLabel('Schema *')).toBeDisabled()
   await page.getByRole('button', { name: '保存', exact: true }).click()
-  const updatedToast = page.getByText('数据连接已更新')
-  await expect(updatedToast).toBeVisible()
+  await expect(page.getByText('数据连接已更新')).toBeVisible()
   expect(fixture.saves[0].body.password).toBeNull()
-  await updatedToast.hover()
-  await page.getByRole('button', { name: 'Close toast' }).click()
-  await expect(updatedToast).toHaveCount(0)
   await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '编辑' }).click()
   await page.getByLabel('SSL 模式').selectOption('require')
   await expect(page.getByRole('button', { name: '保存', exact: true })).toBeDisabled()
@@ -173,4 +176,89 @@ test('元数据请求带项目范围并展示表字段', async ({ page, baseURL 
   await expect(page.getByRole('row').filter({ hasText: 'int8' })).toContainText('主键')
   expect(fixture.metadataUrls).toHaveLength(3)
   for (const path of fixture.metadataUrls) expect(new URL(path, baseURL).searchParams.get('projectId')).toBe('1')
+})
+
+interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+function intersects(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+}
+
+async function boundingBoxOf(locator: Locator): Promise<Box> {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('元素没有边界框')
+  return box
+}
+
+async function visibleToastBoxes(page: Page): Promise<Box[]> {
+  const toasts = page.locator('[data-slot="toast"]')
+  await expect(toasts.first()).toBeVisible()
+  const boxes: Box[] = []
+  const count = await toasts.count()
+  for (let index = 0; index < count; index++) {
+    const box = await toasts.nth(index).boundingBox()
+    if (box) boxes.push(box)
+  }
+  return boxes
+}
+
+function drawerFooterButtons(page: Page): Array<[string, Locator]> {
+  return [
+    ['保存', page.getByRole('button', { name: '保存', exact: true })],
+    ['取消', page.getByRole('button', { name: '取消', exact: true })],
+    ['测试连接', page.getByRole('button', { name: '测试连接', exact: true })]
+  ]
+}
+
+test('错误 toast 不遮挡抽屉页脚按钮且不拦截点击', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { failSave: true })
+  await page.goto('/asset/datasource')
+  await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '编辑' }).click()
+  let saves = 0
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 1440, height: 900 }
+  ]) {
+    await page.setViewportSize(viewport)
+    // 让一条错误 toast 处于可见状态：保存失败后抽屉保持打开
+    await page.getByRole('button', { name: '保存', exact: true }).click()
+    saves += 1
+    await expect(page.getByText('保存失败').first()).toBeVisible()
+    await expect.poll(() => fixture.saves.length).toBe(saves)
+
+    // toast 可见时页脚每个按钮都不能被任何 toast 矩形遮挡
+    const toastBoxes = await visibleToastBoxes(page)
+    expect(toastBoxes.length).toBeGreaterThanOrEqual(1)
+    for (const [name, locator] of drawerFooterButtons(page)) {
+      const buttonBox = await boundingBoxOf(locator)
+      for (const toastBox of toastBoxes) {
+        expect(intersects(toastBox, buttonBox), `${viewport.width}×${viewport.height} 的「${name}」被 toast 遮挡`).toBe(
+          false
+        )
+      }
+    }
+
+    // toast 可见时点击保存必须立即发出请求（toast 存活 5 秒，1.5 秒内未发出即说明点击被拦截）
+    await page.getByRole('button', { name: '保存', exact: true }).click({ timeout: 1_500 })
+    saves += 1
+    await expect.poll(() => fixture.saves.length).toBe(saves)
+  }
+})
+
+test('公告未读数请求失败时不弹错误提示', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin)
+  await page.goto('/asset/datasource')
+  await expect(page.getByRole('row').filter({ hasText: '仓库连接' })).toBeVisible()
+
+  // 夹具对公告未读数请求直接中止：登录后的首次查询与 1 次重试都失败，全程不得出现错误提示
+  await expect.poll(() => fixture.popupAttempts(), { timeout: 10_000 }).toBeGreaterThanOrEqual(2)
+  await page.waitForTimeout(1_500)
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
+  await expect(page.getByText('网络连接失败，请检查您的网络')).toHaveCount(0)
 })

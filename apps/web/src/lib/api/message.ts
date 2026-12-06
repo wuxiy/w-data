@@ -75,8 +75,9 @@ export function countUnreadNotices(signal?: AbortSignal) {
   return http.get<{ total: number }>('/user/message/notice/unread', { signal, silent: true })
 }
 
+/** Login popup notice ids, asked once per session; a failure stays quiet instead of toasting. */
 export function listUnreadNoticeIds(method: NoticeMethod, signal?: AbortSignal) {
-  return http.get<(string | number)[]>(`/user/message/notice/unread/${method}`, { signal })
+  return http.get<(string | number)[]>(`/user/message/notice/unread/${method}`, { signal, silent: true })
 }
 
 /** Notices visible to the current user, each with its own `isRead`. */
