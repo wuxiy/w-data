@@ -6,7 +6,7 @@ Start each new day by creating the dated file if it does not already exist.
 
 ## 2026
 
-- `docs/logs/2026/12-07-qdata-migration.md` — 迁移路线图：M2-WI8 全量分类基线闭环（快照前的计划更正、验证状态、措辞过宽的更正与 lesson 02 的提升）；所有者决定（台账并入各域开头、WI36 现在修、WI37 用 testIgnore 排除）；M1-WI36 与 M1-WI37 的修复（toast 底部居中、未读数请求 silent、默认套件排除模拟用例的执行取舍与验证状态）；M3-WI35 解耦计划的两轮独立评审与待所有者决定的事项
+- `docs/logs/2026/12-07-qdata-migration.md` — 迁移路线图：M2-WI8 全量分类基线闭环（快照前的计划更正、验证状态、措辞过宽的更正与 lesson 02 的提升）；所有者决定（台账并入各域开头、WI36 现在修、WI37 用 testIgnore 排除）；M1-WI36 与 M1-WI37 的修复（toast 底部居中、未读数请求 silent、默认套件排除模拟用例的执行取舍与验证状态）；M3-WI35 解耦计划的两轮独立评审与待所有者决定的事项；M4-WI39 计划评审中发现的全称断言错误与可复用核对提示的提升
 - `docs/logs/2026/12-06-qdata-migration.md` — 迁移路线图：M1-WI3 闭环审计第 1 轮返修（owner doc 同步遗漏的补正与记录评估）；M1-WI6 两条模拟接口浏览器回归对生产包运行（执行取舍、记录评估与验证状态）；所有者决定（合并并推送、WI6 取舍、WI4 预留、WI5 服务器信息、合并推送长期授权）；M1-WI5 只读核实与更正；M2-WI8 拆分决定与全量分类基线（执行取舍、记录评估与验证状态）
 - `docs/logs/2026/12-05-qdata-migration.md` — 迁移路线图：M1-WI3 消息 WebSocket 握手凭证改走子协议（所有者决定、执行取舍、记录评估与验证状态）
 - `docs/logs/2026/12-05.md` — AGE 产品侧基线与路由契约落地 + 首个验证基线（实时条目）

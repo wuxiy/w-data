@@ -40,10 +40,16 @@ qData 迁移路线图上，三份“已完成 / 全都 / 不再”式的断言�
 - 对三类句式各准备一条固定的全集命令：“X 不再被执行”用 `--list` 枚举套件构成；“X 已被清理”按对象逐类枚举（容器、卷、网络、目录）；“每行都有 Y”用脚本按全集计数并分组。
 - 独立审计给出的 P3“措辞过宽”同样按本规则处理：在快照前发现就改，在快照后发现就把准确数字写进接受回执与日志更正条目。
 - 与 `docs/lessons/01-garbled-check-exit-zero-is-not-proof.md` 同源（那条讲检查脚本的退出码与扫描范围，本条讲自然语言断言）。同一条规则已出现在两份 lesson 里：下一次再出现，不写第三份，直接提升为 `docs/skills/` 的可复用提示。
+- 枚举命令要覆盖同一对象的各种写法：下划线 / 驼峰 / 大小写，跨行的语句，同名的不同对象（同名函数指向不同端点、对象上的同名属性）。命令只认其中一种写法时，“只有一处”这类结论不成立。
+
+## 提升记录
+
+该形态再次出现（M4-WI39 的计划基线把“只有一处读取”建立在一项只匹配下划线写法的检索上，由独立评审拦下），按上面的条件提升为 `docs/skills/common/universal-claim-verification-prompt.md`，并在 `docs/guides/plan-authoring-and-execution.md` 的 Minimum Rules 第 1 条挂上引用。同类问题再出现时，按 `AGENTS.md` Hard Rule 9 提升为检查脚本。
 
 ## 相关文件
 
 - `docs/lessons/01-garbled-check-exit-zero-is-not-proof.md`
+- `docs/skills/common/universal-claim-verification-prompt.md`
 - `docs/logs/2026/12-06-qdata-migration.md`（WI5、WI6 的更正与记录评估）
 - `docs/logs/2026/12-07-qdata-migration.md`（WI8 的更正与本条的提升记录）
 - `docs/plans/qdata-migration/2026-12-06-0916-e2e-regression-stability-plan.md` 与 `docs/plans/qdata-migration/2026-12-06-1530-qdata-baseline-classification-plan.md`（各自的闭环回执）

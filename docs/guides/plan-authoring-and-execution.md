@@ -132,7 +132,7 @@ Receipt-line pitfalls (each of these has actually caused a rejected delivery; `p
 
 ## Minimum Rules
 
-1. **Start from live baseline.** Read the repo first, then write `Current Baseline`. For net-new features, inventory all existing code the feature touches or contradicts — not optional.
+1. **Start from live baseline.** Read the repo first, then write `Current Baseline`. For net-new features, inventory all existing code the feature touches or contradicts — not optional. Every quantified or universal statement in that section (every / all / only N / no longer / none) is backed by a full-population command run before it is written down; run `docs/skills/common/universal-claim-verification-prompt.md` over the section before the draft review.
 2. **Write Goals and Non-Goals.** If either is unclear, the boundary is not ready.
 3. **Use checkboxes** for execution and closure; unchecked means unfinished.
 4. **Size honestly: 2–6 phases, one result surface, one deliverable pass.**

@@ -51,6 +51,7 @@ Do not add broad business-scenario skills as replacements for owner docs. Promot
 | `common/code-refactor-discovery-prompt.md` | structural cleanup candidates need discovery | target area, owner docs, code | ranked refactor candidates |
 | `common/code-refactor-prompt.md` | behavior-preserving structural refactor is the task | target area, invariants, verification commands | safe refactor execution and proof |
 | `common/development-wisdom-gate-prompt.md` | AI self-check before declaring non-trivial output complete | current output, assumption inventory | challenged output, surfaced assumptions |
+| `common/universal-claim-verification-prompt.md` | a quantified or universal claim (every / all / only N / no longer / none) is about to be written into a plan, log, or ledger, or is being audited | the document carrying the claim, the population it covers and where that population is enumerated | per-claim verdicts, each with a falsifying full-population command and its count |
 
 ### frontend (optional — not installed)
 
