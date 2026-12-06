@@ -13,3 +13,7 @@
 - AI decision: `docs/logs/index.md` 里本文件那一行的描述补上 M1-WI6——计划对该文件只要求跨日新建日志时加索引，但追加条目后索引描述与文件内容不一致，按“不一致时做最小修正”同步。
 - Verification: M1-WI6 的八个验证键在执行会话中全部 exit=0（web-check、e2e-project-stability、e2e-datasource-stability、e2e-under-load、doc-timeliness、doc-references、doc-garbled、roadmap-structure）；明细记录在计划 `docs/plans/qdata-migration/2026-12-06-0916-e2e-regression-stability-plan.md` 与测试记录 `docs/testing/2026/12-06.md`。
 - Repeat: 更正——本文件前面 M1-WI6 的 `AI decision`（测试对象改为生产包及其代价）所记的代价 (1) 与事实相反：`/basic/project` 与 `/asset/datasource` 下的 6 条页面流程并不是“不再被任何浏览器套件在开发构建与 StrictMode 下执行”。默认真实后端套件（`apps/web/playwright.config.ts`，35 条用例）仍纳入这 6 条 w-data 模拟用例并在开发服务器上运行（60 秒与 10 秒超时）；那条路径需要真实 Admin、不属于常规验证，稳定性没有验证，由路线图 M1-WI37 承接。告知所有者时使用更正后的表述。来源是计划的闭环审计第 1 轮（`docs/plans/qdata-migration/2026-12-06-0916-e2e-regression-stability-plan.md` 的 `## Closure`）；此前的条目保持原样。
+- User decision: 合并并推送——把 `roadmap/qdata-migration` 分支上 M1-WI3 与 M1-WI6 的两个交付提交合并回 `main` 并推送到远端。
+- User decision: 确认 M1-WI6 的取舍——两条 w-data 模拟接口套件对生产包运行；同批 6 条用例仍经默认真实后端套件在开发服务器上运行，由 M1-WI37 承接。这一类取舍由 AI 自主决定。
+- User decision: M1-WI4（多节点缓存、真实邮件 / 短信 / 文件存储及全部表单的部署验证）预留，现阶段不接入；工作项保留在路线图上并在行内标注，不作为当前的选择对象。
+- User decision: M1-WI5 所需的远程测试服务器 SSH 地址与工作目录由所有者提供（内网地址与路径不入库）；该服务器上已有服务在运行，基础组件可直接复用。M1-WI36 与 M1-WI37 的位置和内容由协调者列出后交所有者决策。

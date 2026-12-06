@@ -15,7 +15,7 @@ audit-rounds: 0
 - [x] WI1 PostgreSQL 适配补丁与身份、菜单覆盖层从固定 Admin 提交重放 (Owner: `docs/design/continew-foundation.md`; Evidence: `docs/logs/2026/12-02.md`)
 - [x] WI2 基础管理菜单接入及只读接口、权限拒绝、页面可达回归 (Owner: `docs/design/continew-foundation.md`; Evidence: `docs/logs/2026/12-02.md`)
 - [x] WI3 修复消息 WebSocket 在 URL 中携带访问令牌的问题，并验证握手认证与断线恢复 (Owner: `docs/design/continew-foundation.md`; Evidence: `docs/logs/2026/12-05-qdata-migration.md`)
-- [ ] WI4 多节点缓存、真实邮件 / 短信 / 文件存储及全部表单的部署验证 (Owner: `docs/design/continew-foundation.md`)
+- [ ] WI4 多节点缓存、真实邮件 / 短信 / 文件存储及全部表单的部署验证（所有者决定：预留，现阶段不接入） (Owner: `docs/design/continew-foundation.md`)
 - [ ] WI5 核实远程实验服务器上保留的测试容器与数据卷状态（SSH 超时后未确认）
 - [x] WI6 消除 Playwright 回归的间歇性失败（project-role-form 复选框点击超时；datasource 保存按钮被 toast 关闭按钮拦截） (Evidence: `docs/logs/2026/12-06-qdata-migration.md`)
 - [ ] WI36 工作台消息提示的两处小问题：错误 toast 覆盖右侧抽屉页脚的操作按钮约 5 秒；登录公告弹窗的未读数请求未声明 silent，后端不可达时弹出错误 toast
