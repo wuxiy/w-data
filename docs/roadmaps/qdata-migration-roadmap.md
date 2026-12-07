@@ -45,13 +45,13 @@ audit-rounds: 0
 - [x] WI39 数据源与资产基础域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8; Evidence: `docs/logs/2026/12-07-qdata-migration.md`)
 - [x] WI17 对照 qData 资产与研发两个入口的项目语义 (Owner: `docs/requirements/qdata-capability-preservation.md`; Evidence: `docs/logs/2026/12-07-qdata-migration.md`)
 - [ ] WI18 以真实隔离 Doris 验证连接、权限和元数据，并接入 Doris 及其他数据源类型 (Owner: `docs/design/datasource-management.md`; deps: WI17)
-- [ ] WI19 数据源导入导出、任务引用检查及普通成员真实浏览器全流程 (Owner: `docs/design/datasource-management.md`; deps: WI17)
+- [ ] WI19 普通成员经真实后端使用数据源的浏览器全流程验证 (Owner: `docs/design/datasource-management.md`; deps: WI17)（所有者 2026-12-07 决定：原范围里的数据源导入导出按有意不同结案，删除数据源前的任务引用检查归 WI21）
 
 ### M5 — P3 批集成与调度
 
 - [ ] WI40 数据研发与集成域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态，含旧引擎选项、节点与调度配置的来源清单 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI20 锁定 DolphinScheduler / SeaTunnel / Doris / PostgreSQL 的实施版本与制品校验，并确定接入的源库、批 / CDC 表与敏感数据范围（人工决策；对应 `docs/architecture/system-architecture.md` §10 第 2、4 条）
-- [ ] WI21 保留任务配置流程，完成一个由 DS 调度的 PostgreSQL → SeaTunnel → Doris 批任务并展示状态和日志 (Owner: `docs/architecture/system-architecture.md`; deps: WI18, WI20)
+- [ ] WI21 保留任务配置流程，完成一个由 DS 调度的 PostgreSQL → SeaTunnel → Doris 批任务并展示状态和日志，含删除数据源前的任务引用检查 (Owner: `docs/architecture/system-architecture.md`; deps: WI18, WI20)（任务引用检查原属 WI19，所有者 2026-12-07 决定随任务功能实现）
 - [ ] WI22 手动 / 定时、结果对账、失败 / 停止、重复与未知状态、真实 DS / Zeta 重启与日志验证 (deps: WI21)
 - [ ] WI23 正式实现跨尝试目标单写准入、Worker 身份与迟到提交防护 (Owner: `docs/architecture/system-architecture.md`; deps: WI21)
 - [ ] WI24 CDC 持续同步与恢复：checkpoint、复制槽、2PC、丢槽处理与对账 (Owner: `docs/architecture/system-architecture.md`; deps: WI22)
