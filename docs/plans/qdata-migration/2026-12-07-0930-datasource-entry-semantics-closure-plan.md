@@ -109,19 +109,19 @@ verify: [backend-verify, backend-postgres-it, real-session-verify, datasource-le
 Targets: `services/wdata-server/src/main/java/tech/wdata/datasource/DatasourceService.java`、`services/wdata-server/src/test/java/tech/wdata/datasource/DatasourceServicePostgresTest.java`
 Skill: `none`
 
-- [ ] Fix: 移除守卫——`applyProjects` 里 356 至 362 行的计数查询、判断、冲突返回与它的右花括号。方法只保留两件事：把被移除项目的有效关联置为无效，为新选的项目写入或恢复关联。`checkProjects`、`delete` 与其余代码不动。
-- [ ] Fix: 测试 `developmentOwnedProjectAssociationCannotBeRemovedFromTheAssetView` 换成 `projectAssociationIsRemovedRegardlessOfLegacyMarker`，沿用该类的辅助方法、随机租户与清理。安排与原测试相同：建项目、新增带该项目关联的数据源、把这条关联的 `dpp_assigned` 直接更新为 `1`。断言四条：修改时不再带该项目，不抛异常；详情的项目列表为空；库里这条关联的 `valid_flag` 为 `0`、`dpp_assigned` 仍为 `1`（标记原样保留）；再次修改带回该项目，关联恢复为有效。
-- [ ] Decision: 换测试而不是只删——所有者裁定的原话是删除守卫和它的测试；只删会让“标记列不作为行为依据”这条规则没有任何回归保护，下一次有人按标记加限制时没有测试会失败。新测试断言的正是裁定本身，不引入新产品行为。残余风险：新测试的名字与断言由执行者落实，闭环审计核对它们与裁定逐条对应。
-- [ ] Proof: `backend-verify` 键 exit=0。
-- [ ] Proof: `backend-postgres-it` 键 exit=0；替换后的测试名出现在 surefire 报告里，状态是通过。
-- [ ] Proof: `grep -rn "dpp_assigned" services/wdata-server/src/main` 只命中建表脚本一处；`grep -rn "研发模块创建的项目关联\|developmentOwnedProjectAssociation" services/wdata-server` 零命中。
-- [ ] No owner-doc update required for this phase（设计文档在 Phase 2 更新，那时行为与文档在同一次交付里一致）。
-- [ ] `docs/logs/` updated — 本阶段不写日志（决策与验证条目在 Phase 5 汇总写入）。
+- [x] Fix: 移除守卫——`applyProjects` 里 356 至 362 行的计数查询、判断、冲突返回与它的右花括号。方法只保留两件事：把被移除项目的有效关联置为无效，为新选的项目写入或恢复关联。`checkProjects`、`delete` 与其余代码不动。
+- [x] Fix: 测试 `developmentOwnedProjectAssociationCannotBeRemovedFromTheAssetView` 换成 `projectAssociationIsRemovedRegardlessOfLegacyMarker`，沿用该类的辅助方法、随机租户与清理。安排与原测试相同：建项目、新增带该项目关联的数据源、把这条关联的 `dpp_assigned` 直接更新为 `1`。断言四条：修改时不再带该项目，不抛异常；详情的项目列表为空；库里这条关联的 `valid_flag` 为 `0`、`dpp_assigned` 仍为 `1`（标记原样保留）；再次修改带回该项目，关联恢复为有效。
+- [x] Decision: 换测试而不是只删——所有者裁定的原话是删除守卫和它的测试；只删会让“标记列不作为行为依据”这条规则没有任何回归保护，下一次有人按标记加限制时没有测试会失败。新测试断言的正是裁定本身，不引入新产品行为。残余风险：新测试的名字与断言由执行者落实，闭环审计核对它们与裁定逐条对应。
+- [x] Proof: `backend-verify` 键 exit=0。
+- [x] Proof: `backend-postgres-it` 键 exit=0；替换后的测试名出现在 surefire 报告里，状态是通过。
+- [x] Proof: `grep -rn "dpp_assigned" services/wdata-server/src/main` 只命中建表脚本一处；`grep -rn "研发模块创建的项目关联\|developmentOwnedProjectAssociation" services/wdata-server` 零命中。
+- [x] No owner-doc update required for this phase（设计文档在 Phase 2 更新，那时行为与文档在同一次交付里一致）。
+- [x] `docs/logs/` updated — 本阶段不写日志（决策与验证条目在 Phase 5 汇总写入）。
 
 Exit Criteria:
 
-- [ ] `backend-verify` 与 `backend-postgres-it` 两个键在最终代码上 exit=0；surefire 报告的数字与“验证键定义”一致。
-- [ ] 主代码里 `dpp_assigned` 只剩建表脚本的列定义。
+- [x] `backend-verify` 与 `backend-postgres-it` 两个键在最终代码上 exit=0；surefire 报告的数字与“验证键定义”一致。
+- [x] 主代码里 `dpp_assigned` 只剩建表脚本的列定义。
 
 ## Phase 2 — 所有者文档
 
@@ -130,42 +130,42 @@ Skill: `none`
 
 规范文档用现在时描述当前基线：不写日期、不叙述裁定的经过，经过在日志与对照分析里。
 
-- [ ] Fix: `docs/design/datasource-management.md` 的范围一段，把“研发侧入口”从尚未实现的部分里去掉（尚未实现的只剩 Doris 与其他类型、导入导出、任务引用检查）。
-- [ ] Add: `docs/design/datasource-management.md` 新增一节，写明 w-data 只提供资产侧入口、有意不另建研发侧入口，“项目内能用哪些数据源”由有效的项目关联加项目级授权决定；用一张对照表逐项写明与 qData 的对应与有意不同之处：研发入口菜单与按项目过滤的列表（不另建入口，项目内按已授权项目发现 Schema、表、字段）；在研发入口新增数据源（新增时可以同时分配项目，不区分关联由谁建立）；研发侧新增的关联不能从资产侧解除（建立与解除是同一条规则：对涉及的每个项目都要求平台的查询与分配权限、项目级的查询与分配权限、项目管理员身份）；删除数据源（先解除全部分配才能删除，qData 是任务引用检查后级联删除关联）；独立的数据源项目关联接口（不迁移）。同一节写明 `dpp_assigned` 列保留、默认 `0`、主代码不读不写、不作为行为依据。取舍的来由指向对照分析。
-- [ ] Fix: `docs/design/feature-inventory.md` 的数据源一行：未迁移的部分改为其他数据源类型、导入导出与任务引用检查，见路线图 M4-WI18 至 M4-WI19；补一句研发侧的数据连接入口有意不另建，对照见 owner doc。
-- [ ] Decision: 需求文档不改——§5.1 数据源行要求“保留数据源与项目的关联语义”，方案甲保留关联与项目级授权，变化的只是不再区分关联由哪个入口建立；有意不同之处写在设计文档这一处。
-- [ ] Proof: `doc-timeliness` 键 exit=0。
-- [ ] `docs/logs/` updated — 本阶段不写日志。
+- [x] Fix: `docs/design/datasource-management.md` 的范围一段，把“研发侧入口”从尚未实现的部分里去掉（尚未实现的只剩 Doris 与其他类型、导入导出、任务引用检查）。
+- [x] Add: `docs/design/datasource-management.md` 新增一节，写明 w-data 只提供资产侧入口、有意不另建研发侧入口，“项目内能用哪些数据源”由有效的项目关联加项目级授权决定；用一张对照表逐项写明与 qData 的对应与有意不同之处：研发入口菜单与按项目过滤的列表（不另建入口，项目内按已授权项目发现 Schema、表、字段）；在研发入口新增数据源（新增时可以同时分配项目，不区分关联由谁建立）；研发侧新增的关联不能从资产侧解除（建立与解除是同一条规则：对涉及的每个项目都要求平台的查询与分配权限、项目级的查询与分配权限、项目管理员身份）；删除数据源（先解除全部分配才能删除，qData 是任务引用检查后级联删除关联）；独立的数据源项目关联接口（不迁移）。同一节写明 `dpp_assigned` 列保留、默认 `0`、主代码不读不写、不作为行为依据。取舍的来由指向对照分析。
+- [x] Fix: `docs/design/feature-inventory.md` 的数据源一行：未迁移的部分改为其他数据源类型、导入导出与任务引用检查，见路线图 M4-WI18 至 M4-WI19；补一句研发侧的数据连接入口有意不另建，对照见 owner doc。
+- [x] Decision: 需求文档不改——§5.1 数据源行要求“保留数据源与项目的关联语义”，方案甲保留关联与项目级授权，变化的只是不再区分关联由哪个入口建立；有意不同之处写在设计文档这一处。
+- [x] Proof: `doc-timeliness` 键 exit=0。
+- [x] `docs/logs/` updated — 本阶段不写日志。
 
 Exit Criteria:
 
-- [ ] 两份文档里不再出现“研发侧入口……尚未实现 / 未迁移”的说法；数据源设计文档里能查到上表五项对照。
+- [x] 两份文档里不再出现“研发侧入口……尚未实现 / 未迁移”的说法；数据源设计文档里能查到上表五项对照。
 
 ## Phase 3 — 台账与总览
 
 Targets: `scripts/qdata-reference/ledger.mjs`、`docs/references/qdata-1.6.9/ledgers/datasource/` 下的 `README.md`、`menus.csv`、`apis.csv`、`pages.csv`、`fields.csv`、`types.csv`
 Skill: `none`
 
-- [ ] Fix: `scripts/qdata-reference/ledger.mjs` 的 `STATUS_SETS.menus` 加入 `有意不同`（排在未映射之后、待所有者裁定之前）；总览“状态取值”里菜单一行同步，并补一句“经所有者确认不另建的条目写 `有意不同`，在 `note` 写明依据”。菜单行写 `有意不同` 时 `note` 必须非空，由既有的行规则检查。
-- [ ] Decision: 扩展菜单台账的取值集合，而不是把 2513 写成已映射或留在未映射——已映射会被统计成已迁移的菜单，与事实不符（Hard Rule 13）；未映射表示还有待办，而所有者已经裁定不建。接口、页面、类型三份台账本来就有这个取值，菜单台账缺它。备选：在总览里登记特例而不改集合——那样这一行会永久停留在自相矛盾的状态里。连带影响：后续七个域的菜单台账也可以用这个取值，它们的总览各自由自己的工作项交付。
-- [ ] Fix: “当前基线”表里的 25 行逐行改到位。各行的目标内容：
+- [x] Fix: `scripts/qdata-reference/ledger.mjs` 的 `STATUS_SETS.menus` 加入 `有意不同`（排在未映射之后、待所有者裁定之前）；总览“状态取值”里菜单一行同步，并补一句“经所有者确认不另建的条目写 `有意不同`，在 `note` 写明依据”。菜单行写 `有意不同` 时 `note` 必须非空，由既有的行规则检查。
+- [x] Decision: 扩展菜单台账的取值集合，而不是把 2513 写成已映射或留在未映射——已映射会被统计成已迁移的菜单，与事实不符（Hard Rule 13）；未映射表示还有待办，而所有者已经裁定不建。接口、页面、类型三份台账本来就有这个取值，菜单台账缺它。备选：在总览里登记特例而不改集合——那样这一行会永久停留在自相矛盾的状态里。连带影响：后续七个域的菜单台账也可以用这个取值，它们的总览各自由自己的工作项交付。
+- [x] Fix: “当前基线”表里的 25 行逐行改到位。各行的目标内容：
   - `menus.csv` 第 9 行改 `有意不同`，备注写明研发入口有意不另建、权限码 `da:dataSource:list` 由资产入口（2336 行）承担、依据 `docs/design/datasource-management.md`；第 10 至 13 行状态不变，备注由“w-data 无研发入口菜单”改为研发入口有意不另建、权限由资产入口按钮承担、页面与行为的逐项对照归 WI40；第 14、15 行状态不变，备注补一句研发入口有意不另建、导入导出在资产入口由 WI19 承接。
   - `apis.csv` 第 4 行与第 24 至 30 行改 `有意不同`；第 4 行备注写明研发入口有意不另建，第 24 至 30 行备注把“是否收窄未指派工作项，列入总览未决项交所有者裁定”改为“有意不迁移”，依据都写 `docs/design/datasource-management.md`。第 16 行状态不变，`owner_ledger` 写 WI19，备注写明删除保持先解除分配是有意不同之处、`{type}` 随研发入口不另建而不适用、任务引用检查由 WI19 承接。
   - `pages.csv` 第 71 行改 `有意不同`，备注写明对应 `apis.csv` 的 `GET /da/dataSource/dpp/list` 行、研发入口有意不另建、依据 `docs/design/datasource-management.md`；第 58、89 行去掉对被替换测试的引用，行为与备注写明 w-data 不按关联来源限制，只按分配权限禁用；第 80 行备注写明 WI19 承接任务引用检查；第 97、104 行备注里属于研发入口形态的分支注明有意不另建，备注里现有的 Playwright 测试引用原样保留（这两行是 `已实现并验证`，检查要求有落在测试文件里的引用）。
   - `fields.csv` 第 34 行改 `保留`，备注写明列保留、默认 `0`、主代码不读不写、不作为行为依据，并引用替换后的测试。
   - `fields.csv` 第 4 行与 `types.csv` 第 6 行的 `wdata_evidence` 里，`DatasourceService.java` 的行号改为删除后 `validate` 方法所在行，以删除后的文件现算。
-- [ ] Fix: 总览 `README.md`：范围与边界里研发入口那一句改为研发入口有意不另建（依据写设计文档），页面与行为的逐项对照仍归 WI40；未决项里删去 WI17 一条，WI19 一条补上 `DELETE /da/dataSource/{ids}/{type}` 行的任务引用检查；“需要所有者裁定的行”删去关联控制器一组，剩三组。
-- [ ] Add: 统计块用 `node scripts/qdata-reference/ledger.mjs --write --domain datasource` 重新生成，不手写数字。
-- [ ] Proof: `datasource-ledger` 键 exit=0；`--summary` 打印的分布是——`menus.csv` 已映射 9、未映射 4、有意不同 1；`apis.csv` 已实现并验证 7、部分实现 1、未实现 3、有意不同 9、归属其他域 9；`fields.csv` 保留 28、经验证映射 5；`pages.csv` 已实现并验证 23、已实现待验证 32、部分实现 4、未实现 36、有意不同 14、归属其他域 10；`types.csv` 不变——“状态有承接方但未写工作项编号”的行 19 条（`apis.csv` 1 条、`pages.csv` 18 条），与总览里逐行列出的三组逐条对应。
-- [ ] Proof: 全集命令三条，结果写进报告：五份 CSV（`menus.csv`、`apis.csv`、`pages.csv`、`fields.csv`、`types.csv`）里 `grep -c "WI17"` 各自为 0；`git grep -n "developmentOwnedProjectAssociation"` 只命中日志（历史记录不改）；`grep -no "DatasourceService.java:[0-9]*"` 在这五份 CSV 里列出的每个行号都用 `sed -n` 核对过指向的内容。
-- [ ] Proof: 取值扩展有效——把整个台账目录（五份 CSV、`scope.json`、`README.md`；校验脚本的入口要从域目录读 `scope.json`）复制到 `_tmp/` 下，`LEDGER_ROOT` 只在这里设置，在副本上做两个反例：把一条菜单行的状态改成集合外的值；把一条菜单行改成 `有意不同` 但清空备注。各运行一次 `--check`，两次都 exit=1 并打印对应差异。
-- [ ] No owner-doc update required for this phase（依据的设计文档已在 Phase 2 更新）。
-- [ ] `docs/logs/` updated — 本阶段不写日志。
+- [x] Fix: 总览 `README.md`：范围与边界里研发入口那一句改为研发入口有意不另建（依据写设计文档），页面与行为的逐项对照仍归 WI40；未决项里删去 WI17 一条，WI19 一条补上 `DELETE /da/dataSource/{ids}/{type}` 行的任务引用检查；“需要所有者裁定的行”删去关联控制器一组，剩三组。
+- [x] Add: 统计块用 `node scripts/qdata-reference/ledger.mjs --write --domain datasource` 重新生成，不手写数字。
+- [x] Proof: `datasource-ledger` 键 exit=0；`--summary` 打印的分布是——`menus.csv` 已映射 9、未映射 4、有意不同 1；`apis.csv` 已实现并验证 7、部分实现 1、未实现 3、有意不同 9、归属其他域 9；`fields.csv` 保留 28、经验证映射 5；`pages.csv` 已实现并验证 23、已实现待验证 32、部分实现 4、未实现 36、有意不同 14、归属其他域 10；`types.csv` 不变——“状态有承接方但未写工作项编号”的行 19 条（`apis.csv` 1 条、`pages.csv` 18 条），与总览里逐行列出的三组逐条对应。
+- [x] Proof: 全集命令三条，结果写进报告：五份 CSV（`menus.csv`、`apis.csv`、`pages.csv`、`fields.csv`、`types.csv`）里 `grep -c "WI17"` 各自为 0；`git grep -n "developmentOwnedProjectAssociation"` 只命中本计划自身（计划原文不改；代码、台账与日志里没有残留）；`grep -no "DatasourceService.java:[0-9]*"` 在这五份 CSV 里列出的每个行号都用 `sed -n` 核对过指向的内容。
+- [x] Proof: 取值扩展有效——把整个台账目录（五份 CSV、`scope.json`、`README.md`；校验脚本的入口要从域目录读 `scope.json`）复制到 `_tmp/` 下，`LEDGER_ROOT` 只在这里设置，在副本上做两个反例：把一条菜单行的状态改成集合外的值；把一条菜单行改成 `有意不同` 但清空备注。各运行一次 `--check`，两次都 exit=1 并打印对应差异。
+- [x] No owner-doc update required for this phase（依据的设计文档已在 Phase 2 更新）。
+- [x] `docs/logs/` updated — 本阶段不写日志。
 
 Exit Criteria:
 
-- [ ] `datasource-ledger` 与 `reference-baseline` 两个键 exit=0，`--summary` 的分布与上面列出的逐项相等。
-- [ ] 台账里没有任何单元格再引用被替换的测试名，也没有把 WI17 写成待办。
+- [x] `datasource-ledger` 与 `reference-baseline` 两个键 exit=0，`--summary` 的分布与上面列出的逐项相等。
+- [x] 台账里没有任何单元格再引用被替换的测试名，也没有把 WI17 写成待办。
 
 ## Phase 4 — 真实 Admin 会话验证
 
@@ -174,7 +174,7 @@ Skill: `none`
 
 守卫是项目关联上的权限行为。它所在的类不在策略表点名的四个组件里，按“存疑从严”仍按第一行处理：`plan-first`，证据三项齐备——所有者文档（Phase 2；项目角色模型见 `docs/design/project-management.md`，不需要改）、后端权限回归（Phase 1 的 `backend-postgres-it`，含跨租户、越权、撤销授权、仅创建者可改未分配数据源等既有用例）、真实 Admin 会话验证（本阶段）。
 
-- [ ] Add: `scripts/verify-datasource-association.mjs`，零依赖的 Node 脚本，只对隔离环境运行。接口约定：
+- [x] Add: `scripts/verify-datasource-association.mjs`，零依赖的 Node 脚本，只对隔离环境运行。接口约定：
   - 必需的环境变量：`WDATA_ADMIN_URL`（如 `http://127.0.0.1:18100`）、`WDATA_BUSINESS_URL`（如 `http://127.0.0.1:8100`）、`E2E_USERNAME`、`E2E_PASSWORD`、`WDATA_PROBE_SQL_COMMAND`（JSON 数组，给出一条命令的前缀：它从标准输入读 SQL、把结果按行输出且不带表头与行数，文档里的取值是 `docker exec -i wdata-p2-local-20261204 psql -U postgres -d <一次性业务库> -tA -v ON_ERROR_STOP=1`）。另有两个非必需变量：`WDATA_ADMIN_ALLOWED_ORIGIN`、`WDATA_ADMIN_TENANT_ID`。缺任一必需变量 exit=2。
   - 退出码：全部检查通过 exit=0；任一检查失败 exit=1；前置失败（环境变量缺失、登录失败、服务不可达、SQL 通道自检失败——`SELECT 1` 不是 `1`，或 `da_datasource_project_rel` 所在的模式不是恰好一个）exit=2。
   - 按顺序做九个检查，每个检查打印预期与观察到的行为，并输出一行汇总：
@@ -192,37 +192,37 @@ Skill: `none`
     | 9 | 不带 `Authorization` 调用修改接口 | 被拒（未认证） |
 
   - 约束：不打印令牌、口令与主密钥；结束时登出；任一检查失败后同样执行清理（先解除残留的关联，再删数据源与项目）并报告清理结果——退出码按失败的检查记为 1，有残留时另外打印残留的数据源与项目编号。登录、公钥加密与来源头的写法参照握手探针。
-- [ ] Decision: 探针自己置标记并断言置位成功，而不是由操作者另跑一条 SQL——没有标记的真实会话验证在这次改动前后都能通过，构成不了这次改动的证据；置位由探针断言（恰好 1 行、读回为 `1`），这条命令单独 exit=0 才说明“带标记的关联在真实会话里也能解除”。备选：两段式（先出编号、人工执行 SQL、再验证）——验证键会依赖一段不在命令里的手工步骤，闭环审计者重跑时可能只跑了后半段。
-- [ ] Decision: 新探针自带登录代码，不从握手探针里抽共享模块——握手探针是受保护区域（Admin 身份覆盖层与凭据传输）列在代码仓库地图里的脚本，重构它不在这次裁定的范围里，按策略要先问所有者；重复的是读公钥、加密口令、登录约百行。残余风险：两处登录代码将来要同步改；把两处合并作为建议单独提给所有者，不在本计划里做。
-- [ ] Add: 启动隔离环境（做法以 `docs/guides/runtime-environment.md` 与 WI3 记录的环境一节为准）：启动两个容器；新建一次性 Admin 库（不沿用 WI3 的 `admin_wi3`）与一次性业务库及角色，两个库各归自己的一次性角色所有；业务库按运行环境指南的形状准备——独立模式 `wdata` 归一次性角色所有，`WDATA_DB_URL` 带 `?currentSchema=wdata`；用 JDK 21 以 dev 配置启动 Admin（`127.0.0.1:18100`，Redis 库索引取一个 `DBSIZE` 为 0 的索引并记录，日志重定向到被忽略目录下的文件），首次启动由 Liquibase 建表；验证码两步的顺序不能反——先在 Admin 库把 `LOGIN_CAPTCHA_ENABLED` 改为 `0`，再删除 Redis 里该选项的缓存键并核对；用 JDK 17 启动业务服务（`WDATA_PORT=8100`、`WDATA_BIND_ADDRESS=127.0.0.1`、`WDATA_IDENTITY_BASE_URL` 指向 Admin、`WDATA_DB_URL`、`WDATA_DB_USER`、`WDATA_DB_PASSWORD` 指向一次性业务库与角色、`WDATA_DS_ENABLED=false`、运行时生成的 `WDATA_DATASOURCE_MASTER_KEY`），由它的 Liquibase 建表。两个服务都只在回环地址监听。
-- [ ] Proof: `real-session-verify` 键 exit=0，九个检查全部通过；把输出（不含任何凭据）记进测试记录。
-- [ ] Add: `docs/testing/2026/12-07.md`（当日第一份记录，新建文件），一级标题点明是 WI17 的真实隔离 Admin 会话验证；按 `docs/guides/testing-writing.md` 与 WI3 记录的结构写：基本信息、环境（库名、端口、版本，不含凭据）、启动与清理的命令（凭据位置写占位说明）、九个检查的预期与观察到的对照表、运行产物、验证范围（只覆盖超级管理员这一个账号经 HTTP 接口的流程；没有启动工作台，没有普通成员与浏览器，这两项由 WI19 承接）、是否需要后续跟进。这份记录经 `doc-references` 键点名扫描，反引号里的路径必须真实存在，不把快照里的路径写进反引号。
-- [ ] Fix: `docs/guides/runtime-environment.md` 增加一小节“在隔离实例上运行数据源项目关联探针”（现在时）：前置是 Admin 与业务服务都按前文启动、验证码已关闭；所需环境变量、退出码、脚本会新建并删除自己的合成数据、只对隔离环境运行。
-- [ ] Fix: `docs/design/datasource-management.md` 的“限制与未验证边界”补一句已验证的范围并指向 `docs/testing/2026/12-07.md`；“普通成员真实浏览器全流程”仍留在未验证之列。
-- [ ] Add: 清理并核对——停止业务服务与 Admin 进程，删除两个一次性库与一次性角色，清空本次用过的 Redis 库索引，把两个容器恢复为停止；用 `docker ps` 与端口检查确认，结果记进测试记录。`admin_wi3` 与 WI3 留下的其他状态不动。
-- [ ] `docs/logs/` updated — 本阶段不写日志（决策与验证条目在 Phase 5 汇总写入）。
+- [x] Decision: 探针自己置标记并断言置位成功，而不是由操作者另跑一条 SQL——没有标记的真实会话验证在这次改动前后都能通过，构成不了这次改动的证据；置位由探针断言（恰好 1 行、读回为 `1`），这条命令单独 exit=0 才说明“带标记的关联在真实会话里也能解除”。备选：两段式（先出编号、人工执行 SQL、再验证）——验证键会依赖一段不在命令里的手工步骤，闭环审计者重跑时可能只跑了后半段。
+- [x] Decision: 新探针自带登录代码，不从握手探针里抽共享模块——握手探针是受保护区域（Admin 身份覆盖层与凭据传输）列在代码仓库地图里的脚本，重构它不在这次裁定的范围里，按策略要先问所有者；重复的是读公钥、加密口令、登录约百行。残余风险：两处登录代码将来要同步改；把两处合并作为建议单独提给所有者，不在本计划里做。
+- [x] Add: 启动隔离环境（做法以 `docs/guides/runtime-environment.md` 与 WI3 记录的环境一节为准）：启动两个容器；新建一次性 Admin 库（不沿用 WI3 的 `admin_wi3`）与一次性业务库及角色，两个库各归自己的一次性角色所有；业务库按运行环境指南的形状准备——独立模式 `wdata` 归一次性角色所有，`WDATA_DB_URL` 带 `?currentSchema=wdata`；用 JDK 21 以 dev 配置启动 Admin（`127.0.0.1:18100`，Redis 库索引取一个 `DBSIZE` 为 0 的索引并记录，日志重定向到被忽略目录下的文件），首次启动由 Liquibase 建表；验证码两步的顺序不能反——先在 Admin 库把 `LOGIN_CAPTCHA_ENABLED` 改为 `0`，再删除 Redis 里该选项的缓存键并核对；用 JDK 17 启动业务服务（`WDATA_PORT=8100`、`WDATA_BIND_ADDRESS=127.0.0.1`、`WDATA_IDENTITY_BASE_URL` 指向 Admin、`WDATA_DB_URL`、`WDATA_DB_USER`、`WDATA_DB_PASSWORD` 指向一次性业务库与角色、`WDATA_DS_ENABLED=false`、运行时生成的 `WDATA_DATASOURCE_MASTER_KEY`），由它的 Liquibase 建表。两个服务都只在回环地址监听。
+- [x] Proof: `real-session-verify` 键 exit=0，九个检查全部通过；把输出（不含任何凭据）记进测试记录。
+- [x] Add: `docs/testing/2026/12-07.md`（当日第一份记录，新建文件），一级标题点明是 WI17 的真实隔离 Admin 会话验证；按 `docs/guides/testing-writing.md` 与 WI3 记录的结构写：基本信息、环境（库名、端口、版本，不含凭据）、启动与清理的命令（凭据位置写占位说明）、九个检查的预期与观察到的对照表、运行产物、验证范围（只覆盖超级管理员这一个账号经 HTTP 接口的流程；没有启动工作台，没有普通成员与浏览器，这两项由 WI19 承接）、是否需要后续跟进。这份记录经 `doc-references` 键点名扫描，反引号里的路径必须真实存在，不把快照里的路径写进反引号。
+- [x] Fix: `docs/guides/runtime-environment.md` 增加一小节“在隔离实例上运行数据源项目关联探针”（现在时）：前置是 Admin 与业务服务都按前文启动、验证码已关闭；所需环境变量、退出码、脚本会新建并删除自己的合成数据、只对隔离环境运行。
+- [x] Fix: `docs/design/datasource-management.md` 的“限制与未验证边界”补一句已验证的范围并指向 `docs/testing/2026/12-07.md`；“普通成员真实浏览器全流程”仍留在未验证之列。
+- [x] Add: 清理并核对——停止业务服务与 Admin 进程，删除两个一次性库与一次性角色，清空本次用过的 Redis 库索引，把两个容器恢复为停止；用 `docker ps` 与端口检查确认，结果记进测试记录。`admin_wi3` 与 WI3 留下的其他状态不动。
+- [x] `docs/logs/` updated — 本阶段不写日志（决策与验证条目在 Phase 5 汇总写入）。
 
 Exit Criteria:
 
-- [ ] `real-session-verify` 键 exit=0；测试记录里九个检查的预期与观察逐项对应。
-- [ ] 两个容器处于停止状态，一次性库、角色与 Redis 库索引已清理，18100 与 8100 端口空闲。
+- [x] `real-session-verify` 键 exit=0；测试记录里九个检查的预期与观察逐项对应。
+- [x] 两个容器处于停止状态，一次性库、角色与 Redis 库索引已清理，18100 与 8100 端口空闲。
 
 ## Phase 5 — 文档对齐与最终证明
 
 Targets: `docs/context/codebase-map.md`、`docs/context/project-context.md`、`docs/logs/2026/12-07-qdata-migration.md`、`docs/logs/index.md`
 Skill: `none`
 
-- [ ] Fix: `docs/context/codebase-map.md` 的 Scripts 一行补上数据源项目关联探针及其用途。
-- [ ] Fix: `docs/context/project-context.md` 的验证命令表：“Run app locally”一行改为范围有限的已验证——在隔离环境启动 Admin 与业务服务、经真实登录会话调用数据源项目关联接口的探针实测 exit=0，指向测试记录；工作台开发服务器对真实后端的启动仍未验证。新增一行“后端 PostgreSQL 集成测试”，写明启用条件、一次性库要先执行 `001` 至 `005`、实测数字（36 项真实运行并通过，另 3 项跳过），并注明跳过不是通过。
-- [ ] Add: 路线图专用日志追加条目：`AI decision:` 若干条（换测试而不是只删；菜单台账的取值集合加 `有意不同`；两行保持部分实现并交给 WI19；探针自己置标记；不重构握手探针；验证范围只覆盖超级管理员）与一条 `Verification:` 状态行。`docs/logs/index.md` 的当日一行相应补写。
-- [ ] Proof: 九个验证键在最终代码与文档上全部 exit=0（`backend-verify`、`backend-postgres-it`、`real-session-verify` 的结果取自 Phase 1 与 Phase 4 在最终代码上的运行；之后代码有改动就重跑）。
-- [ ] Proof: `git status --porcelain` 列出的路径只落在 `services/wdata-server/src/main/java/tech/wdata/datasource/`、`services/wdata-server/src/test/java/tech/wdata/datasource/`、`scripts/verify-datasource-association.mjs`、`scripts/qdata-reference/ledger.mjs` 与 `docs/` 之下。
-- [ ] `docs/logs/` updated（路线图专用日志）。
-- [ ] 记录评估已给出结论与理由并写进日志：是否需要 `docs/bugs/` 的 bug note、是否需要 `docs/lessons/` 的 lesson（`docs/guides/plan-authoring-and-execution.md` When Closing 第 8 条）。
+- [x] Fix: `docs/context/codebase-map.md` 的 Scripts 一行补上数据源项目关联探针及其用途。
+- [x] Fix: `docs/context/project-context.md` 的验证命令表：“Run app locally”一行改为范围有限的已验证——在隔离环境启动 Admin 与业务服务、经真实登录会话调用数据源项目关联接口的探针实测 exit=0，指向测试记录；工作台开发服务器对真实后端的启动仍未验证。新增一行“后端 PostgreSQL 集成测试”，写明启用条件、一次性库要先执行 `001` 至 `005`、实测数字（36 项真实运行并通过，另 3 项跳过），并注明跳过不是通过。
+- [x] Add: 路线图专用日志追加条目：`AI decision:` 若干条（换测试而不是只删；菜单台账的取值集合加 `有意不同`；两行保持部分实现并交给 WI19；探针自己置标记；不重构握手探针；验证范围只覆盖超级管理员）与一条 `Verification:` 状态行。`docs/logs/index.md` 的当日一行相应补写。
+- [x] Proof: 九个验证键在最终代码与文档上全部 exit=0（`backend-verify`、`backend-postgres-it`、`real-session-verify` 的结果取自 Phase 1 与 Phase 4 在最终代码上的运行；之后代码有改动就重跑）。
+- [x] Proof: `git status --porcelain` 列出的路径只落在 `services/wdata-server/src/main/java/tech/wdata/datasource/`、`services/wdata-server/src/test/java/tech/wdata/datasource/`、`scripts/verify-datasource-association.mjs`、`scripts/qdata-reference/ledger.mjs` 与 `docs/` 之下。
+- [x] `docs/logs/` updated（路线图专用日志）。
+- [x] 记录评估已给出结论与理由并写进日志：是否需要 `docs/bugs/` 的 bug note、是否需要 `docs/lessons/` 的 lesson（`docs/guides/plan-authoring-and-execution.md` When Closing 第 8 条）。
 
 Exit Criteria:
 
-- [ ] 九个验证键 exit=0；改动范围与上一条 Proof 一致；日志条目齐备。
+- [x] 九个验证键 exit=0；改动范围与上一条 Proof 一致；日志条目齐备。
 
 ## Execution
 
@@ -239,8 +239,20 @@ Exit Criteria:
 
 ## Verification
 
+- pass backend-verify final-20261207 exit=0 payload=7d1076528636518f2597741b2a4790d898e6fc5c3166f87d185d50e24b9c3327
+- pass backend-postgres-it final-20261207 exit=0 payload=7d1076528636518f2597741b2a4790d898e6fc5c3166f87d185d50e24b9c3327
+- pass real-session-verify final-20261207 exit=0 payload=7d1076528636518f2597741b2a4790d898e6fc5c3166f87d185d50e24b9c3327
+- pass datasource-ledger final-20261207 exit=0 payload=7d1076528636518f2597741b2a4790d898e6fc5c3166f87d185d50e24b9c3327
+- pass reference-baseline final-20261207 exit=0 payload=7d1076528636518f2597741b2a4790d898e6fc5c3166f87d185d50e24b9c3327
+- pass doc-timeliness final-20261207 exit=0 payload=7d1076528636518f2597741b2a4790d898e6fc5c3166f87d185d50e24b9c3327
+- pass doc-references final-20261207 exit=0 payload=7d1076528636518f2597741b2a4790d898e6fc5c3166f87d185d50e24b9c3327
+- pass doc-garbled final-20261207 exit=0 payload=7d1076528636518f2597741b2a4790d898e6fc5c3166f87d185d50e24b9c3327
+- pass roadmap-structure final-20261207 exit=0 payload=7d1076528636518f2597741b2a4790d898e6fc5c3166f87d185d50e24b9c3327
+- payload 7d1076528636518f2597741b2a4790d898e6fc5c3166f87d185d50e24b9c3327 base=d8642b95e5b4c5cda6ff7aeb49c0e31096727d19 paths=["docs/context/codebase-map.md","docs/context/project-context.md","docs/design/datasource-management.md","docs/design/feature-inventory.md","docs/guides/runtime-environment.md","docs/logs/2026/12-07-qdata-migration.md","docs/logs/index.md","docs/plans/qdata-migration/2026-12-07-0930-datasource-entry-semantics-closure-plan.md","docs/references/qdata-1.6.9/ledgers/datasource/README.md","docs/references/qdata-1.6.9/ledgers/datasource/apis.csv","docs/references/qdata-1.6.9/ledgers/datasource/fields.csv","docs/references/qdata-1.6.9/ledgers/datasource/menus.csv","docs/references/qdata-1.6.9/ledgers/datasource/pages.csv","docs/references/qdata-1.6.9/ledgers/datasource/types.csv","docs/roadmaps/qdata-migration-roadmap.md","docs/testing/2026/12-07.md","scripts/qdata-reference/ledger.mjs","scripts/verify-datasource-association.mjs","services/wdata-server/src/main/java/tech/wdata/datasource/DatasourceService.java","services/wdata-server/src/test/java/tech/wdata/datasource/DatasourceServicePostgresTest.java"]
 ## Closure
 
+- dispatch audit #audit-a1-20261207-2026-12-07-0930-datasource-entry-semantics-closure-plan-1-1431c2a5 to s-wi17-audit-01
+- accepted #audit-a1-20261207-2026-12-07-0930-datasource-entry-semantics-closure-plan-1-1431c2a5: passes closure audit——闭环审计者 s-wi17-audit-01 为冷启动独立会话，区别于草稿评审者 s-wi17-review-01 与执行者 s-wi17-exec-01。载荷重算与计划里的 payload 行逐字一致；九个验证键由审计者独立重跑全部 exit=0（无门控一轮 52 项中 13 通过、39 跳过；带一次性隔离库的一轮门控的五个测试类 36 项全部通过、另 3 项跳过；探针 9/9；台账 `--summary` 的分布与 19 行待裁定清单逐项相等；Phase 3 的两个反例由审计者复做均被拒绝）。主代码相对基线只删了守卫 7 行，新测试在守卫存在时必然失败，探针第 5、7 两个检查是这次改动的判别性证据；五份 CSV 相对基线恰好 25 行变化，与计划逐格一致，没有裁定之外的行，也没有别处枚举菜单台账状态而未同步的文档；设计文档、特性清单、运行环境指南、验证基线、仓库地图、测试记录、日志与路线图的改动逐项核实属实，协调者快照前的五处更正逐条属实，记录评估是经过考虑的否定结论。环境清理后两个容器停止、端口空闲、没有残留的一次性库与角色。P3 三条不阻断并在此如实记录：测试记录里的动态端口与 Admin 一次性库名、角色名所依赖的就绪标记已随清理删除，审计者只复核了其中的子集；记录写运行两次而只列了一套库名；执行者留在被忽略目录里的生命周期脚本有一处写法晦涩（不在载荷内）。payload=7d1076528636518f2597741b2a4790d898e6fc5c3166f87d185d50e24b9c3327 ownership=whole-files
 ## Deferred But Adjudicated
 
 ### 项目内的数据源视图

@@ -353,13 +353,6 @@ public class DatasourceService {
     private void applyProjects(Principal principal, long id, List<Long> previous, List<Long> selected) {
         List<Long> removed = previous.stream().filter(project -> !selected.contains(project)).toList();
         if (!removed.isEmpty()) {
-            Long protectedCount = jdbc.queryForObject("SELECT count(*) FROM da_datasource_project_rel "
-                + "WHERE tenant_id=:tenant AND datasource_id=:id AND valid_flag='1' "
-                + "AND dpp_assigned='1' AND project_id IN (:projects)",
-                args(principal).addValue("id", id).addValue("projects", removed), Long.class);
-            if (protectedCount != null && protectedCount > 0) {
-                throw conflict("研发模块创建的项目关联不能从此处移除");
-            }
             jdbc.update("UPDATE da_datasource_project_rel SET valid_flag='0',update_by=:actor,updater_id=:user,"
                 + "update_time=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND datasource_id=:id "
                 + "AND project_id IN (:projects)", args(principal).addValue("id", id).addValue("projects", removed));

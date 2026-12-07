@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
@@ -200,18 +201,27 @@ class DatasourceServicePostgresTest {
     }
 
     @Test
-    void developmentOwnedProjectAssociationCannotBeRemovedFromTheAssetView() {
+    void projectAssociationIsRemovedRegardlessOfLegacyMarker() {
         long project = createProject(owner);
-        String id = service.create(owner, sample(null, "研发来源", PASSWORD, "0", project));
+        String id = service.create(owner, sample(null, "带标记关联", PASSWORD, "0", project));
+        long source = Long.parseLong(id);
+        MapSqlParameterSource rel = new MapSqlParameterSource("tenant", tenant)
+            .addValue("id", source).addValue("project", project);
         jdbc.update("UPDATE da_datasource_project_rel SET dpp_assigned='1' "
-            + "WHERE tenant_id=:tenant AND datasource_id=:id AND project_id=:project",
-            new MapSqlParameterSource("tenant", tenant).addValue("id", Long.parseLong(id))
-                .addValue("project", project));
-        assertEquals(409, status(() -> service.update(owner, Long.parseLong(id),
-            sample(id, "不能保存此改名", null, "0"))));
-        Datasource stored = service.get(owner, Long.parseLong(id));
-        assertEquals("研发来源", stored.datasourceName());
-        assertEquals(List.of(Long.toString(project)), stored.projectIds());
+            + "WHERE tenant_id=:tenant AND datasource_id=:id AND project_id=:project", rel);
+
+        assertDoesNotThrow(() -> service.update(owner, source, sample(id, "带标记关联改", null, "0")));
+        assertTrue(service.get(owner, source).projectIds().isEmpty());
+        Map<String, Object> stored = jdbc.queryForMap("SELECT valid_flag, dpp_assigned "
+                + "FROM da_datasource_project_rel WHERE tenant_id=:tenant AND datasource_id=:id "
+                + "AND project_id=:project", rel);
+        assertEquals("0", stored.get("valid_flag"));
+        assertEquals("1", stored.get("dpp_assigned"));
+
+        assertDoesNotThrow(() -> service.update(owner, source, sample(id, "带标记关联改", null, "0", project)));
+        assertEquals(List.of(Long.toString(project)), service.get(owner, source).projectIds());
+        assertEquals("1", jdbc.queryForMap("SELECT valid_flag FROM da_datasource_project_rel "
+                + "WHERE tenant_id=:tenant AND datasource_id=:id AND project_id=:project", rel).get("valid_flag"));
     }
 
     @Test

@@ -20,7 +20,7 @@
 | 项目管理（项目、成员、项目切换） | 已支持 | `docs/design/project-management.md` | `docs/requirements/qdata-capability-preservation.md`（迁移矩阵“基础管理”） | 含项目增删改查、状态开关、成员增删与项目切换；与 qData 的已知差异见 owner doc，导入、导出未迁移，逐角色 UX 对照与并发撤权等验证见路线图 M3-WI14、M3-WI15 |
 | 项目角色与授权 | 已支持 | `docs/design/project-management.md` · `docs/design/roles-and-permissions.md` | `docs/requirements/qdata-capability-preservation.md`（迁移矩阵“基础管理”） | 固定项目管理员角色、自定义项目角色、成员授权与最后管理员保护；与 ContiNew 用户停用、多节点缓存相关的验证见路线图 M3-WI15 |
 | DS 项目关联 | 已支持但有已知限制 | `docs/design/project-management.md` | `docs/requirements/qdata-capability-preservation.md`（迁移矩阵“基础管理”） | 默认关闭；先落库登记、未知结果只查询对账、删除保护；已关联项目的远端删除、历史 code 认领与重新核验闭环未完成，见路线图 M3-WI13 |
-| PostgreSQL 数据源首条切片 | 已支持但有已知限制 | `docs/design/datasource-management.md` | `docs/requirements/qdata-capability-preservation.md`（对照样例“数据源”） | 登记、加密凭据、项目分配、连接测试、表列发现；仅支持 PostgreSQL，其他数据源类型、研发侧入口、导入导出与任务引用检查未迁移，见路线图 M4-WI17 至 M4-WI19 |
+| PostgreSQL 数据源首条切片 | 已支持但有已知限制 | `docs/design/datasource-management.md` | `docs/requirements/qdata-capability-preservation.md`（对照样例“数据源”） | 登记、加密凭据、项目分配、连接测试、表列发现；仅支持 PostgreSQL，其他数据源类型、导入导出与任务引用检查未迁移，见路线图 M4-WI18 至 M4-WI19；研发侧的数据连接入口有意不另建，对照见 owner doc |
 | 消息实时连接 | 已支持 | `docs/design/continew-foundation.md`（“消息实时连接握手”一节） | ContiNew 上游能力，无独立需求条目 | 工作台以 WebSocket 接收 Admin 的消息通知，访问令牌经子协议传递、连接 URL 不携带凭证；握手认证、撤销联动与断线恢复由握手探针 `/scripts/verify-websocket-handshake.mjs` 与浏览器回归 `apps/web/e2e/websocket-reconnect.spec.ts` 覆盖；多节点下的撤销联动由路线图 M1-WI4 验证 |
 | 其余 qData 能力 | 未迁移 | `docs/requirements/qdata-capability-preservation.md` | `docs/requirements/qdata-capability-preservation.md`（迁移矩阵） | 批集成与调度、建模与数仓、质量治理与资产、数据服务、智能问数等；SeaTunnel、Doris、AgentScope 尚未接入，实施顺序见 `docs/roadmaps/qdata-migration-roadmap.md` |
 

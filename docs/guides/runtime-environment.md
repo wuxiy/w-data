@@ -78,6 +78,20 @@ SPRING_LIQUIBASE_CHANGE_LOG=classpath:/db/changelog/db.changelog-wdata-postgresq
 
    配置以 `pnpm exec vite --host localhost --port 5173 --strictPort` 启动开发服务器并把 `VITE_API_BASE_URL` 指向断线注入代理，由用例在测试内启动代理，不复用已存在的服务器。业务服务未运行时开发代理会对 `/api/wdata/` 打印连接失败，与用例无关。
 
+### 在隔离实例上运行数据源项目关联探针
+
+数据源项目关联的行为契约见 `docs/design/datasource-management.md` 的“入口与项目语义”一节。探针 `/scripts/verify-datasource-association.mjs` 只对隔离环境运行，前提是 Admin 与业务服务都按前文启动、业务服务指向一次性业务库，且登录验证码已按上文两步关闭。
+
+在仓库根目录运行：
+
+```bash
+node scripts/verify-datasource-association.mjs
+```
+
+必需环境变量：`WDATA_ADMIN_URL`（如 `http://127.0.0.1:18100`）、`WDATA_BUSINESS_URL`（如 `http://127.0.0.1:8100`）、`E2E_USERNAME` 与 `E2E_PASSWORD`（上游初始化数据里的开发账号，即 `apps/web/e2e/helpers.ts` 中二者的默认值）、`WDATA_PROBE_SQL_COMMAND`（JSON 数组形式的一条命令前缀，它从标准输入读 SQL、把结果按行输出且不带表头与行数，例如 `["docker","exec","-i","<PostgreSQL 隔离容器>","psql","-U","postgres","-d","<一次性业务库>","-tA","-v","ON_ERROR_STOP=1"]`）。可选的 `WDATA_ADMIN_ALLOWED_ORIGIN` 覆盖探针全部请求携带的来源（默认 `http://localhost:5173`）；可选的 `WDATA_ADMIN_TENANT_ID` 在登录响应不含租户编号时兜底。缺任一必需变量 exit=2。
+
+九个检查全部通过 exit=0；任一检查失败 exit=1，脚本此时仍会解除残留关联、删除自己创建的合成数据源与项目，并报告清理结果与残留编号；前置失败（环境变量缺失、登录失败、服务不可达、SQL 通道自检失败——`SELECT 1` 不是 `1`，或 `da_datasource_project_rel` 所在的模式不是恰好一个）exit=2。脚本只新建并删除自己的合成项目与数据源，不碰其他数据；不打印令牌、口令与主密钥，结束时登出使令牌失效。
+
 ## 业务服务与工作台
 
 ### 业务服务（`wdata-server`）

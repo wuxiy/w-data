@@ -5,7 +5,7 @@ qData 固定提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23` 的“数据源与
 ## 范围与边界
 
 - 锚点来源见 `scope.json`：菜单组件前缀 `da/datasource/index` 与 `dpp/datasource/index` 的 14 条种子行、2 张表（33 个字段）、2 个控制器（29 个端点）、资产页面与接口文件各 1 个、类型对照的字典键 `datasource_type` 与枚举 `DbType`（23 个常量）。
-- 研发入口的 7 条菜单行（2513 与 2524 至 2529）收进本台账：它与资产入口共用 `da:dataSource:` 开头的权限串，权限映射必须一次说清；这些行的状态按 w-data 现状写，页面与行为的逐项对照归数据研发与集成域（WI40）。接口文件 qdata-ui/src/api/dpp/datasource/datasource.js（指向 /dpp/datasource/*，快照内路径）在快照里没有任何页面引入，也没有对应控制器，不立行，只在此登记。另有 api/dpp/task 下两个接口文件（index.js 与 etlTask.js）的 createTaskTempTableByExcel2 指向 da/dataSource/createTaskTempTable/2：快照里没有对应的控制器端点，也没有引入方，同样不立行，只在此登记。
+- 研发入口的 7 条菜单行（2513 与 2524 至 2529）收进本台账：它与资产入口共用 `da:dataSource:` 开头的权限串，权限映射必须一次说清；研发入口有意不另建（依据 `docs/design/datasource-management.md`），页面与行为的逐项对照归数据研发与集成域（WI40）。接口文件 qdata-ui/src/api/dpp/datasource/datasource.js（指向 /dpp/datasource/*，快照内路径）在快照里没有任何页面引入，也没有对应控制器，不立行，只在此登记。另有 api/dpp/task 下两个接口文件（index.js 与 etlTask.js）的 createTaskTempTableByExcel2 指向 da/dataSource/createTaskTempTable/2：快照里没有对应的控制器端点，也没有引入方，同样不立行，只在此登记。
 - 跨域端点：本域控制器的端点不只服务资产页面。资产页面不调用的端点以 `归属其他域` 立行，`owner_ledger` 列出全部调用方所属业务域的台账工作项（`used_by` 同时列出“公共”文件，但不计入 `owner_ledger`）；本次穷举后没有出现调用方只有“公共”文件的端点，因此没有 `待所有者裁定` 的端点行。
 - 页面与行为的 w-data 对照只覆盖资产入口页面（w-data 现有的 `apps/web/src/routes/(main)/(app)/asset/datasource/`）；研发入口页面（快照 qdata-ui/src/views/dpp/datasource/index.vue）与资产页面引入同一组 11 个接口函数，把研发页面的国际化命名空间向资产页面归一之后两页仍有 588 行差异（命令与口径见计划 `docs/plans/qdata-migration/2026-12-07-0405-datasource-domain-ledger-plan.md` 的 Current Baseline；该数字只与那条命令一起引用）。
 - 不做运行态对照（截图、逐角色可见性、交互复核）：需要 qData 参考环境，由 WI9、WI14 承接。
@@ -26,7 +26,7 @@ QDATA_SNAPSHOT_DIR=<快照目录> node scripts/qdata-reference/ledger.mjs --chec
 
 ## 状态取值
 
-- `menus.csv`：已映射、部分映射、未映射、待所有者裁定。
+- `menus.csv`：已映射、部分映射、未映射、有意不同、待所有者裁定；经所有者确认不另建的条目写 `有意不同`，在 `note` 写明依据。
 - `apis.csv`、`pages.csv`、`types.csv`：已实现并验证、已实现待验证、部分实现、未实现、有意不同、归属其他域、待参考环境核验、待所有者裁定。
 - `fields.csv`：保留、经验证映射、只读历史、明确未支持（四个取值都是终态，不存在“未对照”）。
 - 骨架行是 `status` 为空的行，检查一律拒绝；“未实现”“未映射”等不写成“不迁移”，是否收窄保留范围由各域功能工作项经所有者确认后决定。`有意不同` 与 `待所有者裁定` 在 `note` 写明依据或待裁定事项；`归属其他域` 写 `owner_ledger`（pages.csv 无该列，承接工作项写在 `note`）。
@@ -35,25 +35,26 @@ QDATA_SNAPSHOT_DIR=<快照目录> node scripts/qdata-reference/ledger.mjs --chec
 ### menus.csv
 - 总行数: 14
 - 已映射: 9
-- 未映射: 5
+- 未映射: 4
+- 有意不同: 1
 ### apis.csv
 - 总行数: 29
 - 已实现并验证: 7
 - 部分实现: 1
-- 未实现: 11
-- 有意不同: 1
+- 未实现: 3
+- 有意不同: 9
 - 归属其他域: 9
 ### fields.csv
 - 总行数: 33
-- 保留: 27
-- 经验证映射: 6
+- 保留: 28
+- 经验证映射: 5
 ### pages.csv
 - 总行数: 119
 - 已实现并验证: 23
 - 已实现待验证: 32
 - 部分实现: 4
-- 未实现: 37
-- 有意不同: 13
+- 未实现: 36
+- 有意不同: 14
 - 归属其他域: 10
 ### types.csv
 - 总行数: 23
@@ -76,9 +77,8 @@ QDATA_SNAPSHOT_DIR=<快照目录> node scripts/qdata-reference/ledger.mjs --chec
 
 按工作项归类的未决项（`owner_ledger` 或 `note` 已写明承接方）：
 
-- WI17（资产与研发两个入口的项目语义）：菜单 2513 的入口语义、`apis.csv` 的 `DELETE /da/dataSource/{ids}/{type}`（部分实现）与 `GET /da/dataSource/dpp/list`、`pages.csv` 的 handleAdd/handleSelectionChangeProject/submitFormProject 相关差异。
 - WI18（Doris 与其他数据源类型）：`types.csv` 的 22 个 `未实现` 常量、类型筛选与字典标签列、OSS 组与 Kafka/HDFS config 参数组的表单项。
-- WI19（导入导出与任务引用检查）：`apis.csv` 的 export、importData 两行，`menus.csv` 的 2341、2342、2528、2529 四行，`pages.csv` 的 handleExport、handleImport、importTemplate、submitFileForm、handleFileUploadProgress、handleFileSuccess 六行。
+- WI19（导入导出与任务引用检查）：`apis.csv` 的 export、importData 两行与 `DELETE /da/dataSource/{ids}/{type}` 行（任务引用检查；删除保持先解除分配是有意不同之处），`menus.csv` 的 2341、2342、2528、2529 四行，`pages.csv` 的 handleExport、handleImport、importTemplate、submitFileForm、handleFileUploadProgress、handleFileSuccess 六行与 removeDppOrDa 行（任务引用检查）。
 - WI9、WI14（qData 参考环境）：运行态才能确认的条目（实际可见性、隐藏路由、运行期表现）标 `待参考环境核验`；本次静态对照没有出现该状态的行。
 - WI40（数据研发与集成域台账）：研发入口页面与行为的逐项对照；本台账只登记两个入口共用接口与权限串的事实及 588 行差异。
 
@@ -87,7 +87,6 @@ QDATA_SNAPSHOT_DIR=<快照目录> node scripts/qdata-reference/ledger.mjs --chec
 - 行内状态开关一条链：`apis.csv` 的 `GET /da/dataSource/editDatasourceStatus/{id}/{status}`、`pages.csv` 的 switch 行、列表状态列、接口函数行 editDatasourceStatus、handleStatusChange——w-data 无行内开关，启用经编辑表单并重测连接；是否补行内开关与端点由所有者决定。
 - 项目选择弹窗的搜索与列：项目名称搜索输入、负责人下拉筛选、查询/重置按钮、编号列、负责人列、负责人电话列，以及 getProjectOptions、handleQueryProject、resetQueryProject——w-data 用抽屉内复选框列表替代弹窗，这些搜索与列没有对应。
 - 列表交互：列显隐配置（getColumnVisibility）、列排序（handleSortChange 与创建时间列）、行多选（handleSelectionChange）、routeTo 跳转辅助——w-data 列表为固定列、固定倒序、逐行操作。
-- 关联控制器的 7 个端点（`/da/dataSourceProjectRel/*`）：快照前端零引用，w-data 无对应端点，项目关联能力由数据源新增/修改的 projectIds 承担；独立关联管理是否收窄保留范围由所有者决定。
 
 ## 残余
 
