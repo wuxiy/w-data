@@ -45,7 +45,7 @@ audit-rounds: 0
 - [x] WI39 数据源与资产基础域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8; Evidence: `docs/logs/2026/12-07-qdata-migration.md`)
 - [x] WI17 对照 qData 资产与研发两个入口的项目语义 (Owner: `docs/requirements/qdata-capability-preservation.md`; Evidence: `docs/logs/2026/12-07-qdata-migration.md`)
 - [ ] WI18 以真实隔离 Doris 验证连接、权限和元数据，并接入 Doris 及其他数据源类型 (Owner: `docs/design/datasource-management.md`; deps: WI17)
-- [ ] WI19 普通成员经真实后端使用数据源的浏览器全流程验证 (Owner: `docs/design/datasource-management.md`; deps: WI17)（所有者 2026-12-07 决定：原范围里的数据源导入导出按有意不同结案，删除数据源前的任务引用检查归 WI21）
+- [x] WI19 普通成员经真实后端使用数据源的浏览器全流程验证 (Owner: `docs/design/datasource-management.md`; deps: WI17; Evidence: `docs/logs/2026/12-11-qdata-migration.md`)（所有者 2026-12-07 决定：原范围里的数据源导入导出按有意不同结案，删除数据源前的任务引用检查归 WI21）
 
 ### M5 — P3 批集成与调度
 

@@ -1,0 +1,704 @@
+import { randomBytes } from 'node:crypto'
+
+import { expect, test as base, type Page } from '@playwright/test'
+
+import {
+  apiCall,
+  encryptPassword,
+  loginViaUiAs,
+  memberSession,
+  readPublicClientConfig,
+  requireData,
+  type Session
+} from './member-api'
+import { discardPageContentOnFailure, responseFailure } from './safe-diagnostics'
+import { sidebar } from './selectors'
+
+// 一个普通成员会话贯穿全部用例，以验证登录后撤权立即生效。
+const test = base.extend<{ page: Page }, { sharedPage: Page }>({
+  sharedPage: [
+    async ({ browser }, use) => {
+      const context = await browser.newContext({
+        baseURL: 'http://localhost:5173',
+        viewport: { width: 1440, height: 900 }
+      })
+      const page = await context.newPage()
+      await use(page)
+      await context.close()
+    },
+    { scope: 'worker' }
+  ],
+  page: async ({ sharedPage }, use) => {
+    await use(sharedPage)
+  }
+})
+test.describe.configure({ mode: 'serial' })
+
+/*
+ * WI19：普通成员经真实后端使用数据源的浏览器全流程（11 条，串行、状态前后衔接）。
+ * 必须经仓库根的 scripts/isolated-stack.sh 运行：它拉起隔离 Admin（18100）与业务服务（8100），
+ * 并导出本文件需要的全部环境变量。准备与清理只经接口、以管理员身份进行；
+ * 用例不打印令牌、口令与主密钥。
+ */
+
+const ADMIN_URL = process.env.WDATA_ADMIN_URL
+const BUSINESS_URL = process.env.WDATA_BUSINESS_URL
+const MEMBER_USERNAME = process.env.E2E_MEMBER_USERNAME
+const MEMBER_PASSWORD = process.env.E2E_MEMBER_PASSWORD
+
+const PREFIX = 'wi19_e2e_'
+// ContiNew 覆盖层菜单种子：…017 数据资产目录、…018 数据连接，…019 list、…020 query、
+// …021 add、…022 edit、…024 test、…025 assign；…001 基础管理、…002 项目管理、…003 att:project:list、
+// …004 att:project:query。不给 …023 remove（删除）。
+const ROLE_A_MENUS = [
+  '900000000000000017',
+  '900000000000000018',
+  '900000000000000019',
+  '900000000000000020',
+  '900000000000000021',
+  '900000000000000022',
+  '900000000000000024',
+  '900000000000000025',
+  '900000000000000001',
+  '900000000000000002',
+  '900000000000000003',
+  '900000000000000004'
+]
+const ROLE_B_MENUS = ['900000000000000017', '900000000000000018', '900000000000000019', '900000000000000020']
+
+interface AdminSession extends Session {
+  userId: string
+}
+
+interface DataSourceRecord {
+  id: string
+  datasourceName: string
+  datasourceType: string
+  ip: string
+  port: number
+  database: string
+  schema: string
+  username: string
+  sslMode: string
+  description: string | null
+  remark: string | null
+  validFlag: string
+  projectIds: string[]
+  hasPassword: boolean
+}
+
+const state = {
+  admin: null as AdminSession | null,
+  roleA: '',
+  roleB: '',
+  memberId: '',
+  p1: '',
+  p1Name: 'wi19_p1',
+  p2: '',
+  p2Name: 'wi19_p2',
+  p3: '',
+  p3Name: 'wi19_p3',
+  r1: '',
+  dtId: '',
+  dtName: `${PREFIX}dt`,
+  duId: '',
+  duName: `${PREFIX}du`,
+  duDesc: 'wi19 权限套件他人数据源',
+  m1Id: '',
+  m1Name: `${PREFIX}m1`,
+  m1Renamed: `${PREFIX}m1r`
+}
+
+async function adminLogin(): Promise<AdminSession> {
+  const { clientId, publicKey } = readPublicClientConfig()
+  const res = await apiCall(ADMIN_URL!, null, 'POST', '/auth/login', {
+    clientId,
+    authType: 'ACCOUNT',
+    username: process.env.E2E_USERNAME!,
+    password: encryptPassword(publicKey, process.env.E2E_PASSWORD!)
+  })
+  const data = res.envelope?.data as { accessToken?: string; tenantId?: number | string } | undefined
+  if (res.status !== 200 || res.envelope?.success !== true || typeof data?.accessToken !== 'string') {
+    throw responseFailure('管理员登录失败', res.status)
+  }
+  const session: AdminSession = {
+    token: data.accessToken,
+    tenantId: data.tenantId == null ? '0' : String(data.tenantId),
+    userId: ''
+  }
+  const me = await requireData(ADMIN_URL!, session, 'GET', '/wdata-identity/me', undefined, '读取当前用户')
+  session.userId = String((me as { id: number | string }).id)
+  return session
+}
+
+async function createPlatformRole(admin: AdminSession, name: string, code: string, menuIds: string[]): Promise<string> {
+  const created = await requireData(
+    ADMIN_URL!,
+    admin,
+    'POST',
+    '/system/role',
+    { name, code, sort: 90, description: 'WI19 权限套件', dataScope: 1 },
+    `创建平台角色 ${name}`
+  )
+  const id = String((created as { id: number | string }).id)
+  if (code === 'wi19_ds_operator') state.roleA = id
+  else state.roleB = id
+  await requireData(
+    ADMIN_URL!,
+    admin,
+    'PUT',
+    `/system/role/${id}/permission`,
+    { roleId: id, menuIds, menuCheckStrictly: false },
+    `授予角色 ${name} 菜单`
+  )
+  return id
+}
+
+async function createMemberUser(
+  admin: AdminSession,
+  username: string,
+  password: string,
+  roleIds: string[]
+): Promise<string> {
+  const { publicKey } = readPublicClientConfig()
+  const tree = await requireData(ADMIN_URL!, admin, 'GET', '/system/dept/tree', undefined, '读取部门树')
+  const first = (tree as Array<{ id: number | string } | undefined>)[0]
+  if (!first) throw new Error('部门树为空，无法确定普通成员的所属部门')
+  const created = await requireData(
+    ADMIN_URL!,
+    admin,
+    'POST',
+    '/system/user',
+    {
+      username,
+      nickname: 'wi19权限套件成员',
+      password: encryptPassword(publicKey, password),
+      gender: 1,
+      deptId: first.id,
+      roleIds
+    },
+    '创建普通成员'
+  )
+  return String((created as { id: number | string }).id)
+}
+
+async function createProject(admin: AdminSession, name: string): Promise<string> {
+  const data = await requireData(
+    BUSINESS_URL!,
+    admin,
+    'POST',
+    '/wdata/projects',
+    { name, managerId: admin.userId, description: 'WI19 权限套件项目', validFlag: '1', remark: null },
+    `创建项目 ${name}`
+  )
+  return String((data as { id: number | string }).id)
+}
+
+function datasourceInput(overrides: Partial<Record<string, unknown>>): Record<string, unknown> {
+  return {
+    datasourceType: 'PostgreSQL',
+    ip: process.env.WDATA_E2E_TARGET_HOST ?? '127.0.0.1',
+    port: Number(process.env.WDATA_E2E_TARGET_PORT ?? 0),
+    database: process.env.WDATA_E2E_TARGET_DATABASE ?? '',
+    schema: process.env.WDATA_E2E_TARGET_SCHEMA ?? 'public',
+    username: process.env.WDATA_E2E_TARGET_USERNAME ?? '',
+    sslMode: 'disable',
+    description: 'WI19 权限套件',
+    remark: '',
+    ...overrides
+  }
+}
+
+test.beforeAll(async () => {
+  const missing = [
+    'WDATA_ADMIN_URL',
+    'WDATA_BUSINESS_URL',
+    'E2E_USERNAME',
+    'E2E_PASSWORD',
+    'E2E_MEMBER_USERNAME',
+    'E2E_MEMBER_PASSWORD'
+  ].filter(name => !process.env[name])
+  if (missing.length > 0) {
+    throw new Error(
+      `缺少环境变量 ${missing.join('、')}。本套件必须在仓库根经 scripts/isolated-stack.sh 运行：` +
+        '它会拉起隔离 Admin 与业务服务并导出这些变量。'
+    )
+  }
+
+  const admin = await adminLogin()
+  state.admin = admin
+  state.roleA = await createPlatformRole(admin, '数据源操作员', 'wi19_ds_operator', ROLE_A_MENUS)
+  state.roleB = await createPlatformRole(admin, '数据源只读', 'wi19_ds_reader', ROLE_B_MENUS)
+  state.memberId = await createMemberUser(admin, MEMBER_USERNAME!, MEMBER_PASSWORD!, [state.roleA])
+
+  state.p1 = await createProject(admin, state.p1Name)
+  state.p2 = await createProject(admin, state.p2Name)
+  state.p3 = await createProject(admin, state.p3Name)
+
+  // P1：M 是成员、任自定义角色 R1（只有查询）。P2：M 是成员、任系统项目管理员角色 gly。
+  await requireData(
+    BUSINESS_URL!,
+    admin,
+    'POST',
+    `/wdata/projects/${state.p1}/members`,
+    { userId: state.memberId },
+    'P1 添加成员'
+  )
+  const r1 = await requireData(
+    BUSINESS_URL!,
+    admin,
+    'POST',
+    `/wdata/projects/${state.p1}/roles`,
+    {
+      name: 'wi19_reader',
+      code: 'wi19_reader',
+      sort: 1,
+      status: '0',
+      description: 'WI19 权限套件只读项目角色',
+      permissions: ['att:project:query', 'da:dataSource:query']
+    },
+    'P1 创建项目角色 R1'
+  )
+  state.r1 = String((r1 as { id: number | string }).id)
+  await requireData(
+    BUSINESS_URL!,
+    admin,
+    'PUT',
+    `/wdata/projects/${state.p1}/members/${state.memberId}/roles`,
+    { roleIds: [state.r1] },
+    'P1 给成员派角色 R1'
+  )
+  await requireData(
+    BUSINESS_URL!,
+    admin,
+    'POST',
+    `/wdata/projects/${state.p2}/members`,
+    { userId: state.memberId },
+    'P2 添加成员'
+  )
+  const p2Roles = await requireData(
+    BUSINESS_URL!,
+    admin,
+    'GET',
+    `/wdata/projects/${state.p2}/roles`,
+    undefined,
+    'P2 角色列表'
+  )
+  const gly = (p2Roles as Array<{ id: number | string; code: string; system?: boolean }>).find(
+    role => role.code === 'gly' || role.system === true
+  )
+  if (!gly) throw new Error('P2 未找到系统项目管理员角色 gly')
+  await requireData(
+    BUSINESS_URL!,
+    admin,
+    'PUT',
+    `/wdata/projects/${state.p2}/members/${state.memberId}/roles`,
+    { roleIds: [String(gly.id)] },
+    'P2 给成员派系统管理员角色'
+  )
+
+  // D_t：启用、指向目标库（口令正确，服务端启用时会真实连接），分配 P1 与 P3。
+  const dt = await requireData(
+    BUSINESS_URL!,
+    admin,
+    'POST',
+    '/wdata/datasources',
+    datasourceInput({
+      datasourceName: state.dtName,
+      password: process.env.WDATA_E2E_TARGET_PASSWORD,
+      description: 'WI19 权限套件目标库数据源',
+      validFlag: '1',
+      projectIds: [state.p1, state.p3]
+    }),
+    '创建数据源 D_t'
+  )
+  state.dtId = String((dt as { id: number | string }).id)
+  // D_u：停用、不分配，由管理员创建（M 不是创建者）。
+  const du = await requireData(
+    BUSINESS_URL!,
+    admin,
+    'POST',
+    '/wdata/datasources',
+    datasourceInput({
+      datasourceName: state.duName,
+      username: 'wi19_du',
+      password: randomBytes(12).toString('hex'),
+      description: state.duDesc,
+      validFlag: '0',
+      projectIds: []
+    }),
+    '创建数据源 D_u'
+  )
+  state.duId = String((du as { id: number | string }).id)
+})
+
+async function cleanupViaApi(): Promise<void> {
+  const admin = state.admin
+  const leftovers: string[] = []
+  const remove = async (base: string, path: string, label: string, body?: unknown, allow404 = false) => {
+    try {
+      const res = await apiCall(base, admin!, 'DELETE', path, body)
+      if (!(allow404 && res.status === 404) && (res.status !== 200 || res.envelope?.success !== true)) {
+        leftovers.push(`${label}失败：HTTP ${res.status}`)
+      }
+    } catch {
+      leftovers.push(`${label}请求异常`)
+    }
+  }
+  if (admin) {
+    // 先按前缀解除关联再删除测试里出现的数据源（含用例 3、10 经界面新建的）。
+    try {
+      const list = await apiCall(
+        BUSINESS_URL!,
+        admin,
+        'GET',
+        `/wdata/datasources?page=1&size=100&name=${encodeURIComponent(PREFIX)}`
+      )
+      const data = list.envelope?.data as { list?: DataSourceRecord[]; total?: number } | undefined
+      if (list.status !== 200 || list.envelope?.success !== true || !Array.isArray(data?.list)) {
+        throw responseFailure('数据源列表失败', list.status)
+      }
+      if (typeof data.total !== 'number' || data.total > data.list.length) {
+        throw new Error('数据源列表不完整，无法确认全部待清理数据')
+      }
+      const rows = data.list
+      for (const row of rows.filter(item => item.datasourceName.startsWith(PREFIX))) {
+        try {
+          const detail = await apiCall(BUSINESS_URL!, admin, 'GET', `/wdata/datasources/${row.id}`)
+          const cur = detail.envelope?.data as DataSourceRecord | undefined
+          if (detail.status === 200 && detail.envelope?.success === true && cur) {
+            const release = await apiCall(BUSINESS_URL!, admin, 'PUT', `/wdata/datasources/${row.id}`, {
+              datasourceName: cur.datasourceName,
+              datasourceType: cur.datasourceType,
+              ip: cur.ip,
+              port: cur.port,
+              database: cur.database,
+              schema: cur.schema,
+              username: cur.username,
+              password: null,
+              sslMode: cur.sslMode,
+              description: cur.description ?? '',
+              remark: cur.remark ?? '',
+              validFlag: cur.validFlag,
+              projectIds: []
+            })
+            if (release.status !== 200 || release.envelope?.success !== true)
+              leftovers.push(`数据源解除关联返回 HTTP ${release.status}`)
+          } else {
+            leftovers.push(`数据源详情读取失败：HTTP ${detail.status}`)
+          }
+          const del = await apiCall(BUSINESS_URL!, admin, 'DELETE', `/wdata/datasources/${row.id}`)
+          if (del.status !== 200 || del.envelope?.success !== true) leftovers.push(`数据源删除返回 HTTP ${del.status}`)
+        } catch {
+          leftovers.push('数据源清理异常')
+        }
+      }
+      const remaining = await apiCall(
+        BUSINESS_URL!,
+        admin,
+        'GET',
+        `/wdata/datasources?page=1&size=100&name=${encodeURIComponent(PREFIX)}`
+      )
+      const remainingData = remaining.envelope?.data as { list?: DataSourceRecord[]; total?: number } | undefined
+      if (remaining.status !== 200 || remaining.envelope?.success !== true || !Array.isArray(remainingData?.list)) {
+        leftovers.push('清理后数据源列表读取失败，无法确认残留')
+      } else if (typeof remainingData.total !== 'number' || remainingData.total > remainingData.list.length) {
+        leftovers.push('清理后数据源列表不完整，无法确认残留')
+      } else if (remainingData.list.some(item => item.datasourceName.startsWith(PREFIX))) {
+        leftovers.push('清理后仍有测试前缀数据源')
+      }
+    } catch {
+      leftovers.push('按前缀清理数据源异常或列表不完整')
+    }
+    for (const projectId of [state.p1, state.p2]) {
+      if (!projectId || !state.memberId) continue
+      await remove(
+        BUSINESS_URL!,
+        `/wdata/projects/${projectId}/members/${state.memberId}`,
+        `项目 ${projectId} 成员移除`,
+        undefined,
+        true
+      )
+    }
+    if (state.p1 && state.r1) {
+      await remove(BUSINESS_URL!, `/wdata/projects/${state.p1}/roles/${state.r1}`, '项目角色 R1 删除', undefined, true)
+    }
+    for (const [name, projectId] of [
+      ['P1', state.p1],
+      ['P2', state.p2],
+      ['P3', state.p3]
+    ] as const) {
+      if (!projectId) continue
+      await remove(BUSINESS_URL!, `/wdata/projects/${projectId}`, `项目 ${name}（${projectId}）删除`)
+    }
+    if (state.memberId) {
+      await remove(ADMIN_URL!, '/system/user', '用户 M 删除', { ids: [state.memberId] })
+    }
+    const platformRoles = [state.roleA, state.roleB].filter(Boolean)
+    if (platformRoles.length > 0) {
+      await remove(ADMIN_URL!, '/system/role', '平台角色 A/B 删除', { ids: platformRoles })
+    }
+  } else {
+    leftovers.push('管理员会话不可用，接口清理无法进行')
+  }
+  if (leftovers.length > 0) throw new Error(`清理失败或有残留：${leftovers.join('；')}`)
+  else console.log('清理完成（数据源、成员、项目角色、项目、用户与平台角色均已删除）')
+}
+
+test.afterAll(async ({ sharedPage }) => {
+  try {
+    await cleanupViaApi()
+  } finally {
+    // 清理失败时同样不让页面内容落盘，见下方 afterEach 的说明。
+    await sharedPage.close().catch(() => {})
+  }
+})
+
+// 失败时不让页面内容落盘：Playwright 会把页面的可访问性快照写进 test-results/<用例>/error-context.md，
+// 其中有密码框的值与服务端消息。该处理须放在 afterEach（原因见 discardPageContentOnFailure）。
+test.afterEach(async ({ page }, testInfo) => {
+  await discardPageContentOnFailure(page, testInfo)
+})
+
+test('1 登录与菜单：普通成员只看到数据资产与基础管理', async ({ page }) => {
+  await loginViaUiAs(page, MEMBER_USERNAME!, MEMBER_PASSWORD!)
+  const sb = sidebar(page)
+  await expect(sb.getByText('数据资产', { exact: true })).toBeVisible()
+  await expect(sb.getByText('数据连接', { exact: true })).toBeVisible()
+  await expect(sb.getByText('基础管理', { exact: true })).toBeVisible()
+  await expect(sb.getByText('项目管理', { exact: true })).toBeVisible()
+  await expect(sb.getByText('系统管理', { exact: true })).toHaveCount(0)
+})
+
+test('2 列表与按钮：有测试连接、详情、表结构、编辑，没有删除', async ({ page }) => {
+  await page.goto('/asset/datasource')
+  const rowDt = page.getByRole('row').filter({ hasText: state.dtName })
+  await expect(rowDt).toBeVisible()
+  for (const name of ['测试连接', '详情', '表结构', '编辑']) {
+    await expect(rowDt.getByRole('button', { name })).toBeVisible()
+  }
+  await expect(rowDt.getByRole('button', { name: '删除' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '新增数据连接' })).toBeVisible()
+})
+
+test('3 新增：自动测试失败后只能停用保存', async ({ page }) => {
+  await page.goto('/asset/datasource')
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  await page.getByLabel('数据源名称 *').fill(state.m1Name)
+  await page.getByLabel('主机地址 *').fill(process.env.WDATA_E2E_TARGET_HOST!)
+  await page.getByLabel('端口 *').fill(process.env.WDATA_E2E_TARGET_PORT!)
+  await page.getByLabel('账号 *').fill(process.env.WDATA_E2E_TARGET_USERNAME!)
+  // 主机与端口在允许名单里，只有口令是错的：自动测试会真实连接并失败。
+  await page.getByLabel('密码 *').fill('wi19-wrong-password')
+  await page.getByLabel('数据库名 *').fill(process.env.WDATA_E2E_TARGET_DATABASE!)
+  // 使用不同的 Schema 避免与 D_t 的连接唯一键重复；连接失败由错误口令触发。
+  await page.getByLabel('Schema *').fill('wi19_member')
+  await page.getByLabel('描述 *').fill('权限套件用例三新建')
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page.getByRole('alertdialog')).toContainText('连接测试未通过')
+  await page.getByRole('button', { name: '停用并保存' }).click()
+  await expect(page.getByText('数据连接已创建')).toBeVisible()
+  const row = page.getByRole('row').filter({ hasText: state.m1Name })
+  await expect(row).toBeVisible()
+  await expect(row).toContainText('停用')
+  const list = await apiCall(
+    BUSINESS_URL!,
+    state.admin!,
+    'GET',
+    `/wdata/datasources?page=1&size=20&name=${encodeURIComponent(state.m1Name)}`
+  )
+  const found = ((list.envelope?.data as { list: DataSourceRecord[] } | undefined)?.list ?? []).find(
+    item => item.datasourceName === state.m1Name
+  )
+  if (!found) throw new Error(`用例三新建的数据源 ${state.m1Name} 未在列表接口中找到`)
+  state.m1Id = found.id
+  await expect.poll(() => state.m1Id, { message: '编号为空' }).not.toBe('')
+})
+
+test('4 项目复选框：P2 可勾选、P1 禁用、P3 不出现', async ({ page }) => {
+  await page.goto('/asset/datasource')
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  const p2Box = page.getByRole('checkbox', { name: state.p2Name })
+  await expect(p2Box).toBeEnabled()
+  await expect(page.getByRole('checkbox', { name: state.p1Name })).toBeDisabled()
+  await expect(page.getByRole('checkbox', { name: state.p3Name })).toHaveCount(0)
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+})
+
+test('5 分配与解除：编辑时分配到 P2 再解除', async ({ page }) => {
+  await page.goto('/asset/datasource')
+  const row = page.getByRole('row').filter({ hasText: state.m1Name })
+  await expect(row).toBeVisible()
+
+  await row.getByRole('button', { name: '编辑' }).click()
+  await page.getByRole('checkbox', { name: state.p2Name }).check()
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page.getByText('数据连接已更新')).toBeVisible()
+
+  await row.getByRole('button', { name: '详情' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText(state.p2Name)).toBeVisible()
+  await dialog.getByRole('button', { name: '关闭' }).click()
+
+  await row.getByRole('button', { name: '编辑' }).click()
+  await page.getByRole('checkbox', { name: state.p2Name }).setChecked(false)
+  const removalResponse = page.waitForResponse(
+    response => response.request().method() === 'PUT' && response.url().includes(`/wdata/datasources/${state.m1Id}`)
+  )
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  const removal = await removalResponse
+  expect(removal.request().postDataJSON().projectIds).toEqual([])
+  expect(removal.status()).toBe(200)
+  await expect(page.getByRole('dialog', { name: '编辑数据连接' })).toHaveCount(0)
+  const postRemoval = await apiCall(BUSINESS_URL!, await memberSession(page), 'GET', `/wdata/datasources/${state.m1Id}`)
+  expect(postRemoval.status).toBe(200)
+  const remainingProjects = (postRemoval.envelope?.data as DataSourceRecord | undefined)?.projectIds
+  expect(Array.isArray(remainingProjects) && remainingProjects.length === 0).toBe(true)
+
+  await row.getByRole('button', { name: '详情' }).click()
+  await expect(page.getByRole('dialog').getByText('未分配')).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: '关闭' }).click()
+})
+
+test('6 越权分配：界面对 P1 禁用，直接调用返回 403', async ({ page }) => {
+  await page.goto('/asset/datasource')
+  const row = page.getByRole('row').filter({ hasText: state.m1Name })
+  await row.getByRole('button', { name: '编辑' }).click()
+  await expect(page.getByRole('checkbox', { name: state.p1Name })).toBeDisabled()
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+
+  const member = await memberSession(page)
+  const detail = await apiCall(BUSINESS_URL!, member, 'GET', `/wdata/datasources/${state.m1Id}`)
+  expect(detail.status).toBe(200)
+  const cur = detail.envelope?.data as DataSourceRecord
+  const res = await apiCall(BUSINESS_URL!, member, 'PUT', `/wdata/datasources/${state.m1Id}`, {
+    datasourceName: cur.datasourceName,
+    datasourceType: cur.datasourceType,
+    ip: cur.ip,
+    port: cur.port,
+    database: cur.database,
+    schema: cur.schema,
+    username: cur.username,
+    password: null,
+    sslMode: cur.sslMode,
+    description: cur.description ?? '',
+    remark: cur.remark ?? '',
+    validFlag: cur.validFlag,
+    projectIds: [state.p1]
+  })
+  expect(res.status).toBe(403)
+})
+
+test('7 元数据发现的项目范围：下拉只有 P1，按 P3 直接调用返回 404', async ({ page }) => {
+  await page.goto('/asset/datasource')
+  await page.getByRole('row').filter({ hasText: state.dtName }).getByRole('button', { name: '表结构' }).click()
+  const projectSelect = page.getByLabel('项目', { exact: true })
+  await expect(projectSelect.locator('option').filter({ hasText: state.p1Name })).toHaveCount(1)
+  await expect(projectSelect.locator('option').filter({ hasText: state.p2Name })).toHaveCount(0)
+  await expect(projectSelect.locator('option').filter({ hasText: state.p3Name })).toHaveCount(0)
+  await projectSelect.selectOption({ label: state.p1Name })
+  await expect(page.getByLabel('Schema')).toHaveValue(process.env.WDATA_E2E_TARGET_SCHEMA!)
+  const tableSelect = page.getByLabel('数据表或视图')
+  await expect(tableSelect.locator('option').filter({ hasText: 'wd_e2e_orders' })).toHaveCount(1)
+  await expect(tableSelect.locator('option').filter({ hasText: 'wd_e2e_customers' })).toHaveCount(1)
+  await tableSelect.selectOption('wd_e2e_orders')
+  await expect(page.getByRole('row').filter({ hasText: 'order_name' })).toBeVisible()
+
+  const member = await memberSession(page)
+  const res = await apiCall(
+    BUSINESS_URL!,
+    member,
+    'GET',
+    `/wdata/datasources/${state.dtId}/schemas?projectId=${state.p3}`
+  )
+  expect(res.status).toBe(404)
+})
+
+test('8 撤销项目授权即时生效：移出 P1 后下拉不再可选，直接调用返回 404', async ({ page }) => {
+  const removed = await apiCall(
+    BUSINESS_URL!,
+    state.admin!,
+    'DELETE',
+    `/wdata/projects/${state.p1}/members/${state.memberId}`
+  )
+  expect(removed.status).toBe(200)
+
+  await page.goto('/asset/datasource')
+  await page.getByRole('row').filter({ hasText: state.dtName }).getByRole('button', { name: '表结构' }).click()
+  const projectSelect = page.getByLabel('项目', { exact: true })
+  await expect(projectSelect.locator('option').filter({ hasText: state.p1Name })).toHaveCount(0)
+
+  const member = await memberSession(page)
+  const res = await apiCall(
+    BUSINESS_URL!,
+    member,
+    'GET',
+    `/wdata/datasources/${state.dtId}/schemas?projectId=${state.p1}`
+  )
+  expect(res.status).toBe(404)
+})
+
+test('9 他人未分配的数据源：编辑保存被拒（403），详情仍是原值', async ({ page }) => {
+  await page.goto('/asset/datasource')
+  const rowDu = page.getByRole('row').filter({ hasText: state.duName })
+  await expect(rowDu).toBeVisible()
+  await rowDu.getByRole('button', { name: '编辑' }).click()
+  // 不改任何连接属性（停用、无分配），保存应由服务端按归属规则拒绝。
+  const rejectedSave = page.waitForResponse(
+    response => response.request().method() === 'PUT' && response.url().includes(`/wdata/datasources/${state.duId}`)
+  )
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  expect((await rejectedSave).status()).toBe(403)
+  await expect(page.getByText('未分配的数据源仅允许创建者管理')).toBeVisible()
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+
+  await rowDu.getByRole('button', { name: '详情' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText(state.duDesc)).toBeVisible()
+  await expect(dialog.getByText('未分配', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: '关闭' }).click()
+})
+
+test('10 自己未分配的数据源：改名保存成功', async ({ page }) => {
+  await page.goto('/asset/datasource')
+  const row = page.getByRole('row').filter({ hasText: state.m1Name })
+  await expect(row).toBeVisible()
+  await row.getByRole('button', { name: '编辑' }).click()
+  await page.getByLabel('数据源名称 *').fill(state.m1Renamed)
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page.getByText('数据连接已更新')).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: state.m1Renamed })).toBeVisible()
+})
+
+test('11 平台权限收回即时生效：按钮消失，直接调用新增返回 403', async ({ page }) => {
+  const res = await apiCall(ADMIN_URL!, state.admin!, 'PATCH', `/system/user/${state.memberId}/role`, {
+    roleIds: [state.roleB]
+  })
+  expect(res.status).toBe(200)
+  expect(res.envelope?.success).toBe(true)
+
+  await page.goto('/asset/datasource')
+  await expect(page.getByRole('button', { name: '新增数据连接' })).toHaveCount(0)
+  const rowDt = page.getByRole('row').filter({ hasText: state.dtName })
+  await expect(rowDt).toBeVisible()
+  await expect(rowDt.getByRole('button', { name: '测试连接' })).toHaveCount(0)
+  await expect(rowDt.getByRole('button', { name: '编辑' })).toHaveCount(0)
+  await expect(rowDt.getByRole('button', { name: '详情' })).toBeVisible()
+  await expect(rowDt.getByRole('button', { name: '表结构' })).toBeVisible()
+
+  const member = await memberSession(page)
+  const probe = await apiCall(
+    BUSINESS_URL!,
+    member,
+    'POST',
+    '/wdata/datasources',
+    datasourceInput({
+      datasourceName: `${PREFIX}probe11`,
+      password: randomBytes(12).toString('hex'),
+      description: '权限收回后的新增探测',
+      validFlag: '0',
+      projectIds: []
+    })
+  )
+  expect(probe.status).toBe(403)
+})

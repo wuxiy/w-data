@@ -3,7 +3,7 @@
 # loaded machine; each suite gets 3 independent cold-start runs, and every invocation rebuilds the app
 # and starts its own preview server. A run passes only when the command exits 0, a freshly written JSON
 # report exists, and the report holds exactly the suite's expected number of tests (project 3,
-# datasource 5), each passed within the duration limit.
+# datasource 8), each passed within the duration limit.
 #
 # Usage, from any directory inside the repository:
 #   WDATA_E2E_BROWSER=<chrome executable> bash scripts/verify-e2e-under-load.sh
@@ -23,7 +23,7 @@ pid_file="$work_dir/busy-loops.pid"
 busy_loop_count=16
 rounds=3
 expected_tests_project=3
-expected_tests_datasource=5
+expected_tests_datasource=8
 max_test_ms=15000
 # Not a substring of this script's name or path, so the marker can never match the script itself.
 marker=wdata-e2e-busy-loop-9c4e7a

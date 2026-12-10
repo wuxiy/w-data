@@ -25,6 +25,10 @@ async function installFixture(page: Page, origin: string, options: { failTest?: 
   const saves: Array<{ method: string; body: Record<string, unknown> }> = []
   const metadataUrls: string[] = []
   let popupAttempts = 0
+  let detail = { ...source, projectIds: [...source.projectIds] }
+  let detailMode: 'normal' | 'hold' | 'fail' = 'normal'
+  let detailRequests = 0
+  let releaseDetail: (() => void) | undefined
   await page.addInitScript(() => {
     sessionStorage.setItem('continew.access-token', 'fixture-only-token')
     sessionStorage.setItem('continew.tenant-id', '0')
@@ -84,10 +88,16 @@ async function installFixture(page: Page, origin: string, options: { failTest?: 
       saves.push({ method: request.method(), body: request.postDataJSON() })
       if (options.failSave)
         return route.fulfill({ status: 500, json: { success: false, code: '500', msg: '保存失败' } })
+      detail = { ...detail, projectIds: request.postDataJSON().projectIds }
       return route.fulfill({ json: { success: true, data: null } })
     }
-    if (url.pathname === '/api/wdata/datasources/31' && request.method() === 'GET')
-      return route.fulfill({ json: { success: true, data: source } })
+    if (url.pathname === '/api/wdata/datasources/31' && request.method() === 'GET') {
+      detailRequests += 1
+      if (detailMode === 'hold') await new Promise<void>(resolve => (releaseDetail = resolve))
+      if (detailMode === 'fail')
+        return route.fulfill({ status: 500, json: { success: false, code: '500', msg: '详情读取失败' } })
+      return route.fulfill({ json: { success: true, data: detail } })
+    }
     if (url.pathname.startsWith('/api/wdata/datasources/31/')) {
       metadataUrls.push(url.pathname + url.search)
       if (url.pathname.endsWith('/schemas')) return route.fulfill({ json: { success: true, data: ['public'] } })
@@ -117,8 +127,71 @@ async function installFixture(page: Page, origin: string, options: { failTest?: 
       return route.abort('blockedbyclient')
     return route.continue()
   })
-  return { saves, metadataUrls, popupAttempts: () => popupAttempts }
+  return {
+    saves,
+    metadataUrls,
+    popupAttempts: () => popupAttempts,
+    setDetailMode: (mode: 'normal' | 'hold' | 'fail') => (detailMode = mode),
+    detailRequests: () => detailRequests,
+    releaseDetail: () => releaseDetail?.()
+  }
 }
+
+async function cacheThenRemoveProjects(page: Page) {
+  await page.goto('/asset/datasource')
+  const row = page.getByRole('row').filter({ hasText: '仓库连接' })
+  await row.getByRole('button', { name: '详情' }).click()
+  await expect(page.getByRole('dialog', { name: '数据连接详情' }).getByText('项目甲')).toBeVisible()
+  await page.getByRole('dialog', { name: '数据连接详情' }).getByRole('button', { name: '关闭' }).click()
+  await row.getByRole('button', { name: '编辑' }).click()
+  await page.getByRole('checkbox', { name: '项目甲' }).uncheck()
+  await page.getByRole('checkbox', { name: '项目 2（未显示在当前项目列表）' }).click()
+  const saved = page.waitForResponse(
+    response => response.request().method() === 'PUT' && response.url().endsWith('/api/wdata/datasources/31')
+  )
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await saved
+  await expect(page.getByRole('dialog', { name: '编辑数据连接' })).toHaveCount(0)
+  return row
+}
+
+test('解除项目后重新打开详情获取最新数据', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin)
+  const row = await cacheThenRemoveProjects(page)
+  expect(fixture.saves[0].body.projectIds).toEqual([])
+  await row.getByRole('button', { name: '详情' }).click()
+  await expect(page.getByRole('dialog', { name: '数据连接详情' }).getByText('未分配')).toBeVisible()
+  expect(fixture.detailRequests()).toBe(2)
+})
+
+test('详情刷新等待响应时不展示旧项目', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin)
+  const row = await cacheThenRemoveProjects(page)
+  fixture.setDetailMode('hold')
+  await row.getByRole('button', { name: '详情' }).click()
+  try {
+    await expect.poll(fixture.detailRequests).toBe(2)
+    const dialog = page.getByRole('dialog', { name: '数据连接详情' })
+    await expect(dialog.getByText('正在加载…')).toBeVisible()
+    await expect(dialog.getByText('项目甲')).toHaveCount(0)
+  } finally {
+    fixture.releaseDetail()
+  }
+  await expect(page.getByRole('dialog', { name: '数据连接详情' }).getByText('未分配')).toBeVisible()
+})
+
+test('详情刷新失败时不展示旧项目并可重试', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin)
+  const row = await cacheThenRemoveProjects(page)
+  fixture.setDetailMode('fail')
+  await row.getByRole('button', { name: '详情' }).click()
+  const dialog = page.getByRole('dialog', { name: '数据连接详情' })
+  await expect(dialog.getByRole('button', { name: '加载失败，重试' })).toBeVisible()
+  await expect(dialog.getByText('项目甲')).toHaveCount(0)
+  fixture.setDetailMode('normal')
+  await dialog.getByRole('button', { name: '加载失败，重试' }).click()
+  await expect(dialog.getByText('未分配')).toBeVisible()
+})
 
 test('新增连接测试失败后只能确认保存为停用', async ({ page, baseURL }) => {
   const fixture = await installFixture(page, new URL(baseURL!).origin, { failTest: true })

@@ -49,6 +49,10 @@ pnpm check    # 依次执行下列五条，任一步失败即中断
 
 两条 w-data 模拟接口的浏览器回归是 `pnpm e2e:project` 与 `pnpm exec playwright test -c playwright.datasource.config.ts`：每次运行先执行生产构建，再由预览服务器在 `127.0.0.1:5173` 提供页面，接口全部由用例模拟，不需要后端。浏览器经 `WDATA_E2E_BROWSER` 指定（未设置时用 Playwright 自带的浏览器）；5173 必须空闲，被占用时命令直接失败，不复用已有的服务器；不得与 `pnpm check`（同样写构建输出目录）或其他 Playwright 套件（同样用 5173）并发运行。
 
+普通成员数据源的真实后端套件（`pnpm e2e:permissions`，对应 `playwright.permissions.config.ts` 与 `e2e/datasource-permissions.spec.ts`）不在此目录内直接运行：必须在仓库根经 `scripts/isolated-stack.sh` 运行（运行器拉起隔离 Admin、业务服务与目标库并导出后端地址与普通成员账号），它复用 5173，同样不得与其他套件并发。
+
+这条套件的泄漏回归是 `pnpm e2e:diagnostics`（`e2e/safe-diagnostics.check.mjs` 驱动 `e2e/safe-diagnostics.spec.ts`，与真实套件共用 `playwright.permissions.config.ts`、`e2e/member-api.ts` 与 `e2e/safe-diagnostics.ts`）：它用运行时生成的合成哨兵和回环桩服务重放三条泄漏路径——密码填写失败、服务端异常消息、失败时写入测试产物的页面快照——并检查 WI17 探针对服务端消息与 SQL 通道输出的处理。不需要后端、不占 5173，需要 `WDATA_E2E_BROWSER`。改动上述共用文件或 `scripts/verify-datasource-association.mjs` 后要重跑；失败时只报告哨兵命中的位置，不要把哨兵贴进文档。
+
 oxfmt 会重排代码（含 JSX 折行），改动会波及你没动过的行。**提交前先跑 `pnpm fmt`**，避免把格式化噪声混进功能提交。
 
 本文件不受格式检查约束：`.oxfmtrc.json` 的 `ignorePatterns` 已排除 `**/AGENTS.md`，修改它无需跑 `pnpm fmt`。

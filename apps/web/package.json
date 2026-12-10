@@ -20,6 +20,8 @@
     "check": "pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "e2e:typecheck": "tsc --noEmit -p e2e/tsconfig.json",
     "e2e": "pnpm e2e:typecheck && playwright test",
+    "e2e:permissions": "playwright test -c playwright.permissions.config.ts",
+    "e2e:diagnostics": "node e2e/safe-diagnostics.check.mjs",
     "e2e:project": "playwright test -c playwright.project.config.ts"
   },
   "dependencies": {

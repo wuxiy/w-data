@@ -35,14 +35,13 @@ QDATA_SNAPSHOT_DIR=<快照目录> node scripts/qdata-reference/ledger.mjs --chec
 ### menus.csv
 - 总行数: 14
 - 已映射: 9
-- 未映射: 4
-- 有意不同: 1
+- 有意不同: 5
 ### apis.csv
 - 总行数: 29
 - 已实现并验证: 7
 - 部分实现: 1
-- 未实现: 3
-- 有意不同: 9
+- 未实现: 1
+- 有意不同: 11
 - 归属其他域: 9
 ### fields.csv
 - 总行数: 33
@@ -53,8 +52,8 @@ QDATA_SNAPSHOT_DIR=<快照目录> node scripts/qdata-reference/ledger.mjs --chec
 - 已实现并验证: 23
 - 已实现待验证: 32
 - 部分实现: 4
-- 未实现: 36
-- 有意不同: 14
+- 未实现: 30
+- 有意不同: 20
 - 归属其他域: 10
 ### types.csv
 - 总行数: 23
@@ -78,7 +77,7 @@ QDATA_SNAPSHOT_DIR=<快照目录> node scripts/qdata-reference/ledger.mjs --chec
 按工作项归类的未决项（`owner_ledger` 或 `note` 已写明承接方）：
 
 - WI18（Doris 与其他数据源类型）：`types.csv` 的 22 个 `未实现` 常量、类型筛选与字典标签列、OSS 组与 Kafka/HDFS config 参数组的表单项。
-- WI19（导入导出与任务引用检查）：`apis.csv` 的 export、importData 两行与 `DELETE /da/dataSource/{ids}/{type}` 行（任务引用检查；删除保持先解除分配是有意不同之处），`menus.csv` 的 2341、2342、2528、2529 四行，`pages.csv` 的 handleExport、handleImport、importTemplate、submitFileForm、handleFileUploadProgress、handleFileSuccess 六行与 removeDppOrDa 行（任务引用检查）。
+- WI21（删除数据源前的任务引用检查）：`apis.csv` 的 `DELETE /da/dataSource/{ids}/{type}` 行（部分实现，w-data 删除保持先解除分配）与 `pages.csv` 的 removeDppOrDa 行；任务引用检查随数据研发任务的功能实现。
 - WI9、WI14（qData 参考环境）：运行态才能确认的条目（实际可见性、隐藏路由、运行期表现）标 `待参考环境核验`；本次静态对照没有出现该状态的行。
 - WI40（数据研发与集成域台账）：研发入口页面与行为的逐项对照；本台账只登记两个入口共用接口与权限串的事实及 588 行差异。
 

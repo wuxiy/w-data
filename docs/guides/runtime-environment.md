@@ -78,6 +78,20 @@ SPRING_LIQUIBASE_CHANGE_LOG=classpath:/db/changelog/db.changelog-wdata-postgresq
 
    配置以 `pnpm exec vite --host localhost --port 5173 --strictPort` 启动开发服务器并把 `VITE_API_BASE_URL` 指向断线注入代理，由用例在测试内启动代理，不复用已存在的服务器。业务服务未运行时开发代理会对 `/api/wdata/` 打印连接失败，与用例无关。
 
+### 用隔离全栈运行真实后端套件
+
+在仓库根目录通过 `/scripts/isolated-stack.sh` 启动一次性环境并运行命令。前提是隔离容器 `wdata-p2-local-20261204`、`wdata-p2-local-redis-20261204` 均已停止，Admin 与业务服务的可运行包已构建，5173、18100、8100 端口空闲，并可找到 JDK 21 与 JDK 17。Admin 包默认位于被忽略目录下的 continew-admin-wi3/continew-server/target/continew-admin.jar，可用 `WDATA_ADMIN_JAR` 覆盖；浏览器可用 `WDATA_E2E_BROWSER` 指定。
+
+```bash
+bash scripts/isolated-stack.sh bash -c 'node scripts/verify-datasource-association.mjs && cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'
+```
+
+运行器导出 `WDATA_ADMIN_URL`、`WDATA_BUSINESS_URL`、`E2E_USERNAME`、`E2E_PASSWORD`、`E2E_MEMBER_USERNAME`、`E2E_MEMBER_PASSWORD`、`WDATA_E2E_TARGET_HOST`、`WDATA_E2E_TARGET_PORT`、`WDATA_E2E_TARGET_DATABASE`、`WDATA_E2E_TARGET_SCHEMA`、`WDATA_E2E_TARGET_USERNAME`、`WDATA_E2E_TARGET_PASSWORD` 和 `WDATA_PROBE_SQL_COMMAND`；凭据在运行时生成或从环境读取。启动前以主机级目录锁互斥；如果锁残留，先人工核对持有进程及隔离资源的实际状态，再决定是否移除，不能自动抢锁。PostgreSQL 就绪等待默认最多 60 秒，可用 `WDATA_PG_READY_TIMEOUT_SECONDS` 设置 1 至 300 秒。运行器退出时先停止本次所运行命令的进程树，再按所记录的进程号停止服务、删除一次性数据库及角色、清理使用过的 Redis 库并停止其启动的两个容器；清理失败返回非零并提示检查隔离资源，前置条件不满足时退出码为 2。进程树只在命令仍在运行时才需要处理，也就是运行器收到 TERM、INT 或 HUP 被中断的时候：运行器先取一次进程表快照，核对命令进程仍是自己的直接子进程（编号已属于别的进程的不处理，并报告清理失败），算出以它为根的全部后代并记下各自的启动时间，然后只对这些进程发 TERM、最多等 5 秒，对仍存活且启动时间未变的升级 KILL，最后确认全部退出。停止业务服务与 Admin 前同样核对其编号仍是运行器的直接子进程。运行器不按进程名、端口或全局模式查找进程，不影响无关进程；Playwright 以 detached 方式启动、自成一个会话与进程组的浏览器进程也是 Playwright 进程的子进程，同样在清理之列。这条保证有两处覆盖不到：命令在清理开始前已经自己退出时，它留下的后代无法再可靠识别，运行器不处理；某个被跟踪的进程在两次快照之间既派生子进程又自己退出时，那个子进程同样无法识别。启动时间只精确到秒，核对与发信号之间也有极短的间隔，同样属于残余。这两类残留与不可捕获的强制终止、宿主崩溃留下的资源一样，需要人工核对后处理。为避免凭据随错误输出落盘，Admin 和业务服务的原始控制台输出不写入运行器日志。普通成员套件须通过运行器执行，WI17 探针也可单独经运行器执行。
+
+运行器的清理、锁与日志脱敏由替身测试覆盖，它不接真实 Docker：在仓库根运行 `bash scripts/test-isolated-stack.sh`，临时目录建在系统临时目录下，结束后由脚本自行删除。
+
+普通成员套件与探针不把口令、服务端消息带进 reporter 输出、测试产物与日志，这一点由泄漏回归守住：在 `apps/web` 内运行 `pnpm e2e:diagnostics`（设置 `WDATA_E2E_BROWSER`；它用运行时生成的合成哨兵与回环桩服务，不需要后端、不占 5173，但与其他 Playwright 套件共用同一个测试产物目录，不得并发）。Playwright 在用例失败时会把页面的可访问性快照写进测试产物，其中可能有密码框的值与页面上的服务端消息；没有受支持的配置项可以关掉这份产物（1.65.1 的源码里有一个未写入文档的环境变量 `PLAYWRIGHT_NO_COPY_PROMPT`，能关掉整页快照，但关不掉断言失败时附在错误上的快照）。权限套件不依赖它，靠 `afterEach` 在失败时丢弃附在错误上的快照并关闭页面——页面关闭后框架取不到页面，整页快照也就不会生成。改动 `apps/web/e2e/member-api.ts`、`apps/web/e2e/safe-diagnostics.ts`、`apps/web/playwright.permissions.config.ts` 或 `/scripts/verify-datasource-association.mjs` 后要重跑泄漏回归，它对重新引入泄漏的实现会失败。
+
 ### 在隔离实例上运行数据源项目关联探针
 
 数据源项目关联的行为契约见 `docs/design/datasource-management.md` 的“入口与项目语义”一节。探针 `/scripts/verify-datasource-association.mjs` 只对隔离环境运行，前提是 Admin 与业务服务都按前文启动、业务服务指向一次性业务库，且登录验证码已按上文两步关闭。
@@ -90,7 +104,7 @@ node scripts/verify-datasource-association.mjs
 
 必需环境变量：`WDATA_ADMIN_URL`（如 `http://127.0.0.1:18100`）、`WDATA_BUSINESS_URL`（如 `http://127.0.0.1:8100`）、`E2E_USERNAME` 与 `E2E_PASSWORD`（上游初始化数据里的开发账号，即 `apps/web/e2e/helpers.ts` 中二者的默认值）、`WDATA_PROBE_SQL_COMMAND`（JSON 数组形式的一条命令前缀，它从标准输入读 SQL、把结果按行输出且不带表头与行数，例如 `["docker","exec","-i","<PostgreSQL 隔离容器>","psql","-U","postgres","-d","<一次性业务库>","-tA","-v","ON_ERROR_STOP=1"]`）。可选的 `WDATA_ADMIN_ALLOWED_ORIGIN` 覆盖探针全部请求携带的来源（默认 `http://localhost:5173`）；可选的 `WDATA_ADMIN_TENANT_ID` 在登录响应不含租户编号时兜底。缺任一必需变量 exit=2。
 
-九个检查全部通过 exit=0；任一检查失败 exit=1，脚本此时仍会解除残留关联、删除自己创建的合成数据源与项目，并报告清理结果与残留编号；前置失败（环境变量缺失、登录失败、服务不可达、SQL 通道自检失败——`SELECT 1` 不是 `1`，或 `da_datasource_project_rel` 所在的模式不是恰好一个）exit=2。脚本只新建并删除自己的合成项目与数据源，不碰其他数据；不打印令牌、口令与主密钥，结束时登出使令牌失效。
+九个检查全部通过 exit=0；任一检查失败 exit=1，脚本此时仍会解除残留关联、删除自己创建的合成数据源与项目，并报告清理结果与残留编号；前置失败（环境变量缺失、登录失败、服务不可达、SQL 通道自检失败——`SELECT 1` 不是 `1`，或 `da_datasource_project_rel` 所在的模式不是恰好一个）exit=2。脚本只新建并删除自己的合成项目与数据源，不碰其他数据；不打印令牌、口令与主密钥，也不输出服务端返回的 `msg`、`code` 与 SQL 通道的标准输出、标准错误——失败时只报告方法与路径、HTTP 状态码或退出码，探针自定义错误以外的异常一律替换成固定文字；结束时登出使令牌失效。
 
 ## 业务服务与工作台
 

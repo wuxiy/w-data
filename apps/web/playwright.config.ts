@@ -60,11 +60,16 @@ export default defineConfig({
       name: 'smoke',
       // websocket-reconnect 需要真实 Admin 与断线注入代理，由 playwright.websocket.config.ts 单独运行；
       // datasource 与 project 三条 spec 是 w-data 模拟用例，由 playwright.datasource.config.ts
-      // 与 playwright.project.config.ts 对生产包覆盖，这里不再在开发服务器上重复运行
+      // 与 playwright.project.config.ts 对生产包覆盖，这里不再在开发服务器上重复运行；
+      // datasource-permissions 是普通成员的真实后端套件，必须经仓库根 scripts/isolated-stack.sh
+      // 由 playwright.permissions.config.ts 运行，不进默认套件；
+      // safe-diagnostics 是它的泄漏回归，经 e2e/safe-diagnostics.check.mjs 用同一份配置运行
       testIgnore: [
         /.*\.setup\.ts/,
         /websocket-reconnect\.spec\.ts/,
         /datasource\.spec\.ts/,
+        /datasource-permissions\.spec\.ts/,
+        /safe-diagnostics\.spec\.ts/,
         /project-(status|role-form|scheduler)\.spec\.ts/
       ],
       dependencies: ['setup']

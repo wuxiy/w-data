@@ -163,9 +163,7 @@ async function login(username, password) {
   const envelope = parseEnvelope(response)
   const accessToken = envelope?.data?.accessToken
   if (response.status !== 200 || envelope?.success !== true || typeof accessToken !== 'string') {
-    throw new ProbeError(
-      `login failed: HTTP ${response.status}, code ${envelope?.code ?? 'unknown'}, msg ${envelope?.msg ?? 'non-JSON body'}`
-    )
+    throw new ProbeError(`login failed: HTTP ${response.status}`)
   }
   const tenantId = envelope.data.tenantId == null ? process.env.WDATA_ADMIN_TENANT_ID : String(envelope.data.tenantId)
   if (tenantId == null || !/^[0-9]+$/.test(tenantId)) {
@@ -177,9 +175,9 @@ async function login(username, password) {
 /** Sends SQL through the documented channel; non-zero exit is a hard ProbeError. */
 function runSql(sql) {
   const result = spawnSync(sqlCommand[0], sqlCommand.slice(1), { input: sql, encoding: 'utf8' })
-  if (result.error) throw new ProbeError(`SQL 通道不可用：${result.error.message}`)
+  if (result.error) throw new ProbeError('SQL 通道不可用')
   if (result.status !== 0) {
-    throw new ProbeError(`SQL 通道返回非零退出码 ${result.status}：${String(result.stderr).trim().split('\n').at(-1) ?? ''}`)
+    throw new ProbeError(`SQL 通道返回非零退出码 ${result.status}`)
   }
   return String(result.stdout)
 }
@@ -194,7 +192,7 @@ async function main() {
       observed = await action()
       passed = true
     } catch (error) {
-      observed = error instanceof Error ? error.message : String(error)
+      observed = error instanceof ProbeError ? error.message : '操作异常（不输出未经信任的错误内容）'
     }
     results.push(passed)
     console.log(`检查 ${n}/${total} ${title}`)
@@ -216,7 +214,7 @@ async function main() {
   const meEnvelope = parseEnvelope(me)
   const userId = String(meEnvelope?.data?.id ?? '')
   if (me.status !== 200 || meEnvelope?.success !== true || !/^[0-9]+$/.test(userId)) {
-    throw new ProbeError(`GET /wdata-identity/me: HTTP ${me.status}, code ${meEnvelope?.code ?? 'unknown'}`)
+    throw new ProbeError(`GET /wdata-identity/me: HTTP ${me.status}`)
   }
 
   const business = async ({ method, path, body, headers = {} }) =>
@@ -229,13 +227,13 @@ async function main() {
 
     await runCheck(2, 'SQL 通道自检', '`SELECT 1` 返回 `1`；`da_datasource_project_rel` 所在的模式恰好一个', async () => {
       const one = runSql('SELECT 1;')
-      if (one.trim() !== '1') throw new ProbeError(`SELECT 1 返回 ${JSON.stringify(one)}，不是 1`)
+      if (one.trim() !== '1') throw new ProbeError('SELECT 1 未返回 1')
       const rows = runSql(`SELECT table_schema FROM information_schema.tables WHERE table_name='da_datasource_project_rel';`)
       const schemas = rows.split('\n').map(line => line.trim()).filter(Boolean)
       if (schemas.length !== 1) throw new ProbeError(`da_datasource_project_rel 所在模式数是 ${schemas.length}，不是恰好一个`)
-      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(schemas[0])) throw new ProbeError(`模式名形态异常：${schemas[0]}`)
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(schemas[0])) throw new ProbeError('模式名形态异常')
       schemaName = schemas[0]
-      return `SELECT 1 返回 1；模式 ${schemaName} 恰好一个，之后的 SQL 都带上它`
+      return 'SELECT 1 返回 1；模式恰好一个，之后的 SQL 都带上它'
     })
 
     await runCheck(3, '新建项目，负责人是当前用户', '创建成功', async () => {
@@ -253,7 +251,7 @@ async function main() {
       const envelope = parseEnvelope(response)
       const id = envelope?.data?.id
       if (response.status !== 200 || envelope?.success !== true || !/^[0-9]+$/.test(String(id))) {
-        throw new ProbeError(`POST /wdata/projects: HTTP ${response.status}, code ${envelope?.code ?? 'unknown'}, msg ${envelope?.msg ?? 'non-JSON body'}`)
+        throw new ProbeError(`POST /wdata/projects: HTTP ${response.status}`)
       }
       projectId = String(id)
       return `项目创建成功，编号 ${projectId}`
@@ -281,7 +279,7 @@ async function main() {
       const envelope = parseEnvelope(response)
       const id = envelope?.data?.id
       if (response.status !== 200 || envelope?.success !== true || !/^[0-9]+$/.test(String(id))) {
-        throw new ProbeError(`POST /wdata/datasources: HTTP ${response.status}, code ${envelope?.code ?? 'unknown'}, msg ${envelope?.msg ?? 'non-JSON body'}`)
+        throw new ProbeError(`POST /wdata/datasources: HTTP ${response.status}`)
       }
       datasourceId = String(id)
       const detail = await business({ method: 'GET', path: `/wdata/datasources/${datasourceId}` })
@@ -291,7 +289,7 @@ async function main() {
         throw new ProbeError(`GET /wdata/datasources/${datasourceId}: HTTP ${detail.status}`)
       }
       if (!Array.isArray(projectIds) || projectIds.length !== 1 || projectIds[0] !== projectId) {
-        throw new ProbeError(`详情项目列表是 ${JSON.stringify(projectIds)}，不是 [${projectId}]`)
+        throw new ProbeError('详情项目列表与预期不符')
       }
       return `数据源创建成功，编号 ${datasourceId}；详情项目列表恰为 [${projectId}]`
     })
@@ -299,10 +297,10 @@ async function main() {
     await runCheck(5, '把这条关联的 dpp_assigned 置为 1', 'SQL 更新恰好影响 1 行；读回 dpp_assigned=1、valid_flag=1', async () => {
       const update = runSql(`UPDATE ${schemaName}.da_datasource_project_rel SET dpp_assigned='1' `
         + `WHERE datasource_id=${datasourceId} AND project_id=${projectId};`)
-      if (update.trim() !== 'UPDATE 1') throw new ProbeError(`更新影响行标记是 ${JSON.stringify(update)}，不是 UPDATE 1`)
+      if (update.trim() !== 'UPDATE 1') throw new ProbeError('更新影响行标记不是 UPDATE 1')
       const back = runSql(`SELECT dpp_assigned || '/' || valid_flag FROM ${schemaName}.da_datasource_project_rel `
         + `WHERE datasource_id=${datasourceId} AND project_id=${projectId};`)
-      if (back.trim() !== '1/1') throw new ProbeError(`读回 ${JSON.stringify(back)}，不是 1/1`)
+      if (back.trim() !== '1/1') throw new ProbeError('关联标记读取结果不是 1/1')
       return 'UPDATE 1；读回 dpp_assigned=1、valid_flag=1'
     })
 
@@ -319,16 +317,16 @@ async function main() {
       const response = await business({ method: 'PUT', path: `/wdata/datasources/${datasourceId}`, body: updateBody })
       const envelope = parseEnvelope(response)
       if (response.status !== 200 || envelope?.success !== true) {
-        throw new ProbeError(`PUT /wdata/datasources/${datasourceId}: HTTP ${response.status}, code ${envelope?.code ?? 'unknown'}, msg ${envelope?.msg ?? 'non-JSON body'}`)
+        throw new ProbeError(`PUT /wdata/datasources/${datasourceId}: HTTP ${response.status}`)
       }
       const detail = await business({ method: 'GET', path: `/wdata/datasources/${datasourceId}` })
       const projectIds = parseEnvelope(detail)?.data?.projectIds
       if (detail.status !== 200 || !Array.isArray(projectIds) || projectIds.length !== 0) {
-        throw new ProbeError(`详情项目列表是 ${JSON.stringify(projectIds)}，不是空`)
+        throw new ProbeError('详情项目列表不是空')
       }
       const back = runSql(`SELECT dpp_assigned || '/' || valid_flag FROM ${schemaName}.da_datasource_project_rel `
         + `WHERE datasource_id=${datasourceId} AND project_id=${projectId};`)
-      if (back.trim() !== '1/0') throw new ProbeError(`读回 ${JSON.stringify(back)}，不是 1/0`)
+      if (back.trim() !== '1/0') throw new ProbeError('关联标记读取结果不是 1/0')
       return '修改成功，详情项目列表为空；读回 dpp_assigned=1、valid_flag=0（标记原样保留）'
     })
 
@@ -370,22 +368,22 @@ async function main() {
       if (datasourceId != null && schemaName != null) {
         try {
           runSql(`UPDATE ${schemaName}.da_datasource_project_rel SET valid_flag='0' WHERE datasource_id=${datasourceId};`)
-        } catch (error) {
-          leftovers.push(`数据源 ${datasourceId} 的关联未能用 SQL 解除：${error.message}`)
+        } catch {
+          leftovers.push(`数据源 ${datasourceId} 的关联未能用 SQL 解除`)
         }
         try {
           const del = await business({ method: 'DELETE', path: `/wdata/datasources/${datasourceId}` })
           if (del.status !== 200) leftovers.push(`数据源 ${datasourceId} 删除返回 HTTP ${del.status}`)
-        } catch (error) {
-          leftovers.push(`数据源 ${datasourceId} 删除失败：${error.message}`)
+        } catch {
+          leftovers.push(`数据源 ${datasourceId} 删除失败`)
         }
       }
       if (projectId != null) {
         try {
           const del = await business({ method: 'DELETE', path: `/wdata/projects/${projectId}` })
           if (del.status !== 200) leftovers.push(`项目 ${projectId} 删除返回 HTTP ${del.status}`)
-        } catch (error) {
-          leftovers.push(`项目 ${projectId} 删除失败：${error.message}`)
+        } catch {
+          leftovers.push(`项目 ${projectId} 删除失败`)
         }
       }
       if (leftovers.length) console.log(`清理后有残留：${leftovers.join('；')}`)
@@ -410,6 +408,6 @@ async function main() {
 }
 
 main().catch(error => {
-  console.error(`Setup failed: ${error instanceof Error ? error.message : String(error)}`)
+  console.error(`Setup failed: ${error instanceof ProbeError ? error.message : '操作异常（不输出未经信任的错误内容）'}`)
   process.exit(2)
 })
