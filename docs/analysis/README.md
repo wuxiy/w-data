@@ -17,6 +17,7 @@ Use this directory for research, design tradeoffs, comparisons, and conclusions 
 - [两条模拟接口浏览器回归间歇性失败的根因](2026-12-06-0916-e2e-regression-flakiness-root-cause.md) — 用例预算被开发服务器页面加载与 toast 等待消耗的实测数字、备选方案取舍与取证方法教训；承接 `docs/roadmaps/qdata-migration-roadmap.md` 的 M1-WI6，并登记两处产品侧小问题的来源。
 - [qData“数据连接”两个入口的项目语义对照](2026-12-07-0440-datasource-entry-project-semantics.md) — 资产侧与研发侧两个入口在“数据源与项目关联”上的静态事实（菜单查询参数驱动的四处分支、标记列只有前端在写、删除与权限不区分入口）、w-data 现状与逐项对照、三个取舍方案与推荐；承接 `docs/roadmaps/qdata-migration-roadmap.md` 的 M4-WI17；所有者裁定方案甲，结论已写入 `docs/design/datasource-management.md` 与数据源域台账。
 - [qData 数据源导入导出与任务引用检查的对照](2026-12-07-1040-datasource-import-export-and-task-reference.md) — 导入导出在固定快照里从界面上走不通的事实（模板未接线、脚本路径与控制器不一致、导入模板借用用户模板）、后端导出含密码密文且导入不校验、任务引用检查只查研发任务节点参数；w-data 的权限模型与真实后端测试基础设施；三项取舍与推荐；承接 `docs/roadmaps/qdata-migration-roadmap.md` 的 M4-WI19；所有者裁定“拆分并收窄”——WI19 只做普通成员经真实后端的浏览器全流程，导入导出按有意不同结案，任务引用检查归 WI21。
+- [qData 数据源类型体系与 Doris 接入的对照](2026-12-07-1141-datasource-type-system-and-doris.md) — 23 个类型常量里只有 12 个接了连接与元数据实现、字典登记的 15 个值里 5 个没有方言而走不通（下拉只显示启用的行，初始化数据启用 8 个）、Doris 复用 MySQL 协议与驱动并靠建表语句取主键的事实；w-data 写死 PostgreSQL 的全部位置与连接器约束；Doris 官方镜像、端口、JDBC 与只读权限的事实和本机环境；WI18 类型范围的三个取舍与推荐；承接 `docs/roadmaps/qdata-migration-roadmap.md` 的 M4-WI18；经独立事实核查四轮，结论待所有者裁定。
 
 ## Filename Guidance
 
