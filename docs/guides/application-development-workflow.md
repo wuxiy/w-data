@@ -41,6 +41,7 @@ Use document audits, retrospectives, skill extraction, and extra testing notes o
 - Before migrating a business slice, check it against `docs/requirements/qdata-capability-preservation.md` and `docs/references/`.
 - Frontend rules for `apps/web`: `apps/web/AGENTS.md`.
 - Delivery and publication: a roadmap delivery accepted by an independent closure audit is fast-forward merged to `main` and pushed by the coordinator without asking each time (standing authorization from the project owner, recorded in `docs/logs/2026/12-06-qdata-migration.md`). The authorization does not cover rewriting or force-pushing published history.
+- Execution home: the `qdata-migration` roadmap runs directly on `main` in the main checkout — there is no dedicated roadmap worktree (project owner decision, recorded in `docs/logs/2026/12-11-qdata-migration.md`). Plans within the roadmap still run one at a time, and each accepted plan is still one delivery commit; this binding overrides the worktree default in `docs/guides/roadmap-goal-execution.md` for this roadmap only. Roadmap work keeps writing the roadmap-suffixed log file under `docs/logs/{year}/` (a coordinator rule derived from that decision, not part of it): the worktree condition of the log rule in `AGENTS.md` no longer applies, and the suffix still keeps roadmap and mainline appends conflict-free.
 
 ## Optional Extended Layers
 

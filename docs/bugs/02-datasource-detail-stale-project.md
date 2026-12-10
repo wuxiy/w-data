@@ -28,8 +28,8 @@
 ## Affected Artifacts
 
 - `apps/web/src/routes/(main)/(app)/asset/datasource/-components/datasource-detail.tsx:9` — 详情查询刷新策略与旧数据展示门控。
-- `apps/web/e2e/datasource.spec.ts:140` — 三项模拟浏览器回归。
-- `apps/web/e2e/datasource-permissions.spec.ts:606` — 真实服务端关联解除与详情回归。
+- `apps/web/e2e/datasource.spec.ts:158` — 三项模拟浏览器回归。
+- `apps/web/e2e/datasource-permissions.spec.ts:528` — 真实服务端关联解除与详情回归（用例 5）。
 
 ## Notes For Future Refactors
 

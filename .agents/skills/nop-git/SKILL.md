@@ -22,6 +22,8 @@ description: Daily git discipline for this repository — commits, rebase, histo
 
 Default: **do not use worktrees.** The main checkout is the working surface. Exception: roadmap execution always runs in its own worktree — see `docs/guides/roadmap-goal-execution.md` (Roadmap Execution Worktrees).
 
+Project binding: for the `qdata-migration` roadmap the project owner decided that execution runs on `main` in the main checkout instead of a dedicated worktree; see `docs/guides/application-development-workflow.md` (Project Bindings). The template rule above still applies to any other roadmap.
+
 When parallel isolated work is genuinely required:
 
 ```bash

@@ -261,7 +261,7 @@ descendant_case() {   # $1 = signal sent to the runner, $2 = expected runner exi
 # The retained fault regression (red before the tree cleanup existed), for TERM, INT and HUP (what a
 # closing terminal sends). HUP here is a regression guard, not a red-to-green proof: bash runs the EXIT
 # trap before dying of a fatal signal, so the command-time HUP case already cleaned up; the HUP gap that
-# needed the trap is the one during `docker start`, covered below.
+# needed the trap is the one during `docker start`, covered by the start-signal block earlier in this file.
 descendant_case TERM 143
 descendant_case INT 130
 descendant_case HUP 129
