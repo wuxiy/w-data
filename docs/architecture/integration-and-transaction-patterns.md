@@ -2,7 +2,7 @@
 
 ## Purpose
 
-记录 `w-data` 当前已实现的外部集成——DolphinScheduler 项目关联与 PostgreSQL 数据源连接——在本地优先、幂等、未知结果归属与事务边界上的现行做法。目标态的统一任务运行、单写准入、迟到提交与 fencing 规则以 `docs/architecture/system-architecture.md` §6 为准，本文件不重复。
+记录 `w-data` 的外部集成——DolphinScheduler 项目关联及 PostgreSQL、Doris 数据源连接——在本地优先、幂等、未知结果归属与事务边界上的做法。目标态的统一任务运行、单写准入、迟到提交与 fencing 规则以 `docs/architecture/system-architecture.md` §6 为准，本文件不重复。
 
 ## Current Integrations
 
@@ -10,6 +10,12 @@
 - **轮询节奏**：`WdataApplication` 带 `@EnableScheduling`。`SchedulerProjectSynchronizer.runOnce` 默认每 15 秒执行一次（可由 `wdata.scheduler.poll-ms`、`wdata.scheduler.initial-delay-ms` 调整），先做可用性探测（`gateway.checkAvailable()`），每轮最多认领 1 个待创建项目，并对最多 10 条 `UNKNOWN` 记录做对账；同一条 `UNKNOWN` 记录两次核对之间至少间隔 30 秒。
 - **协议封装**：DS 的 HTTP 细节只在 `DolphinSchedulerProjectGateway`——令牌经 `token` 请求头发送，连接超时 3 秒、读超时 8 秒、不跟随重定向；`SchedulerProjectGateway` 接口只暴露 `targetId`、`checkAvailable`、`create`、`get`、`find`。`WDATA_DS_TARGET_ID` 是稳定的 DS 实例标识，关联表以它区分远端目标。
 - **PostgreSQL 数据源连接**：`PgDatasourceConnector` 以只读连接执行连接测试（`SELECT 1`）与元数据读取；只允许连接 `WDATA_DATASOURCE_ALLOWED_HOSTS` 名单内的主机与端口（名单为空时全部拒绝），并发连接上限为 8。
+
+### Doris 数据源集成
+
+Doris 契约与范围以 `docs/design/datasource-management.md` 为准。连接器按数据源类型分派，复用主机端口允许名单、连接并发上限、只读、超时、结果及扫描上限和异常脱敏要求。MySQL Connector/J 使用属性式连接配置，TLS 的 `disable`、`require`、`verify-full` 分别映射 `DISABLED`、`REQUIRED`、`VERIFY_IDENTITY`。
+
+使用 JDBC catalog 对应 Doris 配置库：列举 catalog 后精确限制配置库；表和列读取将库作为 catalog，并以返回行的 catalog、表名和普通表类型进行精确过滤。转义元数据 pattern，不能依赖 schema 参数约束 catalog。主键未知返回 null，不以模型键或 JDBC 空结果推断关系主键。外部元数据读取在本地事务之外，返回前沿用项目权限、有效关联和数据源版本复核；超限与异常返回明确错误。对不可区分的隐藏和不存在对象只报告没有可见结果。
 
 ## Local-First Rule
 

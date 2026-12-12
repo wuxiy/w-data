@@ -16,7 +16,7 @@ public final class DatasourceModels {
     public record Input(
         @Pattern(regexp = "[0-9]{1,19}") String id,
         @NotBlank @Size(max = 128) String datasourceName,
-        @NotBlank @Pattern(regexp = "PostgreSQL") String datasourceType,
+        @NotBlank @Pattern(regexp = "PostgreSQL|Doris") String datasourceType,
         @NotBlank @Size(max = 253) String ip,
         @NotNull @Min(1) @Max(65535) Integer port,
         @NotBlank @Size(max = 63) String database,

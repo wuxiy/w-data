@@ -148,6 +148,24 @@ pnpm dev
 
 PostgreSQL 集成测试只在设置 `WDATA_TEST_DB_URL`、`WDATA_TEST_DB_USER`、`WDATA_TEST_DB_PASSWORD` 后运行；测试库必须是已经执行本项目迁移的隔离库。未设置时该测试会跳过。
 
+## Doris 数据源与隔离回归
+
+先升级工作台以识别主键的未知值，再开放 Doris 登记。旧客户端可能把 JSON null 误认为“否”。在业务服务的 `WDATA_DATASOURCE_ALLOWED_HOSTS` 中按现有策略配置允许的 FE 查询地址与端口（通常为 9030），使用只具备目标表 SELECT 权限的账号。Doris 仅填写一次库名，不要求另填 Schema。平台支持的 TLS 配置与发现范围见[数据源管理](../design/datasource-management.md)。
+
+升级前暂停写入，备份业务库并保留对应主密钥。Liquibase 变更 006 扩展类型约束和活动连接唯一索引。存在 Doris 记录时禁止直接切回只支持 PostgreSQL 的版本，旧约束无法表达该数据。若需恢复，先另存升级后的完整库，保留待核对的增量，在新空库用 pg_restore 恢复升级前的备份。核对迁移记录、连接配置、密文和项目关联，确认增量处置后再切换到恢复库；不得通过删除 Doris 记录降级。
+
+在仓库根使用 Node 22、Docker、JDK 17 和 Maven。浏览器验证另需已构建的 Admin 可运行包、JDK 21、指定版本 pnpm、Chrome 和空闲的 5173 端口。未安装 Playwright 浏览器时通过环境变量 `WDATA_E2E_BROWSER` 指定本机 Chrome。运行器仅创建一次性容器和合成账号，通过环境注入连接信息；传入已有数据库目标时拒绝运行。官方镜像 `apache/doris:all-in-one-4.1.5` 在本机隔离验证关闭 BE 文件缓存，避免[探针记录](../analysis/2026-12-12-1043-doris-jdbc-isolated-probe.md)中的缓存异常。此参数仅用于实验。
+
+```bash
+bash scripts/verify-datasource-liquibase.sh
+bash scripts/test-isolated-doris-stack.sh
+bash scripts/isolated-doris-stack.sh --backend
+bash scripts/isolated-doris-stack.sh bash -c 'node scripts/verify-datasource-association.mjs && cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'
+bash scripts/isolated-doris-stack.sh bash -c 'cd apps/web && pnpm exec playwright test -c playwright.doris.config.ts'
+```
+
+第一条命令用独立构建运行应用实际的 Liquibase 入口，检验空库、旧库升级、故障注入和恢复。后端模式在隔离库顺序应用 SQL 以准备 JUnit 环境，执行 Maven 验证并单独运行 Doris 真实测试。浏览器两条命令串行执行，使用后端构建产物与独立 Admin。所有测试结束后核对清理结果。若提示清理失败或残留锁，须核对本次运行标识、进程与容器归属，不要清理其他实例。
+
 ## DolphinScheduler 项目关联配置
 
 DS 默认关闭；启用前配置以下环境变量：

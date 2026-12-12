@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
@@ -46,14 +47,22 @@ public class DatasourceService {
     private final ProjectAccess projects;
     private final DatasourceSecrets secrets;
     private final PgDatasourceConnector connector;
+    private final DorisDatasourceConnector doris;
 
     public DatasourceService(NamedParameterJdbcTemplate jdbc, TransactionTemplate transactions,
         ProjectAccess projects, DatasourceSecrets secrets, PgDatasourceConnector connector) {
+        this(jdbc, transactions, projects, secrets, connector, new DorisDatasourceConnector(connector));
+    }
+
+    @Autowired
+    public DatasourceService(NamedParameterJdbcTemplate jdbc, TransactionTemplate transactions,
+        ProjectAccess projects, DatasourceSecrets secrets, PgDatasourceConnector connector, DorisDatasourceConnector doris) {
         this.jdbc = jdbc;
         this.transactions = transactions;
         this.projects = projects;
         this.secrets = secrets;
         this.connector = connector;
+        this.doris = doris;
     }
 
     private record Source(long id, String name, String type, String host, int port, String database,
@@ -77,6 +86,10 @@ public class DatasourceService {
     }
 
     public Page<Datasource> list(Principal principal, String name, int page, int size) {
+        return list(principal, name, null, page, size);
+    }
+
+    public Page<Datasource> list(Principal principal, String name, String type, int page, int size) {
         principal.require("da:dataSource:list");
         if (page < 1 || size < 1 || size > 100 || (long) page * size > 1_000_000
             || (name != null && name.length() > 128)) throw bad("分页或筛选条件无效");
@@ -85,6 +98,11 @@ public class DatasourceService {
         if (name != null && !name.isBlank()) {
             where += " AND d.datasource_name ILIKE :name ESCAPE '\\'";
             args.addValue("name", "%" + escapeLike(name.trim()) + "%");
+        }
+        if (type != null && !type.isEmpty()) {
+            if (!Set.of("PostgreSQL", "Doris").contains(type)) throw bad("数据源类型无效");
+            where += " AND d.datasource_type=:type";
+            args.addValue("type", type);
         }
         Long count = jdbc.queryForObject("SELECT count(*) FROM da_datasource d" + where, args, Long.class);
         List<Source> rows = jdbc.query(SELECT + where + " ORDER BY d.create_time DESC,d.id DESC "
@@ -106,14 +124,14 @@ public class DatasourceService {
         checkProjects(principal, selected, false);
         if ("1".equals(input.validFlag())) {
             principal.require("da:dataSource:test");
-            connector.test(connection(input), password);
+            connectorFor(input.datasourceType()).test(connection(input), password);
         }
         try {
             return transactions.execute(tx -> {
                 checkProjects(principal, selected, true);
                 Long id = jdbc.queryForObject("INSERT INTO da_datasource (tenant_id,datasource_name,"
                     + "datasource_type,datasource_config,ip,port,description,valid_flag,remark,"
-                    + "create_by,creator_id,update_by,updater_id) VALUES (:tenant,:name,'PostgreSQL',"
+                    + "create_by,creator_id,update_by,updater_id) VALUES (:tenant,:name,:type,"
                     + "jsonb_build_object('dbname',:database,'sid',:schema,'username',:dbuser,'sslMode',:ssl),"
                     + ":host,:port,:description,:valid,:remark,:actor,:user,:actor,:user) RETURNING id",
                     values(principal, input), Long.class);
@@ -138,7 +156,7 @@ public class DatasourceService {
         checkProjects(principal, selected, false);
         if ("1".equals(input.validFlag())) {
             principal.require("da:dataSource:test");
-            connector.test(connection(input), prepared.password());
+            connectorFor(input.datasourceType()).test(connection(input), prepared.password());
         }
         try {
             transactions.executeWithoutResult(tx -> {
@@ -204,7 +222,7 @@ public class DatasourceService {
             previous = prepareEdit(principal, positiveId(input.id()), input);
             password = previous.password();
         }
-        connector.test(connection(input), password);
+        connectorFor(input.datasourceType()).test(connection(input), password);
         checkProjects(principal, selected, false);
         if (previous != null) {
             checkProjects(principal, previous.previousProjects(), false);
@@ -218,7 +236,7 @@ public class DatasourceService {
 
     public List<String> schemas(Principal principal, long projectId, long id) {
         Metadata metadata = metadata(principal, projectId, id);
-        List<String> found = connector.schemas(metadata.source().connection(), metadata.password());
+        List<String> found = connectorFor(metadata.source().type()).schemas(metadata.source().connection(), metadata.password());
         recheckMetadata(principal, projectId, metadata.source());
         return found.stream().filter(metadata.source().schema()::equals).toList();
     }
@@ -226,7 +244,7 @@ public class DatasourceService {
     public List<TableInfo> tables(Principal principal, long projectId, long id, String schema) {
         Metadata metadata = metadata(principal, projectId, id);
         requireSchema(metadata.source(), schema);
-        List<TableInfo> found = connector.tables(metadata.source().connection(), metadata.password(), schema);
+        List<TableInfo> found = connectorFor(metadata.source().type()).tables(metadata.source().connection(), metadata.password(), schema);
         recheckMetadata(principal, projectId, metadata.source());
         return found;
     }
@@ -237,7 +255,7 @@ public class DatasourceService {
         if (table == null || table.isBlank() || table.length() > 63 || hasControl(table)) {
             throw bad("表名无效");
         }
-        List<ColumnInfo> found = connector.columns(metadata.source().connection(), metadata.password(), schema, table);
+        List<ColumnInfo> found = connectorFor(metadata.source().type()).columns(metadata.source().connection(), metadata.password(), schema, table);
         recheckMetadata(principal, projectId, metadata.source());
         return found;
     }
@@ -379,6 +397,12 @@ public class DatasourceService {
         if (changed && !hasPassword(input.password())) throw bad("修改主机、端口、账号或 SSL 模式时请重新输入密码");
     }
 
+    private DatasourceConnector connectorFor(String type) {
+        if ("PostgreSQL".equals(type)) return connector;
+        if ("Doris".equals(type)) return doris;
+        throw bad("数据源类型无效");
+    }
+
     private static ConnectionInfo connection(Input input) {
         return new ConnectionInfo(input.ip(), input.port(), input.database(), input.username(), input.sslMode());
     }
@@ -413,7 +437,7 @@ public class DatasourceService {
     }
 
     private static void validate(Input input) {
-        if (input == null || !validText(input.datasourceName(), 128) || !"PostgreSQL".equals(input.datasourceType())
+        if (input == null || !validText(input.datasourceName(), 128) || (input.datasourceType() == null || !Set.of("PostgreSQL", "Doris").contains(input.datasourceType()))
             || !validText(input.ip(), 253) || !input.ip().matches("[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?")
             || input.ip().contains("..") || input.port() == null || input.port() < 1 || input.port() > 65535
             || !validText(input.database(), 63) || !validText(input.schema(), 63) || !validText(input.username(), 128)
@@ -421,6 +445,7 @@ public class DatasourceService {
             || !validText(input.description(), 512) || (input.remark() != null && input.remark().length() > 512)
             || (input.password() != null && input.password().length() > 1024)
             || (!"0".equals(input.validFlag()) && !"1".equals(input.validFlag()))) throw bad("表单字段无效，请检查后重试");
+        if ("Doris".equals(input.datasourceType()) && !input.database().equals(input.schema())) throw bad("Doris 库名与命名空间不一致");
         projectIds(input.projectIds());
     }
 
@@ -436,7 +461,7 @@ public class DatasourceService {
             .addValue("actor", principal.username());
     }
     private static MapSqlParameterSource values(Principal principal, Input input) {
-        return args(principal).addValue("name", input.datasourceName().trim())
+        return args(principal).addValue("type", input.datasourceType()).addValue("name", input.datasourceName().trim())
             .addValue("host", input.ip().toLowerCase(Locale.ROOT))
             .addValue("port", input.port()).addValue("database", input.database()).addValue("schema", input.schema())
             .addValue("dbuser", input.username()).addValue("ssl", input.sslMode())

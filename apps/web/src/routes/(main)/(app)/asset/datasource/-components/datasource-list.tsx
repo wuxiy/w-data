@@ -11,6 +11,8 @@ import { toast } from '@/components/ui/toast'
 import { useFullscreenTransition } from '@/hooks/use-fullscreen-transition'
 import { usePermission } from '@/hooks/use-permission'
 import {
+  dataSourceTypes,
+  type DataSourceType,
   deleteDataSource,
   listDataSources,
   testDataSource,
@@ -42,6 +44,7 @@ function inputForTest(source: DataSource): DataSourceInput {
 export function DataSourceList() {
   const [name, setName] = React.useState('')
   const [filter, setFilter] = React.useState('')
+  const [type, setType] = React.useState<DataSourceType | ''>('')
   const [page, setPage] = React.useState(1)
   const [formTarget, setFormTarget] = React.useState<{ source: DataSource | null } | null>(null)
   const [detailId, setDetailId] = React.useState<string | null>(null)
@@ -51,9 +54,10 @@ export function DataSourceList() {
   const { hasPermission } = usePermission()
   const canList = hasPermission('da:dataSource:list')
   const canTest = hasPermission('da:dataSource:test')
+  const query = { page, size: 10, name: filter || undefined, datasourceType: type || undefined }
   const sources = useQuery({
-    queryKey: ['datasources', page, filter],
-    queryFn: () => listDataSources({ page, size: 10, name: filter || undefined }),
+    queryKey: ['datasources', query],
+    queryFn: () => listDataSources(query),
     enabled: canList
   })
   const test = useMutation({
@@ -83,6 +87,23 @@ export function DataSourceList() {
                 }
               }}
             />
+            <select
+              aria-label="筛选数据源类型"
+              className="h-9 min-w-0 rounded-lg border bg-background px-2 text-sm sm:w-40"
+              value={type}
+              onChange={e => {
+                setType(e.target.value as DataSourceType | '')
+                setPage(1)
+                setFilter(name.trim())
+              }}
+            >
+              <option value="">全部类型</option>
+              {dataSourceTypes.map(item => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
             <Button
               variant="outline"
               onClick={() => {
@@ -97,6 +118,7 @@ export function DataSourceList() {
               onClick={() => {
                 setName('')
                 setFilter('')
+                setType('')
                 setPage(1)
               }}
             >

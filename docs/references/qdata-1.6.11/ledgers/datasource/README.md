@@ -6,7 +6,7 @@
 
 `已实现并验证` 须引用 `docs/testing/` 或 `docs/logs/` 中新版验证通过的具体行，该行须写明对应台账项目、`1.6.11` 或固定提交以及通过结果；测试代码存在本身不证明测试已运行。校验器只检查引用格式和基本标记，证据是否覆盖所声明的行为仍须人工审阅。
 
-新版 [PostgreSQL 方言](https://github.com/qiantongtech/qData/blob/389fd38ba9356273d38a95f09754611a4df77419/qdata-framework/qdata-common/src/main/java/tech/qiantong/qdata/common/database/dialect/PostgreDialect.java#L53)选择配置的 SID 或连接默认 schema；[Doris 方言](https://github.com/qiantongtech/qData/blob/389fd38ba9356273d38a95f09754611a4df77419/qdata-framework/qdata-common/src/main/java/tech/qiantong/qdata/common/database/dialect/DorisDialect.java#L51)使用 catalog 表示表命名空间并在第 56 行引用标识符。静态搜索发现这些新增元数据方法由质量服务直接调用，不能据此断言数据源表列端点直接调用；数据源端点实际通过 `DbQuery` 委派方言 SQL。PostgreSQL 类型及两项表列发现接口的新版对照待 WI18 核实；数据源命名路径无变化不证明其间接方言依赖无变化。新版[项目访问检查](https://github.com/qiantongtech/qData/blob/389fd38ba9356273d38a95f09754611a4df77419/qdata-module-att/qdata-module-att-biz/src/main/java/tech/qiantong/qdata/module/att/service/project/impl/IAttProjectServiceImpl.java#L404)已发现的调用者位于 ETL 任务服务；数据源端点是否存在间接调用尚未确认，项目授权语义及运行结果不能由此推定。
+新版 [PostgreSQL 方言](https://github.com/qiantongtech/qData/blob/389fd38ba9356273d38a95f09754611a4df77419/qdata-framework/qdata-common/src/main/java/tech/qiantong/qdata/common/database/dialect/PostgreDialect.java#L53)选择配置的 SID 或连接默认 schema；[Doris 方言](https://github.com/qiantongtech/qData/blob/389fd38ba9356273d38a95f09754611a4df77419/qdata-framework/qdata-common/src/main/java/tech/qiantong/qdata/common/database/dialect/DorisDialect.java#L51)使用 catalog 表示表命名空间并在第 56 行引用标识符。静态搜索发现这些新增元数据方法由质量服务直接调用，不能据此断言数据源表列端点直接调用；数据源端点实际通过 `DbQuery` 委派方言 SQL。目标以 JDBC 读取普通表，PostgreSQL 指定独立 schema，Doris 单库作为 catalog、主键未知。上游列接口优先读取非空模型列的分支仍归 WI25，其他调用域的集成见接口台账。新版[项目访问检查](https://github.com/qiantongtech/qData/blob/389fd38ba9356273d38a95f09754611a4df77419/qdata-module-att/qdata-module-att-biz/src/main/java/tech/qiantong/qdata/module/att/service/project/impl/IAttProjectServiceImpl.java#L404)已发现的调用者位于 ETL 任务服务；数据源端点是否存在间接调用尚未确认，项目授权语义及运行结果不能由此推定。
 
 使用 Node 22 并设置 `QDATA_SNAPSHOT_DIR` 指向固定干净快照后，在仓库根目录运行 `node scripts/qdata-reference/ledger.mjs --check --domain datasource`；此检查验证台账结构、来源锚点、证据路径和状态规则，不证明业务行为或参考环境运行结果。`--summary` 列出需进一步明确后续承接的状态行。
 
@@ -17,27 +17,24 @@
 - 有意不同: 5
 ### apis.csv
 - 总行数: 29
-- 部分实现: 8
+- 部分实现: 10
 - 未实现: 1
 - 有意不同: 11
 - 归属其他域: 7
-- 待核对: 2
 ### fields.csv
 - 总行数: 33
-- 保留: 31
-- 待核对: 2
+- 保留: 33
 ### pages.csv
 - 总行数: 238
-- 已实现待验证: 73
-- 部分实现: 17
-- 未实现: 27
+- 已实现待验证: 88
+- 部分实现: 4
+- 未实现: 25
 - 有意不同: 61
 - 归属其他域: 10
 - 待参考环境核验: 2
 - 待核对: 48
 ### types.csv
 - 总行数: 23
-- 未实现: 1
+- 已实现并验证: 2
 - 有意不同: 21
-- 待核对: 1
 <!-- qdata-reference:stats end -->

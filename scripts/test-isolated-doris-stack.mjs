@@ -1,0 +1,160 @@
+import { strict as assert } from 'node:assert'
+import { test } from 'node:test'
+import { Stack } from './isolated-doris-stack.mjs'
+
+function fixture() {
+  const stack = new Stack()
+  const saved = new Map()
+  const foreign = 'a'.repeat(64)
+  saved.set(foreign, { name: 'existing', label: 'previous' })
+  const state = { binding: '127.0.0.1:54321', saved, stack, foreign }
+  stack.docker = ([op, ...args]) => {
+    const last = args.at(-1)
+    switch (op) {
+      case 'run': {
+        const name = args[args.indexOf('--name') + 1]
+        const label = args[args.indexOf('--label') + 1].split('=')[1]
+        const id = String(saved.size).repeat(64)
+        saved.set(id, { name, label })
+        if (state.startFailure) throw new Error('start failed after creation')
+        return id
+      }
+      case 'inspect': {
+        const { name, label } = saved.get(last)
+        if (args[1] === '{{.State.Running}}') return 'true'
+        return [last, '/' + name, state.wrongLabel ? 'previous' : label].join(' ')
+      }
+      case 'port': return state.binding
+      case 'ps': return Array.from(saved).find(([, row]) =>
+        last === 'name=^/' + row.name + '$' && args.includes('label=wdata.wi18-stack=' + row.label))?.[0] ?? ''
+      case 'rm':
+        assert.notEqual(last, foreign)
+        if (!state.leaveBehind) saved.delete(last)
+        return ''
+      default: throw new Error('unexpected operation')
+    }
+  }
+  state.create = () => stack.create('doris', 9030, 'apache/doris:all-in-one-4.1.5')
+  return state
+}
+
+for (const binding of ['', '127.0.0.1:0', '127.0.0.1:65536', '192.0.2.1:3306', '127.0.0.1:1234\n0.0.0.0:1234']) {
+  test('reject missing, invalid or non-loopback binding ' + JSON.stringify(binding), async () => {
+    const f = fixture()
+    f.binding = binding
+    assert.throws(f.create)
+    await f.stack.cleanup()
+    assert.deepEqual([...f.saved.keys()], [f.foreign])
+  })
+}
+
+test('refuse wrong container identity including during cleanup', async () => {
+  const f = fixture()
+  f.wrongLabel = true
+  assert.throws(f.create)
+  await assert.rejects(f.stack.cleanup())
+  assert.equal(f.saved.size, 2)
+})
+
+test('recover failed docker run from unique label and name', async () => {
+  const f = fixture()
+  f.startFailure = true
+  assert.throws(f.create)
+  await f.stack.cleanup()
+  assert.deepEqual([...f.saved.keys()], [f.foreign])
+})
+
+test('cleanup verifies disappearance', async () => {
+  const f = fixture()
+  f.create()
+  f.leaveBehind = true
+  await assert.rejects(f.stack.cleanup())
+  assert.equal(f.saved.size, 2)
+})
+
+test('reject missing credentials, cross-stack addresses and remapped ports', async () => {
+  const f = fixture()
+  const fe = f.create()
+  const pg = f.stack.create('postgres', 5432, 'postgres:16-alpine')
+  const env = {}
+  for (const type of ['TARGET', 'DORIS']) {
+    const prefix = 'WDATA_E2E_' + type + '_'
+    for (const suffix of ['HOST', 'PORT', 'DATABASE', 'USERNAME', 'PASSWORD']) {
+      env[prefix + suffix] = suffix === 'HOST' ? '127.0.0.1' : suffix === 'PORT' ? fe.port : f.stack.id
+    }
+  }
+  const check = overrides => f.stack.checkTargets({ pg, fe }, { ...env, ...overrides })
+  check()
+  const db = { pg, fe, psql: () => ['exec', '-i', pg.id, 'psql'] }
+  const app = { ...env, E2E_USERNAME: 'admin', E2E_PASSWORD: 'synthetic', E2E_MEMBER_USERNAME: 'member',
+    E2E_MEMBER_PASSWORD: 'synthetic', WDATA_E2E_TARGET_SCHEMA: 'public',
+    WDATA_ADMIN_URL: 'http://127.0.0.1:18100', WDATA_BUSINESS_URL: 'http://127.0.0.1:18101',
+    WDATA_PROBE_SQL_COMMAND: JSON.stringify(['docker', ...db.psql('wi18_biz')]) }
+  const verifyApp = value => f.stack.checkApplicationTargets(db, value, app.WDATA_ADMIN_URL, app.WDATA_BUSINESS_URL)
+  verifyApp(app)
+  for (const key of Object.keys(app)) {
+    const missing = { ...app }
+    delete missing[key]
+    assert.throws(() => verifyApp(missing))
+  }
+  assert.throws(() => verifyApp({ ...app, WDATA_BUSINESS_URL: 'http://127.0.0.1:9999' }))
+  assert.throws(() => verifyApp({ ...app, WDATA_PROBE_SQL_COMMAND: JSON.stringify(['docker', 'exec', '-i', f.foreign]) }))
+  for (const key of Object.keys(env)) assert.throws(() => check({ [key]: '' }))
+  assert.throws(() => check({ WDATA_E2E_DORIS_PORT: '1234' }))
+  assert.throws(() => check({ WDATA_E2E_TARGET_HOST: '192.0.2.1' }))
+  f.binding = '127.0.0.1:1234'
+  assert.throws(() => check())
+  await f.stack.cleanup()
+  assert.deepEqual([...f.saved.keys()], [f.foreign])
+})
+
+test('reject no-op commands', async () => {
+  await assert.rejects(fixture().stack.run(['true']))
+})
+
+for (const script of ['process.exit(42)', 'process.exit(0)', 'console.log("1 skipped\\n1 passed (1s)")']) {
+  test('reject unsuccessful, empty or skipped child ' + script, async () => {
+    const f = fixture()
+    f.create()
+    await assert.rejects(f.stack.tests(process.execPath, ['-e', script], '.', {}))
+    await f.stack.cleanup()
+    assert.deepEqual([...f.saved.keys()], [f.foreign])
+  })
+}
+
+test('interruption terminates the live child before container cleanup', async () => {
+  const f = fixture()
+  f.create()
+  const job = f.stack.tests(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], '.', {})
+  const child = f.stack.children[0]
+  try {
+    f.stack.signal = 143
+    await assert.rejects(job)
+    await f.stack.cleanup()
+    assert.ok(child.signalCode)
+    assert.deepEqual([...f.saved.keys()], [f.foreign])
+  } finally {
+    child.kill('SIGKILL')
+  }
+})
+
+test('refuse a foreign endpoint supplied by the calling shell before touching Docker', async () => {
+  const previous = process.env.WDATA_ADMIN_URL
+  process.env.WDATA_ADMIN_URL = 'http://127.0.0.1:9999'
+  try {
+    const f = fixture()
+    await assert.rejects(f.stack.run(['node', 'scripts/verify-datasource-association.mjs']))
+    assert.equal(f.stack.stage, 'prerequisites')
+    assert.deepEqual([...f.saved.keys()], [f.foreign])
+  } finally {
+    if (previous == null) delete process.env.WDATA_ADMIN_URL
+    else process.env.WDATA_ADMIN_URL = previous
+  }
+})
+
+test('verify that a correctly executed child with positive counts is accepted', async () => {
+  const f = fixture()
+  await f.stack.tests(process.execPath, ['-e', 'console.log("1 passed (1.1s)")'], '.', {})
+  await f.stack.cleanup()
+  assert.deepEqual([...f.saved.keys()], [f.foreign])
+})

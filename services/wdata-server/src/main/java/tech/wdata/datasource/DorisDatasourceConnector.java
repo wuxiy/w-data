@@ -1,0 +1,146 @@
+package tech.wdata.datasource;
+
+import com.mysql.cj.jdbc.MysqlDataSource;
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+import tech.wdata.datasource.PgDatasourceConnector.ColumnInfo;
+import tech.wdata.datasource.PgDatasourceConnector.ConnectionInfo;
+import tech.wdata.datasource.PgDatasourceConnector.TableInfo;
+
+/** Doris metadata is scoped to the configured catalog; callers enforce project access. */
+@Component
+public class DorisDatasourceConnector implements DatasourceConnector {
+    private static final int MAX_RESULTS = 5000;
+    private static final int MAX_SCANNED = 20000;
+    private final PgDatasourceConnector policy;
+    private final PgDatasourceConnector.ConnectionProvider provider;
+
+    @Autowired
+    public DorisDatasourceConnector(PgDatasourceConnector policy) { this(policy, DorisDatasourceConnector::open); }
+    DorisDatasourceConnector(PgDatasourceConnector policy, PgDatasourceConnector.ConnectionProvider provider) {
+        this.policy = policy;
+        this.provider = provider;
+    }
+    public void test(ConnectionInfo info, String password) {
+        with(info, password, c -> {
+            try (Statement statement = c.createStatement()) {
+                statement.setQueryTimeout(5);
+                try (ResultSet rows = statement.executeQuery("SELECT 1")) {
+                    if (!rows.next() || rows.getInt(1) != 1) throw new SQLException("Invalid result");
+                }
+            }
+            return null;
+        });
+    }
+    public List<String> schemas(ConnectionInfo info, String password) {
+        return with(info, password, c -> {
+            List<String> result = new ArrayList<>();
+            int scanned = 0;
+            try (ResultSet rows = c.getMetaData().getCatalogs()) {
+                while (rows.next()) {
+                    if (++scanned > MAX_SCANNED) throw tooMany();
+                    if (info.database().equals(rows.getString("TABLE_CAT"))) add(result, info.database());
+                }
+            }
+            return List.copyOf(result);
+        });
+    }
+    public List<TableInfo> tables(ConnectionInfo info, String password, String schema) {
+        requireNamespace(info, schema);
+        return with(info, password, c -> tables(c.getMetaData(), schema, null));
+    }
+    private List<TableInfo> tables(DatabaseMetaData m, String catalog, String name) throws SQLException {
+        List<TableInfo> result = new ArrayList<>();
+        int scanned = 0;
+        try (ResultSet rows = m.getTables(catalog, null, name == null ? null : pattern(m, name), new String[]{"TABLE"})) {
+            while (rows.next()) {
+                if (++scanned > MAX_SCANNED) throw tooMany();
+                String table = rows.getString("TABLE_NAME");
+                if (catalog.equals(rows.getString("TABLE_CAT")) && "TABLE".equals(rows.getString("TABLE_TYPE"))
+                    && (name == null || name.equals(table))) {
+                    if (table == null) throw new SQLException("Invalid metadata");
+                    add(result, new TableInfo(table, "TABLE", rows.getString("REMARKS")));
+                }
+            }
+        }
+        result.sort(Comparator.comparing(TableInfo::name));
+        return List.copyOf(result);
+    }
+    public List<ColumnInfo> columns(ConnectionInfo info, String password, String schema, String table) {
+        requireNamespace(info, schema);
+        if (table == null || table.isBlank() || table.length() > 63 || table.codePoints().anyMatch(Character::isISOControl))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "表名无效");
+        return with(info, password, c -> {
+            DatabaseMetaData metadata = c.getMetaData();
+            if (tables(metadata, schema, table).isEmpty()) return List.of();
+            List<ColumnInfo> result = new ArrayList<>();
+            int scanned = 0;
+            try (ResultSet rows = metadata.getColumns(schema, null, pattern(metadata, table), null)) {
+                while (rows.next()) {
+                    if (++scanned > MAX_SCANNED) throw tooMany();
+                    if (!schema.equals(rows.getString("TABLE_CAT")) || !table.equals(rows.getString("TABLE_NAME"))) continue;
+                    String name = rows.getString("COLUMN_NAME");
+                    String type = rows.getString("TYPE_NAME");
+                    int nullable = rows.getInt("NULLABLE");
+                    boolean nullableMissing = rows.wasNull();
+                    Integer ordinal = integer(rows, "ORDINAL_POSITION");
+                    if (name == null || type == null || ordinal == null || nullableMissing || nullable == DatabaseMetaData.columnNullableUnknown)
+                        throw new SQLException("Incomplete metadata");
+                    add(result, new ColumnInfo(name, type, integer(rows, "COLUMN_SIZE"), integer(rows, "DECIMAL_DIGITS"),
+                        nullable != DatabaseMetaData.columnNoNulls, rows.getString("REMARKS"), null, ordinal,
+                        rows.getString("COLUMN_DEF")));
+                }
+            }
+            if (result.isEmpty()) throw new SQLException("Incomplete metadata");
+            result.sort(Comparator.comparing(ColumnInfo::ordinal).thenComparing(ColumnInfo::name));
+            return List.copyOf(result);
+        });
+    }
+    private <T> T with(ConnectionInfo info, String password, PgDatasourceConnector.Operation<T> op) {
+        return policy.withConnection(info, password, op, provider);
+    }
+    private static Connection open(ConnectionInfo info, String password) throws SQLException {
+        MysqlDataSource source = new MysqlDataSource();
+        source.setServerName(info.host());
+        source.setPortNumber(info.port());
+        source.setDatabaseName(info.database());
+        source.setDatabaseTerm("CATALOG");
+        source.setSslMode(switch (info.sslMode()) { case "disable" -> "DISABLED"; case "require" -> "REQUIRED";
+            case "verify-full" -> "VERIFY_IDENTITY"; default -> throw new SQLException("Invalid TLS mode"); });
+        source.setConnectTimeout(3000);
+        source.setSocketTimeout(5000);
+        source.setAllowMultiQueries(false);
+        source.setAllowLoadLocalInfile(false);
+        return source.getConnection(info.username(), password);
+    }
+    private static void requireNamespace(ConnectionInfo info, String schema) {
+        if (info == null || schema == null || !schema.equals(info.database()))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "数据源不存在或无权访问");
+    }
+    private static String pattern(DatabaseMetaData metadata, String value) throws SQLException {
+        String escape = metadata.getSearchStringEscape();
+        if (escape == null || escape.isEmpty()) throw new SQLException("Unsupported metadata escape");
+        return value.replace(escape, escape + escape).replace("%", escape + "%").replace("_", escape + "_");
+    }
+    private static Integer integer(ResultSet rows, String column) throws SQLException {
+        int value = rows.getInt(column);
+        return rows.wasNull() ? null : value;
+    }
+    private static <T> void add(List<T> list, T value) {
+        if (value == null || list.size() >= MAX_RESULTS) throw tooMany();
+        list.add(value);
+    }
+    private static ResponseStatusException tooMany() {
+        return new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "数据源元数据过多，无法完整返回");
+    }
+}

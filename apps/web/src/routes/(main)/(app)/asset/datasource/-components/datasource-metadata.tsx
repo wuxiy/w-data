@@ -20,6 +20,9 @@ import { useDataSourceProjects } from './use-datasource-projects'
 const selectClass = 'h-9 w-full rounded-lg border bg-background px-2 text-sm'
 
 function MetadataForProject({ source, projectId }: { readonly source: DataSource; readonly projectId: string }) {
+  const isDoris = source.datasourceType === 'Doris'
+  const schemaLabel = isDoris ? '数据库' : 'Schema'
+  const tableLabel = isDoris ? '数据表' : '数据表或视图'
   const [selectedSchema, setSelectedSchema] = React.useState('')
   const [table, setTable] = React.useState('')
   const schemas = useQuery({
@@ -46,16 +49,16 @@ function MetadataForProject({ source, projectId }: { readonly source: DataSource
 
   return (
     <div className="space-y-5">
-      {schemas.isPending && <p>正在加载 Schema…</p>}
+      {schemas.isPending && <p>正在加载 {schemaLabel}…</p>}
       {schemas.isError && (
         <Button variant="outline" onClick={() => void schemas.refetch()}>
-          Schema 加载失败，重试
+          {schemaLabel} 加载失败，重试
         </Button>
       )}
-      {!schemas.isError && schemas.data && schemas.data.length === 0 && <p>没有可访问的 Schema。</p>}
+      {!schemas.isError && schemas.data && schemas.data.length === 0 && <p>没有可访问的 {schemaLabel}。</p>}
       {!schemas.isError && schemas.data && schemas.data.length > 0 && (
         <div className="space-y-2">
-          <Label htmlFor="metadata-schema">Schema</Label>
+          <Label htmlFor="metadata-schema">{schemaLabel}</Label>
           <select
             id="metadata-schema"
             className={selectClass}
@@ -81,9 +84,9 @@ function MetadataForProject({ source, projectId }: { readonly source: DataSource
       )}
       {schema && !schemas.isError && !tables.isError && tables.data && (
         <div className="space-y-2">
-          <Label htmlFor="metadata-table">数据表或视图</Label>
+          <Label htmlFor="metadata-table">{tableLabel}</Label>
           <select id="metadata-table" className={selectClass} value={table} onChange={e => setTable(e.target.value)}>
-            <option value="">{tables.data.length ? '请选择数据表或视图' : '没有可访问的表或视图'}</option>
+            <option value="">{tables.data.length ? `请选择${tableLabel}` : `没有可访问的${tableLabel}`}</option>
             {tables.data.map(item => (
               <option key={item.name} value={item.name}>
                 {item.name}（{item.type}）
@@ -131,7 +134,7 @@ function MetadataForProject({ source, projectId }: { readonly source: DataSource
                   <TableCell>{column.size ?? '—'}</TableCell>
                   <TableCell>{column.scale ?? '—'}</TableCell>
                   <TableCell>{column.nullable ? '是' : '否'}</TableCell>
-                  <TableCell>{column.primaryKey ? '是' : '否'}</TableCell>
+                  <TableCell>{column.primaryKey == null ? '未知' : column.primaryKey ? '是' : '否'}</TableCell>
                   <TableCell>{column.defaultValue ?? '—'}</TableCell>
                   <TableCell>{column.remarks || '—'}</TableCell>
                 </TableRow>

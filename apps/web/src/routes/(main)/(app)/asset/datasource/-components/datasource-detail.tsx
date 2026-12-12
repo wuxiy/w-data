@@ -26,7 +26,7 @@ export function DataSourceDetail({ id, onClose }: { readonly id: string; readonl
         ['账号', current.username],
         ['密码', current.hasPassword ? '已设置' : '未设置'],
         ['数据库名', current.database],
-        ['Schema', current.schema],
+        ...(current.datasourceType === 'Doris' ? [] : [['Schema', current.schema]]),
         ['SSL 模式', current.sslMode],
         ['描述', current.description || '—'],
         ['所属项目', names?.length ? names.join('、') : '未分配'],

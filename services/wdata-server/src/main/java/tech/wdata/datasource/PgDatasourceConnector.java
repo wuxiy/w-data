@@ -24,7 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** Bounded PostgreSQL connection and metadata operations; callers own authorization. */
 @Component
-public class PgDatasourceConnector {
+public class PgDatasourceConnector implements DatasourceConnector {
     private static final int MAX_RESULTS = 5000;
     private static final int MAX_SCANNED = 20000;
     private static final Set<String> SSL_MODES = Set.of("disable", "require", "verify-full");
@@ -41,7 +41,7 @@ public class PgDatasourceConnector {
     @FunctionalInterface
     interface ConnectionProvider { Connection open(ConnectionInfo info, String password) throws SQLException; }
     @FunctionalInterface
-    private interface Operation<T> { T apply(Connection connection) throws SQLException; }
+    interface Operation<T> { T apply(Connection connection) throws SQLException; }
     private static class TooManyResults extends RuntimeException {}
 
     @Autowired
@@ -143,15 +143,23 @@ public class PgDatasourceConnector {
     }
 
     private <T> T withConnection(ConnectionInfo info, String password, Operation<T> operation) {
+        return withConnection(info, password, operation, provider);
+    }
+
+    <T> T withConnection(ConnectionInfo info, String password, Operation<T> operation,
+        ConnectionProvider selectedProvider) {
         ConnectionInfo safe = validate(info, password);
         if (!permits.tryAcquire()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "数据源连接繁忙，请稍后重试");
         }
-        try (Connection connection = provider.open(safe, password)) {
+        try (Connection connection = selectedProvider.open(safe, password)) {
             connection.setReadOnly(true);
             return operation.apply(connection);
         } catch (TooManyResults ex) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "数据源元数据过多，无法完整返回");
+        } catch (ResponseStatusException ex) {
+            if (ex.getStatusCode().value() == 422) throw ex;
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "数据源连接或元数据读取失败");
         } catch (SQLException | RuntimeException ex) {
             // Driver errors may contain passwords, URLs, server messages, or SQL text.
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "数据源连接或元数据读取失败");

@@ -47,7 +47,7 @@ audit-rounds: 0
 - [x] WI16 PostgreSQL 数据源首条切片：登记、加密凭据、项目分配、连接测试、表列发现 (Owner: `docs/design/datasource-management.md`; Evidence: `docs/logs/2026/12-04.md`)
 - [x] WI39 数据源与资产基础域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8; Evidence: `docs/logs/2026/12-07-qdata-migration.md`)
 - [x] WI17 对照 qData 资产与研发两个入口的项目语义 (Owner: `docs/requirements/qdata-capability-preservation.md`; Evidence: `docs/logs/2026/12-07-qdata-migration.md`)
-- [ ] WI18 接入 Doris 数据源，在真实隔离 Doris 验证连接、权限与元数据，保持已有 PostgreSQL 行为；其他数据源类型不迁移 (Owner: `docs/design/datasource-management.md`; deps: WI17, WI46)
+- [x] WI18 接入 Doris 数据源，在真实隔离 Doris 验证连接、权限与元数据，保持已有 PostgreSQL 行为；其他数据源类型不迁移 (Owner: `docs/design/datasource-management.md`; deps: WI17, WI46)
 - [ ] WI47 对齐数据源列表行内启停操作，覆盖 PostgreSQL 与 Doris 的权限、状态反馈和连接验证 (Owner: `docs/design/datasource-management.md`; deps: WI18)
 - [ ] WI48 对齐数据源列表列显隐、排序及批量选择，以及项目选择的项目名和负责人筛选、查询重置及项目资料展示 (Owner: `docs/design/datasource-management.md`; deps: WI18)
 - [ ] WI49 核对并补齐数据源批量删除契约与关联保护，在获得删除行为所需批准后实施并验证 (Owner: `docs/design/datasource-management.md`; deps: WI48)

@@ -20,6 +20,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/components/ui/toast'
 import { usePermission } from '@/hooks/use-permission'
 import {
+  dataSourceTypes,
+  type DataSourceType,
   saveDataSource,
   testDataSource,
   type DataSource,
@@ -33,12 +35,14 @@ import { useDataSourceProjects } from './use-datasource-projects'
 type FormState = Omit<DataSourceInput, 'port'> & { port: string }
 type TestState = 'untested' | 'passed' | 'failed'
 
+const defaultPorts: Record<DataSourceType, string> = { PostgreSQL: '5432', Doris: '9030' }
+
 function initialForm(source: DataSource | null): FormState {
   return {
     datasourceName: source?.datasourceName ?? '',
-    datasourceType: 'PostgreSQL',
+    datasourceType: source?.datasourceType ?? 'PostgreSQL',
     ip: source?.ip ?? '',
-    port: source ? String(source.port) : '5432',
+    port: source ? String(source.port) : defaultPorts.PostgreSQL,
     database: source?.database ?? '',
     schema: source?.schema ?? 'public',
     username: source?.username ?? '',
@@ -80,6 +84,8 @@ export function DataSourceForm({
   const { query: projects, items: options } = useDataSourceProjects()
   const missingIds = form.projectIds.filter(id => !options.some(project => project.id === id))
   const requiresPassword = !source || !source.hasPassword || connectionChanged(source, form)
+  const isDoris = form.datasourceType === 'Doris'
+  const schema = (isDoris ? form.database : form.schema).trim()
   const port = Number(form.port)
   const host = form.ip.trim()
   const validHost = /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(host) && !host.includes('..')
@@ -87,7 +93,7 @@ export function DataSourceForm({
     form.datasourceName.trim() &&
     validHost &&
     form.database.trim() &&
-    form.schema.trim() &&
+    schema &&
     form.username.trim() &&
     form.description.trim() &&
     Number.isInteger(port) &&
@@ -102,6 +108,19 @@ export function DataSourceForm({
     setTestState('untested')
   }
 
+  function changeType(datasourceType: DataSourceType) {
+    setForm(current => ({
+      ...current,
+      datasourceType,
+      port:
+        !current.port || current.port === defaultPorts[current.datasourceType]
+          ? defaultPorts[datasourceType]
+          : current.port,
+      password: ''
+    }))
+    setTestState('untested')
+  }
+
   function payload(forceDisabled = false): DataSourceInput {
     return {
       ...form,
@@ -109,7 +128,7 @@ export function DataSourceForm({
       ip: form.ip.trim(),
       port,
       database: form.database.trim(),
-      schema: form.schema.trim(),
+      schema,
       username: form.username.trim(),
       password: form.password || null,
       description: form.description.trim(),
@@ -215,11 +234,15 @@ export function DataSourceForm({
                 <select
                   id="datasource-type"
                   className="h-9 w-full rounded-lg border bg-background px-2 text-sm"
-                  value="PostgreSQL"
+                  value={form.datasourceType}
                   disabled={Boolean(source)}
-                  onChange={() => {}}
+                  onChange={e => changeType(e.target.value as DataSourceType)}
                 >
-                  <option value="PostgreSQL">PostgreSQL</option>
+                  {dataSourceTypes.map(type => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="space-y-2">
@@ -282,17 +305,19 @@ export function DataSourceForm({
                   onChange={e => update('database', e.target.value)}
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="datasource-schema">Schema *</Label>
-                <Input
-                  id="datasource-schema"
-                  required
-                  maxLength={63}
-                  disabled={Boolean(source)}
-                  value={form.schema}
-                  onChange={e => update('schema', e.target.value)}
-                />
-              </div>
+              {!isDoris && (
+                <div className="space-y-2">
+                  <Label htmlFor="datasource-schema">Schema *</Label>
+                  <Input
+                    id="datasource-schema"
+                    required
+                    maxLength={63}
+                    disabled={Boolean(source)}
+                    value={form.schema}
+                    onChange={e => update('schema', e.target.value)}
+                  />
+                </div>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="datasource-ssl">SSL 模式</Label>
                 <select

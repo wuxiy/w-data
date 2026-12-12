@@ -50,7 +50,7 @@ w-data 业务页：
 1. 登录：用户经 ContiNew Admin 登录工作台，会话、租户与平台权限由 Admin 管理。
 2. 项目切换：在页头选择器中选择当前项目；项目的成员或状态变更后，列表会刷新。
 3. 项目管理：同时具备平台权限与项目权限的用户创建、修改、查询、启停、删除项目，维护成员，并为成员分配项目角色。流程与限制见[项目管理](project-management.md)。
-4. 数据源登记：具备数据源平台权限的用户登记 PostgreSQL 连接、测试连接，并把数据源分配给其拥有管理权限的项目。
+4. 数据源登记：具备数据源平台权限的用户登记 PostgreSQL 或 Doris 连接、测试连接，并把数据源分配给其拥有管理权限的项目。
 5. 表列发现：在所选项目内，对已分配且启用的数据源发现 Schema、普通表与字段。第 4、5 步的规则与限制见[数据源管理](datasource-management.md)。
 
 每一步由谁可执行，由[角色与权限](roles-and-permissions.md)决定。
@@ -63,7 +63,7 @@ w-data 业务页：
 | 成员关系 | 用户与项目的归属关系 | [项目管理](project-management.md) |
 | 项目角色 | 项目内的权限集合；每个项目带一个固定的项目管理员角色 | [项目管理](project-management.md) |
 | DS 项目关联 | 本地项目与 DolphinScheduler 远端项目的关联记录及其状态 | [项目管理](project-management.md) |
-| 数据源 | 一条 PostgreSQL 连接配置，密码单独加密保存 | [数据源管理](datasource-management.md) |
+| 数据源 | 一条 PostgreSQL 或 Doris 连接配置，密码单独加密保存 | [数据源管理](datasource-management.md) |
 | 数据源-项目关联 | 数据源被分配到哪些项目 | [数据源管理](datasource-management.md) |
 
 对象与表的对应关系以 `/services/wdata-server/src/main/resources/db/migration/` 下的 SQL 为准，本文不复述表结构。
@@ -72,7 +72,7 @@ w-data 业务页：
 
 - 身份与租户：业务服务每次请求都向 Admin 校验访问令牌与租户，不把浏览器传来的租户 ID 当作身份凭证；身份服务不可用时拒绝访问。
 - DolphinScheduler 项目接口：可选集成，默认关闭；开启后由后台服务异步创建远端项目并对账，结果不确定时只查询、不重发。
-- 目标 PostgreSQL 元数据：只读读取已分配数据源的 Schema、表与字段，不运行任意 SQL；可连接的目标受允许主机名单限制。
+- 目标数据源元数据：只读读取已分配的 PostgreSQL Schema 或 Doris 数据库、普通表与字段，不运行任意 SQL；可连接的目标受允许主机名单限制。
 - 消息实时连接：工作台通过 WebSocket 接收 Admin 的消息通知；访问令牌经子协议传递，连接 URL 不携带凭证，握手契约见[ContiNew 基础管理底座](continew-foundation.md)的“消息实时连接握手”一节。
 
 ## 维护规则

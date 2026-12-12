@@ -32,9 +32,10 @@ public class DatasourceController {
     @GetMapping
     public Result<Page<Datasource>> list(HttpServletRequest request,
         @RequestParam(value = "name", required = false) String name,
+        @RequestParam(value = "datasourceType", required = false) String type,
         @RequestParam(value = "page", defaultValue = "1") int page,
         @RequestParam(value = "size", defaultValue = "10") int size) {
-        return Result.ok(service.list(principal(request), name, page, size));
+        return Result.ok(service.list(principal(request), name, type, page, size));
     }
 
     @GetMapping("/{id}")

@@ -1,141 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-const source = {
-  id: '31',
-  datasourceName: '仓库连接',
-  datasourceType: 'PostgreSQL',
-  ip: 'pg.example',
-  port: 5432,
-  database: 'warehouse',
-  schema: 'public',
-  username: 'reader',
-  sslMode: 'disable',
-  description: '测试数据源',
-  remark: '',
-  validFlag: '1',
-  projectIds: ['1', '2'],
-  hasPassword: true,
-  createBy: 'fixture',
-  createTime: '2026-01-01T00:00:00Z',
-  updateBy: 'fixture',
-  updateTime: '2026-01-01T00:00:00Z'
-}
-
-async function installFixture(page: Page, origin: string, options: { failTest?: boolean; failSave?: boolean } = {}) {
-  const saves: Array<{ method: string; body: Record<string, unknown> }> = []
-  const metadataUrls: string[] = []
-  let popupAttempts = 0
-  let detail = { ...source, projectIds: [...source.projectIds] }
-  let detailMode: 'normal' | 'hold' | 'fail' = 'normal'
-  let detailRequests = 0
-  let releaseDetail: (() => void) | undefined
-  await page.addInitScript(() => {
-    sessionStorage.setItem('continew.access-token', 'fixture-only-token')
-    sessionStorage.setItem('continew.tenant-id', '0')
-  })
-  await page.routeWebSocket('**/*', () => {})
-  await page.route('**/*', async route => {
-    const request = route.request()
-    const url = new URL(request.url())
-    if (url.origin !== origin) return route.abort('blockedbyclient')
-    if (url.pathname === '/api/auth/user/info')
-      return route.fulfill({
-        json: {
-          success: true,
-          data: { id: 1, username: 'fixture', nickname: '测试用户', roles: [], permissions: ['*:*:*'] }
-        }
-      })
-    if (url.pathname === '/api/auth/user/route')
-      return route.fulfill({
-        json: {
-          success: true,
-          data: [
-            {
-              id: '1',
-              parentId: '0',
-              type: 1,
-              title: '数据资产',
-              path: '/asset',
-              children: [{ id: '2', parentId: '1', type: 2, title: '数据连接', path: '/asset/datasource' }]
-            }
-          ]
-        }
-      })
-    if (url.pathname === '/api/system/common/dict/option/site')
-      return route.fulfill({ json: { success: true, data: [] } })
-    // 登录公告弹窗的未读数请求故意不被模拟（直接中止）：listUnreadNoticeIds 声明了 silent，
-    // 失败必须保持安静，不弹错误提示；计数用于确认失败路径确实发生（首次 + 1 次重试）。
-    if (url.pathname === '/api/user/message/notice/unread/POPUP' && request.method() === 'GET') {
-      popupAttempts += 1
-      return route.abort('blockedbyclient')
-    }
-    if (url.pathname === '/api/wdata/projects/current')
-      return route.fulfill({
-        json: { success: true, data: { list: [{ id: '1', name: '项目甲', permissions: ['*:*:*'] }], total: 1 } }
-      })
-    if (url.pathname === '/api/wdata/datasources/test') {
-      if (options.failTest)
-        return route.fulfill({ status: 400, json: { success: false, code: '400', msg: '测试失败' } })
-      return route.fulfill({ json: { success: true, data: null } })
-    }
-    if (url.pathname === '/api/wdata/datasources' && request.method() === 'GET')
-      return route.fulfill({ json: { success: true, data: { list: [source], total: 1 } } })
-    if (url.pathname === '/api/wdata/datasources' && request.method() === 'POST') {
-      saves.push({ method: request.method(), body: request.postDataJSON() })
-      return route.fulfill({ json: { success: true, data: { id: '32' } } })
-    }
-    if (url.pathname === '/api/wdata/datasources/31' && request.method() === 'PUT') {
-      saves.push({ method: request.method(), body: request.postDataJSON() })
-      if (options.failSave)
-        return route.fulfill({ status: 500, json: { success: false, code: '500', msg: '保存失败' } })
-      detail = { ...detail, projectIds: request.postDataJSON().projectIds }
-      return route.fulfill({ json: { success: true, data: null } })
-    }
-    if (url.pathname === '/api/wdata/datasources/31' && request.method() === 'GET') {
-      detailRequests += 1
-      if (detailMode === 'hold') await new Promise<void>(resolve => (releaseDetail = resolve))
-      if (detailMode === 'fail')
-        return route.fulfill({ status: 500, json: { success: false, code: '500', msg: '详情读取失败' } })
-      return route.fulfill({ json: { success: true, data: detail } })
-    }
-    if (url.pathname.startsWith('/api/wdata/datasources/31/')) {
-      metadataUrls.push(url.pathname + url.search)
-      if (url.pathname.endsWith('/schemas')) return route.fulfill({ json: { success: true, data: ['public'] } })
-      if (url.pathname.endsWith('/tables'))
-        return route.fulfill({ json: { success: true, data: [{ name: 'orders', type: 'TABLE', remarks: '订单表' }] } })
-      if (url.pathname.endsWith('/columns'))
-        return route.fulfill({
-          json: {
-            success: true,
-            data: [
-              {
-                name: 'id',
-                type: 'int8',
-                size: 19,
-                scale: 0,
-                nullable: false,
-                remarks: '主键',
-                primaryKey: true,
-                ordinal: 1,
-                defaultValue: null
-              }
-            ]
-          }
-        })
-    }
-    if (url.pathname.startsWith('/api/') || ['fetch', 'xhr'].includes(request.resourceType()))
-      return route.abort('blockedbyclient')
-    return route.continue()
-  })
-  return {
-    saves,
-    metadataUrls,
-    popupAttempts: () => popupAttempts,
-    setDetailMode: (mode: 'normal' | 'hold' | 'fail') => (detailMode = mode),
-    detailRequests: () => detailRequests,
-    releaseDetail: () => releaseDetail?.()
-  }
-}
+import { installFixture } from './datasource-fixture'
 
 async function cacheThenRemoveProjects(page: Page) {
   await page.goto('/asset/datasource')
@@ -334,4 +199,63 @@ test('公告未读数请求失败时不弹错误提示', async ({ page, baseURL 
   await page.waitForTimeout(1_500)
   await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
   await expect(page.getByText('网络连接失败，请检查您的网络')).toHaveCount(0)
+})
+
+test('切换类型回到第一页，重置恢复全部数据源', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { paginated: true })
+  const lastQuery = () => Object.fromEntries(fixture.queries.at(-1) ?? [])
+  await page.goto('/asset/datasource')
+  const name = page.getByLabel('数据源名称', { exact: true })
+  const type = page.getByLabel('筛选数据源类型')
+  await name.fill(' 仓库 ')
+  await name.press('Enter')
+  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', name: '仓库' })
+  await page.getByRole('button', { name: '下一页' }).click()
+  await expect.poll(lastQuery).toMatchObject({ page: '2' })
+  await type.selectOption('Doris')
+  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', name: '仓库', datasourceType: 'Doris' })
+  await type.selectOption('PostgreSQL')
+  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', name: '仓库', datasourceType: 'PostgreSQL' })
+  await page.getByRole('button', { name: '下一页' }).click()
+  await expect.poll(lastQuery).toMatchObject({ page: '2', datasourceType: 'PostgreSQL' })
+  await page.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(name).toHaveValue('')
+  await expect(type).toHaveValue('')
+  await expect(page.getByRole('button', { name: '上一页' })).toBeDisabled()
+  await expect(page.getByText('共 30 条')).toBeVisible()
+})
+
+test('新建 Doris 仅输入一次库名，切换类型不沿用已通过的连接测试', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin)
+  await page.goto('/asset/datasource')
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  const form = page.getByRole('dialog', { name: '新增数据连接' })
+  const type = form.getByLabel('数据源类型 *')
+  await expect(type).toHaveValue('PostgreSQL')
+  await form.getByLabel('数据源名称 *').fill('分析库')
+  await form.getByLabel('主机地址 *').fill('db.example')
+  await form.getByLabel('账号 *').fill('reader')
+  await form.getByLabel('密码 *').fill(crypto.randomUUID())
+  await form.getByLabel('数据库名 *').fill(' warehouse ')
+  await form.getByLabel('描述 *').fill('切换类型')
+  await form.getByRole('button', { name: '测试连接' }).click()
+  await expect(form.getByText('连接测试通过')).toBeVisible()
+  await type.selectOption('Doris')
+  await expect(form.getByLabel('端口 *')).toHaveValue('9030')
+  await expect(form.getByLabel('Schema *')).toHaveCount(0)
+  await expect(form.getByText('连接测试通过')).toHaveCount(0)
+  await type.selectOption('PostgreSQL')
+  await expect(form.getByLabel('端口 *')).toHaveValue('5432')
+  await form.getByLabel('Schema *').clear()
+  await type.selectOption('Doris')
+  await form.getByLabel('密码 *').fill(crypto.randomUUID())
+  await form.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(form).toHaveCount(0)
+  expect(fixture.saves[0].body).toMatchObject({
+    datasourceType: 'Doris',
+    port: 9030,
+    database: 'warehouse',
+    schema: 'warehouse',
+    validFlag: '0'
+  })
 })

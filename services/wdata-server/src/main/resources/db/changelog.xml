@@ -17,4 +17,7 @@
   <changeSet id="005-datasource" author="wdata">
     <sqlFile path="db/migration/005-datasource.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="006-doris-datasource" author="wdata">
+    <sqlFile path="db/migration/006-doris-datasource.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

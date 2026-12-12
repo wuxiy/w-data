@@ -3,10 +3,12 @@ import type { Page } from '@/lib/api/project'
 
 const datasourceRequest = { handleForbiddenLocally: true } as const
 
+export const dataSourceTypes = ['PostgreSQL', 'Doris'] as const
+export type DataSourceType = (typeof dataSourceTypes)[number]
 export type DataSourceSslMode = 'disable' | 'require' | 'verify-full'
 export type DataSourceInput = {
   datasourceName: string
-  datasourceType: 'PostgreSQL'
+  datasourceType: DataSourceType
   ip: string
   port: number
   database: string
@@ -38,12 +40,12 @@ export type DataSourceColumn = {
   scale: number | null
   nullable: boolean
   remarks: string | null
-  primaryKey: boolean
+  primaryKey: boolean | null
   ordinal: number
   defaultValue: string | null
 }
 
-export function listDataSources(query: { page: number; size: number; name?: string }) {
+export function listDataSources(query: { page: number; size: number; name?: string; datasourceType?: DataSourceType }) {
   return http.get<Page<DataSource>>('/wdata/datasources', { query, ...datasourceRequest })
 }
 

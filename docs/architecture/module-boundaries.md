@@ -18,7 +18,7 @@
 | --- | --- | --- | --- | --- |
 | `tech.wdata.security` | 每请求身份校验（`IdentityFilter`）与 Admin 身份客户端（`IdentityClient`）：核验 Bearer 令牌、`X-Tenant-Id` 与平台权限，产出 `Principal` | Spring Web 与 HTTP 客户端 | 不依赖 `project`、`datasource`、`scheduler` | `docs/design/project-management.md`、`docs/design/continew-foundation.md` |
 | `tech.wdata.project` | 项目、成员与项目角色权限（`ProjectController`、`ProjectService`、`ProjectAccess`、`ProjectRoleService`）；同时承载跨包共享的响应封装 `ProjectModels.Result` 与全局异常处理 `ApiExceptionHandler` | `tech.wdata.security` | 不依赖 `scheduler`、`datasource`；不承载 DS 的 HTTP 或 API 细节 | `docs/design/project-management.md`、`docs/architecture/api-response-conventions.md` |
-| `tech.wdata.datasource` | PostgreSQL 数据源管理、凭据加密（`DatasourceSecrets`）、连接测试与受授权的元数据发现（`PgDatasourceConnector`、`DatasourceService`、`DatasourceController`） | `tech.wdata.project`（复用 `ProjectAccess` 与 `ProjectModels.Result`）、`tech.wdata.security` | 不依赖 `tech.wdata.scheduler` | `docs/design/datasource-management.md` |
+| `tech.wdata.datasource` | PostgreSQL 与 Doris 数据源管理、凭据加密（`DatasourceSecrets`）、连接测试与受授权的元数据发现（`PgDatasourceConnector`、`DorisDatasourceConnector`、`DatasourceService`、`DatasourceController`） | `tech.wdata.project`（复用 `ProjectAccess` 与 `ProjectModels.Result`）、`tech.wdata.security` | 不依赖 `tech.wdata.scheduler` | `docs/design/datasource-management.md` |
 | `tech.wdata.scheduler` | DolphinScheduler 项目客户端（`DolphinSchedulerProjectGateway`）、远端操作接口 `SchedulerProjectGateway` 与异步创建 / 对账同步器（`SchedulerProjectSynchronizer`）；两个 Bean 只在 `wdata.scheduler.enabled=true` 时装配 | Spring JDBC、事务与 HTTP 客户端 | 不依赖 `project`、`datasource`、`security`；不向页面暴露 DS 协议细节 | `docs/design/project-management.md`、`docs/architecture/integration-and-transaction-patterns.md` |
 
 ### 调度关联的跨包事实
@@ -50,7 +50,7 @@
 ## Test Ownership
 
 - 前端单元测试：`apps/web/tests`（Vitest）。
-- 前端浏览器回归：`apps/web/e2e`（Playwright）；项目与数据源回归分别由 `apps/web/playwright.project.config.ts` 与 `apps/web/playwright.datasource.config.ts` 配置，真实后端的消息 WebSocket 回归（需要隔离 Admin 在运行）由 `apps/web/playwright.websocket.config.ts` 配置。
+- 前端浏览器回归：`apps/web/e2e`（Playwright）；项目与数据源回归分别由 `apps/web/playwright.project.config.ts` 与 `apps/web/playwright.datasource.config.ts` 配置，真实 Doris 数据源回归由 `apps/web/playwright.doris.config.ts` 配置，真实后端的消息 WebSocket 回归（需要隔离 Admin 在运行）由 `apps/web/playwright.websocket.config.ts` 配置。
 - 后端单测与隔离集成测试：`/services/wdata-server/src/test`（JUnit Jupiter，按 `project`、`datasource`、`scheduler`、`security` 四个包对应组织）。
 - Admin 覆盖层测试：`/integrations/continew-admin/overlay/continew-server/src/test`（JUnit Jupiter）；重放后位于 Admin 的 continew-server 模块内，随 Admin 的 `verify` 构建运行。
 

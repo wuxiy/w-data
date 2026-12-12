@@ -91,6 +91,52 @@ class DatasourceServicePostgresTest {
     }
 
     @Test
+    void dorisTimeoutDoesNotPersistOrEnableSource() {
+        DorisDatasourceConnector failure = mock(DorisDatasourceConnector.class);
+        DatasourceService tested = new DatasourceService(jdbc, transactions, new ProjectAccess(jdbc), secrets,
+            connector, failure);
+        doThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "数据源连接或元数据读取失败"))
+            .when(failure).test(any(), anyString());
+        Input enabled = new Input(null, "doris-timeout", "Doris", "db.example", 9030, "demo", "demo", "reader",
+            PASSWORD, "disable", "synthetic", null, "1", List.of());
+        assertEquals(502, status(() -> tested.create(owner, enabled)));
+        assertEquals(0, count("SELECT count(*) FROM da_datasource WHERE tenant_id=:tenant"));
+        Input disabled = new Input(null, "doris-timeout", "Doris", "db.example", 9030, "demo", "demo", "reader",
+            PASSWORD, "disable", "synthetic", null, "0", List.of());
+        String id = tested.create(owner, disabled);
+        byte[] before = ciphertext(tenant, id);
+        Input edit = new Input(id, "doris-timeout", "Doris", "db.example", 9030, "demo", "demo", "reader",
+            null, "disable", "synthetic", null, "1", List.of());
+        assertEquals(502, status(() -> tested.update(owner, Long.parseLong(id), edit)));
+        assertEquals("0", tested.get(owner, Long.parseLong(id)).validFlag());
+        assertArrayEquals(before, ciphertext(tenant, id));
+    }
+
+    @Test
+    void typeFilterAndTypedUniquenessAreTenantScoped() {
+        Input pg = new Input(null, "filter-pg", "PostgreSQL", "db.example", 5432, "same", "same", "reader",
+            PASSWORD, "disable", "synthetic", null, "0", List.of());
+        Input doris = new Input(null, "filter-doris", "Doris", "db.example", 5432, "same", "same", "reader",
+            PASSWORD, "disable", "synthetic", null, "0", List.of());
+        service.create(owner, pg);
+        String id = service.create(owner, doris);
+        assertEquals(1, service.list(owner, "filter", "Doris", 1, 1).total());
+        assertEquals("Doris", service.list(owner, "filter", "Doris", 1, 1).list().get(0).datasourceType());
+        assertEquals(0, service.list(owner, "filter", "Doris", 2, 1).list().size());
+        assertEquals(1, service.list(owner, "filter", "PostgreSQL", 1, 20).total());
+        assertEquals(0, service.list(owner, "missing", "Doris", 1, 20).total());
+        assertEquals(0, service.list(principal(11, tenant + 1, PLATFORM), null, "Doris", 1, 20).total());
+        assertEquals(400, status(() -> service.list(owner, null, "MySQL", 1, 20)));
+        assertEquals(409, status(() -> service.create(owner, new Input(null, "duplicate", "Doris", "db.example",
+            5432, "same", "same", "reader", PASSWORD, "disable", "synthetic", null, "0", List.of()))));
+        assertEquals(400, status(() -> service.create(owner, new Input(null, "invalid", "Doris", "db.example",
+            5432, "same", "other", "reader", PASSWORD, "disable", "synthetic", null, "0", List.of()))));
+        assertEquals(409, status(() -> service.update(owner, Long.parseLong(id), new Input(id, "filter-doris",
+            "PostgreSQL", "db.example", 5432, "same", "same", "reader", null, "disable", "synthetic", null,
+            "0", List.of()))));
+    }
+
+    @Test
     void disabledCreateAndEditKeepThePasswordWriteOnlyAndEncrypted() {
         String id = service.create(owner, sample(null, "脱敏源", PASSWORD, "0"));
         Datasource created = service.get(owner, Long.parseLong(id));
@@ -315,6 +361,19 @@ class DatasourceServicePostgresTest {
         assertEquals(409, status(() -> service.update(owner, source, sample(id, "连接版本", null, "1"))));
         assertEquals("0", service.get(owner, source).validFlag());
         assertEquals(PASSWORD, secrets.decrypt(tenant, source, ciphertext(tenant, id)));
+    }
+
+    @Test
+    void metadataCannotEscapeAfterAssociationIsRemovedDuringRead() {
+        long project = createProject(owner);
+        long source = Long.parseLong(service.create(owner, sample(null, "关联复核", PASSWORD, "1", project)));
+        when(connector.tables(any(), anyString(), eq("public"))).thenAnswer(invocation -> {
+            jdbc.update("UPDATE da_datasource_project_rel SET valid_flag='0' WHERE tenant_id=:tenant "
+                + "AND datasource_id=:id AND project_id=:project", new MapSqlParameterSource("tenant", tenant)
+                .addValue("id", source).addValue("project", project));
+            return List.of(new TableInfo("orders", "TABLE", null));
+        });
+        assertEquals(404, status(() -> service.tables(owner, project, source, "public")));
     }
 
     @Test
