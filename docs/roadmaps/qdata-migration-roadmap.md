@@ -4,9 +4,11 @@ audit-rounds: 0
 
 # qData 迁移路线图
 
-> 事实源：以 qData 开源版固定提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23` 为业务对照，保留可达的菜单、表单、字段、业务模型和操作流程；以 w-continew 跟踪的 ContiNew 为身份、租户、平台权限及界面风格基础，用 React 重写业务页面。目标组件为 PostgreSQL、DolphinScheduler、SeaTunnel、Doris 和 AgentScope；现阶段不新增消息队列。
+> 事实源：以 qData 开源版固定提交 `389fd38ba9356273d38a95f09754611a4df77419`（1.6.11）为目标业务对照，保留可达的菜单、表单、字段、业务模型和操作流程；以 w-continew 跟踪的 ContiNew 为身份、租户、平台权限及界面风格基础，用 React 重写业务页面。目标组件为 PostgreSQL、DolphinScheduler、SeaTunnel、Doris 和 AgentScope；现阶段不新增消息队列。
 >
-> Owner Docs：[qData 能力保留需求](../requirements/qdata-capability-preservation.md) · [系统架构设计](../architecture/system-architecture.md) · [qData 1.6.9 源码对照清单](../references/qdata-1.6.9/README.md)
+> Owner Docs：[qData 能力保留需求](../requirements/qdata-capability-preservation.md) · [系统架构设计](../architecture/system-architecture.md) · [qData 1.6.11 源码对照清单](../references/qdata-1.6.11/README.md)
+
+> 既有清单和已勾选工作项的证据来自 1.6.9，不自动证明 1.6.11 已完成核验；数据源范围以 WI46 的独立闭环证据为准，其他领域由各领域工作项及 WI52 接续核对。
 
 ## Work Item Status
 
@@ -25,6 +27,7 @@ audit-rounds: 0
 
 - [x] WI7 qData 1.6.9 固定基线清单：菜单种子、建表、字段、前端源码 (Owner: `docs/references/qdata-1.6.9/README.md`; Evidence: `docs/logs/2026/12-01.md`)
 - [x] WI8 qData 1.6.9 固定快照的全量分类基线：补全快照清单（后端模块、全部 SQL 脚本、前端源码），185 张表与 730 个前端源码文件的全量分类，依赖声明与许可证来源清单 (Owner: `docs/references/qdata-1.6.9/README.md`; Evidence: `docs/logs/2026/12-06-qdata-migration.md`)
+- [x] WI46 将 qData 固定对照基线更新至 v1.6.11，重建来源清单及数据源域台账，核对数据源直接与传递依赖差异 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI9 核验菜单种子中 3 条父节点缺失、6 条组件路径未匹配的条目（需 qData 参考环境） (deps: WI8)
 - [ ] WI38 基础管理域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)（所有者 2026-12-07 决定：随所属域的功能工作启动；该域目前没有待开发的功能项，不作为当前的选择对象）
 - [ ] WI45 系统与公共能力域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态，含代码生成、在线表单、报表、示例与工具的可达性分类及到 ContiNew 的映射 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)（所有者 2026-12-07 决定：随所属域的功能工作启动；该域目前没有待开发的功能项，不作为当前的选择对象）
@@ -44,7 +47,12 @@ audit-rounds: 0
 - [x] WI16 PostgreSQL 数据源首条切片：登记、加密凭据、项目分配、连接测试、表列发现 (Owner: `docs/design/datasource-management.md`; Evidence: `docs/logs/2026/12-04.md`)
 - [x] WI39 数据源与资产基础域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8; Evidence: `docs/logs/2026/12-07-qdata-migration.md`)
 - [x] WI17 对照 qData 资产与研发两个入口的项目语义 (Owner: `docs/requirements/qdata-capability-preservation.md`; Evidence: `docs/logs/2026/12-07-qdata-migration.md`)
-- [ ] WI18 以真实隔离 Doris 验证连接、权限和元数据，并接入 Doris 及其他数据源类型 (Owner: `docs/design/datasource-management.md`; deps: WI17)
+- [ ] WI18 接入 Doris 数据源，在真实隔离 Doris 验证连接、权限与元数据，保持已有 PostgreSQL 行为；其他数据源类型不迁移 (Owner: `docs/design/datasource-management.md`; deps: WI17, WI46)
+- [ ] WI47 对齐数据源列表行内启停操作，覆盖 PostgreSQL 与 Doris 的权限、状态反馈和连接验证 (Owner: `docs/design/datasource-management.md`; deps: WI18)
+- [ ] WI48 对齐数据源列表列显隐、排序及批量选择，以及项目选择的项目名和负责人筛选、查询重置及项目资料展示 (Owner: `docs/design/datasource-management.md`; deps: WI18)
+- [ ] WI49 核对并补齐数据源批量删除契约与关联保护，在获得删除行为所需批准后实施并验证 (Owner: `docs/design/datasource-management.md`; deps: WI48)
+- [ ] WI50 对照并补齐数据源列表接口的过滤、排序和分页条件，按 PostgreSQL 与 Doris 的实际数据模型逐项验证 (Owner: `docs/design/datasource-management.md`; deps: WI18)
+- [ ] WI51 核对数据源新增、修改、详情和连接测试的请求响应差异，补齐尚缺的业务语义并验证，不要求复制旧版接口形状 (Owner: `docs/design/datasource-management.md`; deps: WI18)
 - [x] WI19 普通成员经真实后端使用数据源的浏览器全流程验证 (Owner: `docs/design/datasource-management.md`; deps: WI17; Evidence: `docs/logs/2026/12-11-qdata-migration.md`)（所有者 2026-12-07 决定：原范围里的数据源导入导出按有意不同结案，删除数据源前的任务引用检查归 WI21）
 
 ### M5 — P3 批集成与调度
@@ -82,6 +90,10 @@ audit-rounds: 0
 - [ ] WI33 模型配置、会话与受控 AgentScope 问数 (Owner: `docs/architecture/system-architecture.md`; deps: WI26, WI32)
 - [ ] WI34 身份 / 项目权限、SQL 与对象校验、Doris 只读隔离、提示注入和模型故障测试 (deps: WI33)
 
+### M10 — 跨领域分类复核
+
+- [ ] WI52 逐项审阅 v1.6.11 各领域表和前端文件分类及跨域版本差异，记录可追溯依据和未决项 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI46)
+
 ## Framework / Platform Reuse
 
 - **ContiNew Admin / Starter**：身份认证、租户隔离、菜单、角色、Liquibase、审计日志与 React UI 组件层（`ListPageCard`、`DataTable`、抽屉、表单、统一 HTTP 封装）。
@@ -116,4 +128,4 @@ flowchart LR
 - **数据与权限**：真实 PostgreSQL 迁移、精度及关系对账；至少覆盖跨租户、跨项目、撤权和关键并发。需要远端副作用时验证重复、超时、未知状态和恢复。
 - **可复现与回滚**：固定上游提交、补丁、依赖、数据库迁移及配置；阶段功能可独立回归。记录备份、旧配置、目标写入和安全回滚条件。
 - **许可**：保留 qData 版权、许可和附加声明；其标识及界面外观要求见[第三方声明](../../THIRD_PARTY_NOTICES.md)。个人研究用途不自动代替对具体使用条件的核实。
-- **台账与对照起点**：四类台账方法见 `docs/requirements/qdata-capability-preservation.md`；按业务域的源码对照起点见 `docs/references/qdata-1.6.9/README.md`。
+- **台账与对照起点**：四类台账方法见 `docs/requirements/qdata-capability-preservation.md`；新版源码清单与候选分类见 `docs/references/qdata-1.6.11/README.md`，历史证据保留在 `docs/references/qdata-1.6.9/README.md`。

@@ -4,7 +4,7 @@
 
 `w-data` uses a lightweight Attractor-Guided Engineering workflow: the repo is the source of truth, chat is a temporary working surface, and every non-trivial change flows through owner docs → roadmap → plan → independent execution → independent audit.
 
-`w-data` is a personal-research data platform. A fixed ContiNew Admin upstream commit plus replayable patches provide identity, tenants, menus, and roles; the `services/wdata-server` business service and the `apps/web` React workbench carry the migrated business slices; the fixed qData 1.6.9 commit is the functional comparison baseline.
+`w-data` is a personal-research data platform. A fixed ContiNew Admin upstream commit plus replayable patches provide identity, tenants, menus, and roles; the `services/wdata-server` business service and the `apps/web` React workbench carry the migrated business slices; fixed qData 1.6.11 is the functional comparison baseline, with classification and migration claims subject to their recorded evidence.
 
 ## Documentation Map
 
@@ -46,7 +46,7 @@ Classify the task before acting; then read the matching guide/owner doc first:
 | work inside `apps/web` | `apps/web/AGENTS.md` + `docs/design/app-overview.md` |
 | change project / datasource / DS link behavior | `docs/design/project-management.md` · `docs/design/datasource-management.md` + `docs/architecture/integration-and-transaction-patterns.md` |
 | change Admin patches or the overlay | `docs/design/continew-foundation.md` + `docs/architecture/module-boundaries.md` |
-| claim that a qData capability is migrated | `docs/requirements/qdata-capability-preservation.md` + `docs/references/qdata-1.6.9/README.md` |
+| claim that a qData capability is migrated | `docs/requirements/qdata-capability-preservation.md` + `docs/references/qdata-1.6.11/README.md` |
 | run or extend the isolated DS / SeaTunnel experiments | `experiments/ds-project-link/README.md` · `experiments/ds-zeta-observability/README.md` + `docs/analysis/2026-12-02-1000-ds-zeta-observability-validation.md` |
 | choose verification commands or record a verification baseline | `docs/context/project-context.md` + `docs/guides/doc-maintenance-checklist.md` |
 

@@ -15,6 +15,6 @@ w-data 以 w-continew / ContiNew Admin 为底座，参考 qData 开源版进行�
 - `apps/web`：从固定 ContiNew Admin 基线复制并扩展的 React 工作台。
 - `services/wdata-server`：独立业务服务和业务数据库迁移。
 - `integrations/continew-admin`：PostgreSQL 适配与身份、菜单覆盖层，不直接修改 w-continew 工作区。
-- `docs/references/qdata-1.6.9`：qData 固定源码的字段、菜单及许可对照。
+- `docs/references/qdata-1.6.11`：qData 固定源码的字段、菜单及许可对照；分类与逐项结论以实际核对状态为准。
 
 源码来源及许可证见[第三方声明](THIRD_PARTY_NOTICES.md)。

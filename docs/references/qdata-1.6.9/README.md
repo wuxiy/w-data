@@ -2,6 +2,12 @@
 
 来源：[qData 固定提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23`](https://github.com/qiantongtech/qData/tree/5a455b421e07c1ac567930b6e7547e3f4c110e23)。这些清单供实施和验收时建立逐项映射，不代表对应能力已迁移或运行验证通过。
 
+本目录保留 1.6.9 历史证据，不作为 1.6.11 运行结果。默认脚本面向 [1.6.11](../qdata-1.6.11/README.md)，不再直接校验本目录。要复现历史校验，先将 `QDATA_OLD_SNAPSHOT_DIR` 指向该干净固定提交，再在仓库根目录执行：
+
+```sh
+QDATA_HISTORICAL_CHECK_DIR="$(mktemp -d)" && git archive 4c78010d086e65c007c132d3f5b7475959bfc5a0 | tar -x -C "$QDATA_HISTORICAL_CHECK_DIR" && (cd "$QDATA_HISTORICAL_CHECK_DIR" && QDATA_SNAPSHOT_DIR="$QDATA_OLD_SNAPSHOT_DIR" node scripts/qdata-reference/build.mjs --check && QDATA_SNAPSHOT_DIR="$QDATA_OLD_SNAPSHOT_DIR" node scripts/qdata-reference/ledger.mjs --check --domain datasource) && rm -rf "$QDATA_HISTORICAL_CHECK_DIR"
+```
+
 ## 清单一览
 
 | 清单 | 内容和边界 |
@@ -33,7 +39,7 @@
 
 ## 重新生成与校验
 
-快照由协调者取到仓库之外的独立目录（只读参照）。重新获取的方法：在一个空目录里 `git init`、添加远程 `https://github.com/qiantongtech/qData.git`、`git fetch --depth 1 origin <固定提交>`、检出 `FETCH_HEAD`，并核对 `git rev-parse HEAD` 等于固定提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23`。
+快照由协调者取到仓库之外的独立目录（只读参照）。重新获取的方法：在一个空目录里 `git init`、添加远程 `https://github.com/qiantongtech/qData.git`、`git fetch --depth 1 origin <固定提交>`、检出 `FETCH_HEAD`，并核对 `git rev-parse HEAD` 等于固定提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23`。下列单项命令必须在开头完整命令所解出的历史仓库目录中运行，不可在当前仓库直接运行。
 
 ```bash
 export QDATA_SNAPSHOT_DIR=<快照目录>

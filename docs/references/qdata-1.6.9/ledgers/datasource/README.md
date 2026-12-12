@@ -2,6 +2,10 @@
 
 qData 固定提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23` 的“数据源与资产基础”域逐项对照台账，对应 `docs/requirements/qdata-capability-preservation.md` §7.1 的四类台账与本域工作项 WI39。分类基线见 `../../README.md`；迁移路线见 `../../../../roadmaps/qdata-migration-roadmap.md`。
 
+本台账是 1.6.9 历史证据；默认校验脚本面向 1.6.11，不直接复现本台账。历史固定提交及两个校验器的完整命令见[旧版清单说明](../../README.md)；新版对照见[数据源域台账](../../../qdata-1.6.11/ledgers/datasource/README.md)。
+
+> 范围裁定提示：所有者已决定只迁移 PostgreSQL 与 Doris，其余数据源类型不迁移。下方逐行状态及统计仍是裁定前的对照快照，其他类型指向 WI18 的文字已过时；WI18 实施时须逐项更新并校验，不能据旧台账认定其余类型仍需迁移。
+
 ## 范围与边界
 
 - 锚点来源见 `scope.json`：菜单组件前缀 `da/datasource/index` 与 `dpp/datasource/index` 的 14 条种子行、2 张表（33 个字段）、2 个控制器（29 个端点）、资产页面与接口文件各 1 个、类型对照的字典键 `datasource_type` 与枚举 `DbType`（23 个常量）。
@@ -16,7 +20,7 @@ qData 固定提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23` 的“数据源与
 - `used_by` 的调用方按端点路径找接口函数（HTTP 方法加 URL 形状匹配，动态段折算成占位符），再按 import 语句（含跨行 import）找引入它的文件；不做名字全文检索——columnsList 这个函数名在 api/da/dataSource/dataSource.js 与 api/dp/model/model.js（快照内路径）里各有一个（都指向 /da/dataSource/columnsList），集成任务表单与资产新增页里的 columnsList 是对象属性名而非接口函数。
 - 证据写成“路径:行号”：`qdata_evidence` 相对快照根解析、快照根下没有的再相对仓库根解析（菜单与字段的 qData 侧证据指向仓库种子清单与字段清单）；`wdata_evidence` 相对仓库根解析。
 - 测试引用写成 `路径::方法名` 或 `路径::用例标题`，`已实现并验证` 的行至少引用一条；引用的用例要真的验证该行行为——`apps/web/e2e/datasource.spec.ts` 有 5 条用例，其中 2 条测的是全局消息提示（WI36），不给数据源行为作证。
-- 校验命令（快照位置经 `QDATA_SNAPSHOT_DIR` 注入）：
+- 历史校验命令（仅在前述固定提交的解包目录内运行；完整解包与执行方法见[旧版清单说明](../../README.md)，快照位置经 `QDATA_SNAPSHOT_DIR` 注入）：
 
 ```bash
 QDATA_SNAPSHOT_DIR=<快照目录> node scripts/qdata-reference/ledger.mjs --check --domain datasource
@@ -28,7 +32,8 @@ QDATA_SNAPSHOT_DIR=<快照目录> node scripts/qdata-reference/ledger.mjs --chec
 
 - `menus.csv`：已映射、部分映射、未映射、有意不同、待所有者裁定；经所有者确认不另建的条目写 `有意不同`，在 `note` 写明依据。
 - `apis.csv`、`pages.csv`、`types.csv`：已实现并验证、已实现待验证、部分实现、未实现、有意不同、归属其他域、待参考环境核验、待所有者裁定。
-- `fields.csv`：保留、经验证映射、只读历史、明确未支持（四个取值都是终态，不存在“未对照”）。
+- `fields.csv`：保留、经验证映射、只读历史、明确未支持。
+- 新版台账的待核对规则见 [1.6.11 数据源台账](../../../qdata-1.6.11/ledgers/datasource/README.md)；历史 1.6.9 台账及其固定版本校验器不含这一状态。
 - 骨架行是 `status` 为空的行，检查一律拒绝；“未实现”“未映射”等不写成“不迁移”，是否收窄保留范围由各域功能工作项经所有者确认后决定。`有意不同` 与 `待所有者裁定` 在 `note` 写明依据或待裁定事项；`归属其他域` 写 `owner_ledger`（pages.csv 无该列，承接工作项写在 `note`）。
 
 <!-- qdata-reference:stats start -->

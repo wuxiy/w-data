@@ -1,6 +1,6 @@
 # qData 能力保留需求
 
-> 范围：以 qData 开源版固定快照（`1.6.9`，提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23`）的业务模型、菜单、表单、字段和交互为功能基线；前端使用 w-continew 所跟踪的 ContiNew 风格和技术栈重写。底层维持已选的 PostgreSQL、DolphinScheduler、SeaTunnel Zeta、Doris、AgentScope，现阶段不新增消息队列。当前已交付范围见[底座说明](../design/continew-foundation.md)、[项目管理](../design/project-management.md)、[数据源管理](../design/datasource-management.md)与[迁移路线](../roadmaps/qdata-migration-roadmap.md)。
+> 范围：以 qData 开源版固定快照（`1.6.11`，提交 `389fd38ba9356273d38a95f09754611a4df77419`）的业务模型、菜单、表单、字段和交互为功能基线；前端使用 w-continew 所跟踪的 ContiNew 风格和技术栈重写。底层维持已选的 PostgreSQL、DolphinScheduler、SeaTunnel Zeta、Doris、AgentScope，现阶段不新增消息队列。当前已交付范围见[底座说明](../design/continew-foundation.md)、[项目管理](../design/project-management.md)、[数据源管理](../design/datasource-management.md)与[迁移路线](../roadmaps/qdata-migration-roadmap.md)。
 
 ## 1. 决策与验收原则
 
@@ -14,13 +14,13 @@
 4. **模型与状态**：保留业务对象、主子关系、版本、状态、删除标记、审计字段、字典和既有配置的业务含义。MySQL 到 PostgreSQL 的物理类型可调整，但不可静默改变字段语义、截断历史配置或丢弃关系。
 5. **引擎变化有据可查**：用户已指定 DS / SeaTunnel / Doris；原 Quartz / DataX / Spark 的专有选项、旧作业配置和新引擎并非自动等价。逐项记录“保留、已验证映射、历史只读、尚不支持”的状态；未验证时不得声称原能力已替代。
 
-完整目标是覆盖 qData 开源版对应能力。分阶段交付不改变该目标；尚未实现的入口和旧任务必须能清楚识别，旧参考环境具备条件时保留独立入口，不能假设它已部署或可用。若最终方案会永久丢失原有业务字段、语义或可达能力，必须作为偏离用户保留要求的事项明确提出，不能仅记录差异后视为完成。
+目标是覆盖 qData 开源版对应能力；数据源类型按所有者范围裁定仅保留 PostgreSQL 和 Doris，其他数据源类型不迁移。尚未实现的入口和旧任务必须能清楚识别，旧参考环境具备条件时保留独立入口，不能假设它已部署或可用。除已裁定的数据源类型外，若最终方案会永久丢失原有业务字段、语义或可达能力，必须作为偏离用户保留要求的事项明确提出，不能仅记录差异后视为完成。
 
 ## 2. 已核对的基线
 
 | 对象 | 本次发现 | 实施影响 |
 | --- | --- | --- |
-| qData | 固定提交 `5a455b421e07c1ac567930b6e7547e3f4c110e23`，开源版 `1.6.9`；Vue 3 / Element Plus 前端，仓库未发现前端锁文件。 | 以固定提交为对照；参考环境的实际依赖解析需另行记录，不能把源码版本范围当作已复现的运行版本。 |
+| qData | 固定提交 `389fd38ba9356273d38a95f09754611a4df77419`，开源版 `1.6.11`；Vue 3 / Element Plus 前端，仓库未发现前端锁文件。 | 以固定提交为对照；参考环境的实际依赖解析需另行记录，不能把源码版本范围当作已复现的运行版本。 |
 | 菜单 | 初始化 SQL 的 `system_menu` 有 **439** 条种子：目录 `M` 20、菜单 `C` 77、按钮权限 `F` 342。菜单 `C` 中有 7 条标记隐藏、7 条标记停用；77 不是实际可见页面数。 | 必须合并种子、角色授权、动态路由和实际运行结果建立菜单台账；按钮权限不能按页面计数。 |
 | 菜单异常 | 种子里 3 条菜单直接引用不存在于该种子集合的父 ID `2306`，连同后代共 21 条。 | 将其标记为“来源需核验”；可能还有其他脚本或运行期数据，不能据此断言产品运行异常，也不能静默丢弃。 |
 | 菜单到源码 | 按 qData 动态加载器的精确路径规则，77 条 `C` 菜单中 71 条匹配快照的 Vue 文件，6 条未匹配；其中涉及隐藏或停用项。 | 与静态路由、实际菜单和运行角色一起核验；未匹配不等于运行期一定故障，也不允许直接丢弃。 |
@@ -29,9 +29,9 @@
 | 约束证据 | 上述 `CREATE TABLE` 中 129 张声明主键、56 张未在建表语句中声明主键，且该段未见显式外键。 | 不能据此推断实际数据库没有后续约束，也不能依据表名前缀猜测关系；需结合后续 SQL、实体、Mapper、服务及实际数据核对。 |
 | ContiNew | 当前 Admin gitlink 为 `e9a6c72…`；工作树另有 PostgreSQL 驱动补丁 `70b00a7`，补丁文件已在 w-continew 跟踪。Admin 实际使用 Starter `3.0.0`；前端为 React 19 / TypeScript / TanStack / Tailwind / shadcn。 | 固定 gitlink 并单独重放补丁；新前端依赖与 Admin 实际消费版本对齐，不能把 Starter 跟踪工作树的开发版本当作 Admin 实际依赖。 |
 
-可直接审阅的清单：[菜单种子](../references/qdata-1.6.9/qdata-1.6.9-menu-seed.csv)、[菜单与源码匹配](../references/qdata-1.6.9/qdata-1.6.9-menu-view-match.csv)、[建表](../references/qdata-1.6.9/qdata-1.6.9-schema-tables.csv)、[字段](../references/qdata-1.6.9/qdata-1.6.9-schema-fields.csv)、[前端源码文件](../references/qdata-1.6.9/qdata-1.6.9-ui-source-files.csv)、[快照清单](../references/qdata-1.6.9/qdata-1.6.9-snapshot-inventory.csv)、[表分类基线](../references/qdata-1.6.9/qdata-1.6.9-table-classification.csv)、[前端分类基线](../references/qdata-1.6.9/qdata-1.6.9-ui-source-classification.csv)、[依赖声明](../references/qdata-1.6.9/qdata-1.6.9-dependencies.csv)、[许可证来源](../references/qdata-1.6.9/qdata-1.6.9-license-sources.md)，统计口径、分类取值与再生成方法见[清单说明](../references/qdata-1.6.9/README.md)。
+可直接审阅的清单：[菜单种子](../references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv)、[菜单与源码匹配](../references/qdata-1.6.11/qdata-1.6.11-menu-view-match.csv)、[建表](../references/qdata-1.6.11/qdata-1.6.11-schema-tables.csv)、[字段](../references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv)、[前端源码文件](../references/qdata-1.6.11/qdata-1.6.11-ui-source-files.csv)、[快照清单](../references/qdata-1.6.11/qdata-1.6.11-snapshot-inventory.csv)、[表分类基线](../references/qdata-1.6.11/qdata-1.6.11-table-classification.csv)、[前端分类基线](../references/qdata-1.6.11/qdata-1.6.11-ui-source-classification.csv)、[依赖声明](../references/qdata-1.6.11/qdata-1.6.11-dependencies.csv)、[许可证来源](../references/qdata-1.6.11/qdata-1.6.11-license-sources.md)，统计口径、分类取值与再生成方法见[清单说明](../references/qdata-1.6.11/README.md)。
 
-已核对 qData 官方截图中的[资产地图](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/images/zh-CN/system/10-asset-management.jpg)、[数据研发](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/images/zh-CN/system/12-data-development.jpg)、[集成任务配置](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/images/zh-CN/system/23-add-data-integration-task.png)及[质量任务向导](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/images/zh-CN/system/8-configure-quality-task.jpg)。它们是静态参考，不等于已验证全部角色和交互。
+已核对 qData 1.6.9 官方截图中的[资产地图](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/images/zh-CN/system/10-asset-management.jpg)、[数据研发](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/images/zh-CN/system/12-data-development.jpg)、[集成任务配置](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/images/zh-CN/system/23-add-data-integration-task.png)及[质量任务向导](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/images/zh-CN/system/8-configure-quality-task.jpg)。它们是历史静态参考，不证明新版界面、全部角色或交互。
 
 ## 3. 实施结构与边界
 
@@ -67,7 +67,7 @@ ContiNew React 工作台 ──→ ContiNew Admin（身份、菜单、角色）
 | 智能问数 | 会话列表、数据范围、事实表与维度表选择、模型选择、消息与结果 | `ai_*` 模型和会话语义保留，AgentScope 负责新实现；模型提供方及语言版本尚未最终选定。 |
 | 系统与公共能力 | 登录、用户、角色、菜单、字典、通知、审计、文件、系统监控和工具 | 能力逐项映射到 ContiNew；历史身份、角色和权限需显式转换，不能把同名表直接覆盖。 |
 
-上表为交付分组，表名前缀只是检索线索，不代表一域只使用一种前缀。代码生成、在线表单、报表、示例及其他可达能力均进入完整台账，按实际可达性、使用场景和用户要求分类，不能以未出现在上表为由删除。逐项台账按路线图 WI38 至 WI45 的八个业务域组织（基础管理、数据源与资产基础、数据研发与集成、数据建模与标准、数据治理质量与元数据、数据服务、智能问数、系统与公共能力），与本表的功能域名称不完全一一对应；逐表与逐文件的域归类以[表分类基线](../references/qdata-1.6.9/qdata-1.6.9-table-classification.csv)和[前端分类基线](../references/qdata-1.6.9/qdata-1.6.9-ui-source-classification.csv)为准。
+上表为交付分组，表名前缀只是检索线索，不代表一域只使用一种前缀。代码生成、在线表单、报表、示例及其他可达能力均进入完整台账，按实际可达性、使用场景和用户要求分类，不能以未出现在上表为由删除。逐项台账按路线图 WI38 至 WI45 的八个业务域组织（基础管理、数据源与资产基础、数据研发与集成、数据建模与标准、数据治理质量与元数据、数据服务、智能问数、系统与公共能力），与本表的功能域名称不完全一一对应；逐表与逐文件的候选域归类见[表分类基线](../references/qdata-1.6.11/qdata-1.6.11-table-classification.csv)和[前端分类基线](../references/qdata-1.6.11/qdata-1.6.11-ui-source-classification.csv)，候选分类须结合新版来源逐项核对。
 
 ## 5. 字段、模型与引擎差异处理
 
@@ -75,10 +75,10 @@ ContiNew React 工作台 ──→ ContiNew Admin（身份、菜单、角色）
 
 | 对照项 | 已看到的 qData 行为或模型 | w-data 实施规则 |
 | --- | --- | --- |
-| 项目 | 项目列表/表单含 `name`、`managerId`、`managerPhone`、`description`、`validFlag`、`remark`；选择负责人时源码用用户电话填充 `managerPhone`。`att_project` 不含同名电话列。 | 保留筛选、字段和负责人联动；核对接口及用户信息来源，按实际语义映射，不凭 UI 字段直接增加或删除业务列。[页面源码](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/qdata-ui/src/views/att/project/index.vue) |
-| 数据源 | 表单随类型出现地址、端口、账号、密码、对象存储参数和项目分配；SQL 有 `da_datasource` 与 `da_datasource_project_rel`。 | 保留条件字段、项目选择和连接测试；保留数据源与项目的关联语义，密钥改为受限保存及脱敏回显，不复制明文凭据。 |
+| 项目 | 项目列表/表单含 `name`、`managerId`、`managerPhone`、`description`、`validFlag`、`remark`；选择负责人时源码用用户电话填充 `managerPhone`。`att_project` 不含同名电话列。 | 保留筛选、字段和负责人联动；核对接口及用户信息来源，按实际语义映射，不凭 UI 字段直接增加或删除业务列。[页面源码](https://github.com/qiantongtech/qData/blob/389fd38ba9356273d38a95f09754611a4df77419/qdata-ui/src/views/att/project/index.vue) |
+| 数据源 | 表单随类型出现地址、端口、账号、密码、对象存储参数和项目分配；SQL 有 `da_datasource` 与 `da_datasource_project_rel`。 | PostgreSQL 与 Doris 保留适用的字段、项目选择和连接测试，其他类型不迁移；保留数据源与项目的关联语义，密钥改为受限保存及脱敏回显，不复制明文凭据。 |
 | 逻辑模型 | `dp_model.model_name` 表示模型编码/表名，`model_comment` 表示名称/描述；前端对编码字符有约束；`dp_model_column` 保存字段类型、长度、精度、主键和必填等。 | 保留编码与展示名称各自含义、字段顺序和校验，不因英文名相似而对调；物化结果须按 Doris 实际能力验证。 |
-| 集成任务 | qData 新建表单默认 Quartz / DataX，含 DataX 内存、通道、限速，以及调度周期和重试等字段。 | 新任务按 DS / SeaTunnel 配置；名称、责任人、分类等业务字段保留。旧引擎配置作为历史快照可读；限速、并发、重试等只有在语义与故障场景经验证后才映射，不按名称机械转换。[原表单](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/qdata-ui/src/views/dpp/task/integratioTask/add/add.vue) |
+| 集成任务 | qData 新建表单默认 Quartz / DataX，含 DataX 内存、通道、限速，以及调度周期和重试等字段。 | 新任务按 DS / SeaTunnel 配置；名称、责任人、分类等业务字段保留。旧引擎配置作为历史快照可读；限速、并发、重试等只有在语义与故障场景经验证后才映射，不按名称机械转换。[原表单](https://github.com/qiantongtech/qData/blob/389fd38ba9356273d38a95f09754611a4df77419/qdata-ui/src/views/dpp/task/integratioTask/add/add.vue) |
 
 ### 5.2 PostgreSQL 转换与事实源
 
@@ -89,7 +89,7 @@ ContiNew React 工作台 ──→ ContiNew Admin（身份、菜单、角色）
 5. 原 Quartz/执行器运行信息和旧任务配置属于历史事实，不作为新 DS 内部表直接写入。新运行单独保存业务运行、DS workflow/task、尝试、Zeta job 和已确认终态；旧配置、旧实例和新尝试有明确关联，不能复用旧 ID 冒充执行成功。
 6. 数据源密码、模型密钥等以受限方式加密或引用，列表与日志脱敏；迁移需验证历史密文能否解密，不能复制占位符或静默重置为可用凭据。
 
-源表声明来自[初始化 SQL](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/sql/mysql/initialization/latest%E5%88%9D%E5%A7%8B%E5%8C%96.sql)；CSV 仅覆盖建表段，最终约束及语义还需对照源码和运行数据。
+源表声明来自[初始化 SQL](https://github.com/qiantongtech/qData/blob/389fd38ba9356273d38a95f09754611a4df77419/sql/mysql/initialization/latest%E5%88%9D%E5%A7%8B%E5%8C%96.sql)；CSV 仅覆盖建表段，最终约束及语义还需对照源码和运行数据。
 
 ### 5.3 旧任务与新引擎
 
@@ -110,10 +110,14 @@ ContiNew React 工作台 ──→ ContiNew Admin（身份、菜单、角色）
 
 1. **菜单与权限**：从 439 条种子出发，补齐实际角色菜单、27 个路由配置文件、隐藏/详情/编辑页面和动态配置；记录旧菜单 ID、权限、角色、入口和新路径。先调查父 ID `2306` 和 6 条源码路径未匹配项，不得自动删除相关功能。
 2. **页面与 UX**：每个实际可达页面记录截图、入口/出口、布局、信息层级、状态、操作和键盘/错误/空态；保留列表、树、卡片、向导、画布等页面类型和关键操作步骤。统一在相同视口与同一合成数据下做新旧对照。
-3. **字段与模型**：将 3,031 个源字段逐域关联到 UI、请求/响应、Java 逻辑、源表、目标字段和字典。每一项标记保留、经验证映射、只读历史或明确未支持，并记录依据；关联字段、派生字段及动态表单另外补入。
+3. **字段与模型**：将 3,031 个源字段逐域关联到 UI、请求/响应、Java 逻辑、源表、目标字段和字典。已对照项标记保留、经验证映射、只读历史或明确未支持，并记录依据；尚未对照项标记待核对。关联字段、派生字段及动态表单另外补入。
 4. **运行能力**：记录源任务、旧引擎选项、节点、调度、状态、日志、目标和新引擎支持等级；测试结果、失败原因、是否可回退必须可追溯。
 
-数据库清单中的 185 张表和前端 730 个源码文件的**分类基线**已完成（[表分类基线](../references/qdata-1.6.9/qdata-1.6.9-table-classification.csv)、[前端分类基线](../references/qdata-1.6.9/qdata-1.6.9-ui-source-classification.csv)，由[清单说明](../references/qdata-1.6.9/README.md)记载的生成脚本从快照重新生成并校验）；分类不把源码文件直接等同于产品页面，逐项对照仍须按下述方法执行。每个已确认可达的菜单、按钮、隐藏路由、表单字段与操作都要有新旧对应或明确未支持状态。可达性及菜单异常需结合角色和参考环境判定。数据源与资产基础域的四类逐项台账已交付于 [数据源域对照台账](../references/qdata-1.6.9/ledgers/datasource/README.md)（WI39，含类型对照与机械校验脚本）；其余业务域的逐项台账由各自工作项（WI38、WI40 至 WI45）按同一形态交付。
+菜单、接口、页面、字段和类型台账中尚未完成对照的行可标为 `待核对`；该状态不表示未实现、不迁移、已映射或已验证。`note` 须写 `待核事项：具体事项；承接：WI编号`，其中工作项须存在且未完成，不能由当前基线对齐工作项 WI46 自承接；也可使用 `待核事项：具体事项；责任人：具名人员`。不得以空值或模糊占位代替事项和承接人。
+
+标为 `已实现并验证` 的行须引用新版验证通过记录的具体行，记录须写明版本或固定提交及通过结果；测试代码存在不等于执行通过，引用的证据还须覆盖该行所声明的行为。
+
+数据库清单中的 185 张表和前端 730 个源码文件的**候选分类**待逐项核对（[表分类基线](../references/qdata-1.6.11/qdata-1.6.11-table-classification.csv)、[前端分类基线](../references/qdata-1.6.11/qdata-1.6.11-ui-source-classification.csv)，由[清单说明](../references/qdata-1.6.11/README.md)记载的生成脚本从快照重新生成并校验）；分类不把源码文件直接等同于产品页面，逐项对照仍须按下述方法执行。每个已确认可达的菜单、按钮、隐藏路由、表单字段与操作都要有新旧对应或明确未支持状态。可达性及菜单异常需结合角色和参考环境判定。数据源与资产基础域的逐项对照材料见 [数据源域对照台账](../references/qdata-1.6.11/ledgers/datasource/README.md)（含类型对照与机械校验脚本；状态与证据须逐项核实）；其余业务域的逐项台账由各自工作项（WI38、WI40 至 WI45）按同一形态交付。
 
 ### 7.2 执行验证
 
@@ -129,5 +133,5 @@ ContiNew React 工作台 ──→ ContiNew Admin（身份、菜单、角色）
 - 默认先使用合成数据和独立数据库。若未来需要迁移真实 qData 数据，先备份源数据库与任务配置，建立身份映射和差异报告，在隔离目标试迁并验证；未验证前不改原库、不启用双写。
 - 按业务域切换，保留旧入口、配置与恢复点；回退前确认 DS / Zeta 和目标写入已安全停止。应用回滚不自动撤销已写入 Doris 的数据，CDC 源位点及目标事务需单独处理。
 - 已确认的是组件方向，版本仍按集成前重新核对并固定制品。2026-12-02 官方下载页列 SeaTunnel `3.1.0`、Doris `4.1.5` 为最新候选；本次 DS / Zeta PoC 使用 PostgreSQL `18.4`，没有验证 Doris 或整套版本组合。[SeaTunnel 下载](https://seatunnel.apache.org/download/) · [Doris 下载](https://doris.apache.org/download/)
-- qData 固定源码的 [LICENSE](https://github.com/qiantongtech/qData/blob/5a455b421e07c1ac567930b6e7547e3f4c110e23/LICENSE) 及文件头声明了 Apache-2.0 以外的标识、署名和重新包装条件。当前 w-data 根目录的 Apache-2.0 文件不能替代这些第三方条款；迁移时需保留逐文件来源、版权声明及对应许可，并在项目第三方声明中明确列出。方案默认保留所要求的 qData 标识；如涉及去标识或重新包装，对应授权及适用范围应先核实，个人研究用途本身不作为已获得额外授权的证明。
+- qData 固定源码的 [LICENSE](https://github.com/qiantongtech/qData/blob/389fd38ba9356273d38a95f09754611a4df77419/LICENSE) 及文件头声明了 Apache-2.0 以外的标识、署名和重新包装条件。当前 w-data 根目录的 Apache-2.0 文件不能替代这些第三方条款；迁移时需保留逐文件来源、版权声明及对应许可，并在项目第三方声明中明确列出。方案默认保留所要求的 qData 标识；如涉及去标识或重新包装，对应授权及适用范围应先核实，个人研究用途本身不作为已获得额外授权的证明。
 - MongoDB / Neo4j 的保留或 PostgreSQL 替代方案、AgentScope 语言与模型服务、真实源库及历史数据范围仍未由用户最终确定；这些事项不阻断项目与数据源阶段，但阻断对应功能的最终验收。

@@ -20,7 +20,7 @@ const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..');
 // 默认读仓库内的台账目录；LEDGER_ROOT 仅用于在 _tmp/ 下对台账副本做反例验证（Phase 3 Proof）。
 const LEDGERS_ROOT = process.env.LEDGER_ROOT
   ? path.resolve(process.env.LEDGER_ROOT)
-  : path.join(REPO_ROOT, 'docs', 'references', 'qdata-1.6.9', 'ledgers');
+  : path.join(REPO_ROOT, 'docs', 'references', 'qdata-1.6.11', 'ledgers');
 const ROADMAP_REL = 'docs/roadmaps/qdata-migration-roadmap.md';
 
 const STATS_START = '<!-- qdata-reference:stats start -->';
@@ -28,11 +28,11 @@ const STATS_END = '<!-- qdata-reference:stats end -->';
 
 // 各台账的状态取值（与各域总览 README.md 的“状态取值”一节保持一致）。
 const STATUS_SETS = {
-  menus: ['已映射', '部分映射', '未映射', '有意不同', '待所有者裁定'],
-  apis: ['已实现并验证', '已实现待验证', '部分实现', '未实现', '有意不同', '归属其他域', '待参考环境核验', '待所有者裁定'],
-  pages: ['已实现并验证', '已实现待验证', '部分实现', '未实现', '有意不同', '归属其他域', '待参考环境核验', '待所有者裁定'],
-  types: ['已实现并验证', '已实现待验证', '部分实现', '未实现', '有意不同', '归属其他域', '待参考环境核验', '待所有者裁定'],
-  fields: ['保留', '经验证映射', '只读历史', '明确未支持'],
+  menus: ['已映射', '部分映射', '未映射', '有意不同', '待所有者裁定', '待核对'],
+  apis: ['已实现并验证', '已实现待验证', '部分实现', '未实现', '有意不同', '归属其他域', '待参考环境核验', '待所有者裁定', '待核对'],
+  pages: ['已实现并验证', '已实现待验证', '部分实现', '未实现', '有意不同', '归属其他域', '待参考环境核验', '待所有者裁定', '待核对'],
+  types: ['已实现并验证', '已实现待验证', '部分实现', '未实现', '有意不同', '归属其他域', '待参考环境核验', '待所有者裁定', '待核对'],
+  fields: ['保留', '经验证映射', '只读历史', '明确未支持', '待核对'],
 };
 
 // 每行的 w-data 侧列（至少一列非空）：证据、落点、行为、note、owner_ledger、used_by。
@@ -43,6 +43,8 @@ const WDATA_SIDE_COLUMNS = {
   pages: ['wdata_behavior', 'wdata_evidence', 'note'],
   types: ['wdata_target', 'wdata_evidence', 'note'],
 };
+const TARGET_COLUMNS = { menus: 'wdata_target', apis: 'wdata_endpoint', fields: 'wdata_target', pages: 'wdata_behavior', types: 'wdata_target' };
+const EVIDENCE_REQUIRED = new Set(['已映射', '部分映射', '保留', '经验证映射', '只读历史', '已实现并验证', '已实现待验证', '部分实现']);
 
 const CSV_FILES = {
   menus: 'menus.csv',
@@ -437,7 +439,10 @@ async function checkEvidenceRefs(problems, ctx, ledgerKey, row, cellName, value,
   const tokens = tokenizeCell(value);
   for (const tok of tokens) {
     const m = /^([^:\s]+):(\d+)$/.exec(tok);
-    if (!m || !tok.includes('/')) continue;
+    if (!m || !tok.includes('/') || m[1].startsWith('/') || m[1].split('/').includes('..') || Number(m[2]) < 1) {
+      problems.add(`${ledgerKey} 第 ${row.__row} 行 ${cellName}：证据须为仓库内相对路径及正行号：${tok}`);
+      continue;
+    }
     const p = m[1];
     const line = Number(m[2]);
     const resolved = await ctx.resolvePath(p, rootHint);
@@ -450,23 +455,19 @@ async function checkEvidenceRefs(problems, ctx, ledgerKey, row, cellName, value,
 }
 
 async function checkVerifiedProof(problems, ctx, ledgerKey, row, values) {
-  // 已实现并验证：至少一个 :: 测试引用落在测试文件里并在该文件中检索得到，
-  // 或一个指向 docs/testing/、docs/logs/ 下文件的引用。
+  // 新版验证必须有可定位的验证记录；测试代码存在本身不是执行通过的证据。
   const tokens = values.flatMap((v) => tokenizeCell(v));
   let ok = false;
   for (const tok of tokens) {
-    if (tok.includes('::')) {
-      const sep = tok.indexOf('::');
-      const file = tok.slice(0, sep);
-      const name = tok.slice(sep + 2);
-      const abs = path.join(REPO_ROOT, file);
-      if (fs.existsSync(abs) && fs.statSync(abs).isFile() && name && ctx.repoText(file).includes(name)) { ok = true; break; }
-    } else if (/^docs\/(testing|logs)\//.test(tok)) {
-      const abs = path.join(REPO_ROOT, tok);
-      if (fs.existsSync(abs) && fs.statSync(abs).isFile()) { ok = true; break; }
-    }
+    const m = /^(docs\/(?:testing|logs)\/(?!.*(?:^|\/)\.\.\/)[^:\s]+):(\d+)$/.exec(tok);
+    if (!m || Number(m[2]) < 1) continue;
+    const resolved = await ctx.resolvePath(m[1], 'wdata');
+    if (!resolved.exists || Number(m[2]) > resolved.lines) continue;
+    const line = ctx.repoText(m[1]).split('\n')[Number(m[2]) - 1];
+    const key = ledgerKey === 'apis' ? `${row.method} ${row.path}` : ledgerKey === 'pages' ? row.qdata_item : row.qdata_dbtype;
+    if (key && line.includes(key) && !/(?:未通过|不通过|未能通过|未验证|失败|FAIL)/i.test(line) && /(?:1\.6\.11|389fd38ba9356273d38a95f09754611a4df77419)/.test(line) && /(?:exit\s*=\s*0|\bPASS\b|通过)/i.test(line)) { ok = true; break; }
   }
-  if (!ok) problems.add(`${ledgerKey} 第 ${row.__row} 行：状态 已实现并验证 但没有任何落在测试文件的 :: 引用或 docs/testing|docs/logs 验证记录引用`);
+  if (!ok) problems.add(`${ledgerKey} 第 ${row.__row} 行：状态 已实现并验证 须引用新版验证通过记录的具体行`);
 }
 
 // ---------------------------------------------------------------------------
@@ -501,13 +502,35 @@ function checkSetEquality(problems, label, expected, actual, keyExp, keyAct) {
   if (extra.length) problems.add(`${label}：台账多出非锚点 ${extra.length} 个：${extra.join('、')}`);
 }
 
-function checkRowRules(problems, ledgerKey, rows, roadmapItems) {
+function pendingRoadmapItems(text) {
+  const result = new Set();
+  for (const match of text.matchAll(/^- \[ \]\s+(WI\d+)\b/gm)) result.add(match[1]);
+  return result;
+}
+
+function checkRowRules(problems, ledgerKey, rows, roadmapItems, pendingItems = new Set()) {
   const statusSet = new Set(STATUS_SETS[ledgerKey]);
   const wcols = WDATA_SIDE_COLUMNS[ledgerKey];
   for (const row of rows) {
     const st = String(row.status ?? '').trim();
     if (!st) problems.add(`${ledgerKey} 第 ${row.__row} 行：骨架行残留（status 为空）`);
     else if (!statusSet.has(st)) problems.add(`${ledgerKey} 第 ${row.__row} 行：状态不在取值集合内：${st}`);
+    if (st === '待核对') {
+      const note = String(row.note ?? '');
+      const matter = /(?:^|[;；\n])\s*待核事项\s*[:：]\s*([^;；\n]+)/.exec(note)?.[1]?.trim();
+      const owner = /(?:^|[;；\n])\s*承接\s*[:：]\s*(WI\d+)(?=\s*(?:[;；\n]|$))/.exec(note)?.[1];
+      const person = /(?:^|[;；\n])\s*责任人\s*[:：]\s*([^;；\n]+)/.exec(note)?.[1]?.trim();
+      const vague = /^(?:待定|未知|未定|待指定|待核对|待核实|待检查|待处理|待确认|核对|检查|补充|暂无|无|无名|负责人|相关负责人|所有者|团队|TBD|TODO|unknown|unassigned|team|owner|n\/a|[-?？]+)$/i;
+      if (!matter || vague.test(matter)) problems.add(`${ledgerKey} 第 ${row.__row} 行：待核对须写具体待核事项`);
+      const validPerson = person && !vague.test(person) && !/(?:团队|小组|部门|负责人|所有者|项目组|管理员)$/.test(person) && /^(?:[\u4e00-\u9fff]{2,12}|[A-Za-z][A-Za-z .'-]{1,49})$/.test(person);
+      if (owner && (owner === 'WI46' || !pendingItems.has(owner))) problems.add(`${ledgerKey} 第 ${row.__row} 行：承接工作项不存在、已关闭或为 WI46`);
+      if (!(owner && owner !== 'WI46' && pendingItems.has(owner)) && !validPerson) problems.add(`${ledgerKey} 第 ${row.__row} 行：待核对须指定未完成工作项（不可为 WI46）或具名责任人`);
+    }
+    if (EVIDENCE_REQUIRED.has(st)) {
+      if (!String(row[TARGET_COLUMNS[ledgerKey]] ?? '').trim()) problems.add(`${ledgerKey} 第 ${row.__row} 行：状态 ${st} 缺少目标落点`);
+      if (!String(row.qdata_evidence ?? '').trim()) problems.add(`${ledgerKey} 第 ${row.__row} 行：状态 ${st} 缺少来源证据`);
+      if (!String(row.wdata_evidence ?? '').trim()) problems.add(`${ledgerKey} 第 ${row.__row} 行：状态 ${st} 缺少目标证据`);
+    }
     const hasWdata = wcols.some((c) => String(row[c] ?? '').trim() !== '');
     if (!hasWdata) problems.add(`${ledgerKey} 第 ${row.__row} 行：w-data 侧各列全空`);
     if (st === '有意不同' || st === '待所有者裁定') {
@@ -602,6 +625,15 @@ function checkReferenceCoverage(problems, pagesRows, pageFacts, pageRel) {
   }
 }
 
+function checkPageRows(problems, page, rows) {
+  for (const kind of Object.keys(page.pageFacts.elements)) {
+    const matching = rows.filter((r) => r.item_kind === kind && r.qdata_evidence.includes(page.pageRel + ':'));
+    const pattern = new RegExp(page.pageRel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':(\\d+)', 'g');
+    const refs = matching.flatMap((r) => [...r.qdata_evidence.matchAll(pattern)].map((m) => ({ line: Number(m[1]) })));
+    checkSetEquality(problems, `页面锚点 ${page.pageRel} ${kind}`, page.pageFacts.elements[kind], refs, (r) => String(r.line), (r) => String(r.line));
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 模式实现
 // ---------------------------------------------------------------------------
@@ -640,7 +672,13 @@ async function collectAnchors(snap, scope) {
     dictValues: [],
     enumRel: '',
     dictRel: '',
+    additionalPages: [],
   };
+  for (const entry of scope.additionalPages || []) {
+    const pageText = await readBlobText(snap, entry.page);
+    const apiText = await readBlobText(snap, entry.apiFile);
+    anchorPack.additionalPages.push({ pageRel: entry.page, pageFacts: extractPageFacts(pageText), apiRel: entry.apiFile, apiFunctions: extractExportedFunctions(apiText) });
+  }
   if (scope.types) {
     const enumText = await readBlobText(snap, scope.types.enumFile);
     const dictText = await readBlobText(snap, scope.types.dictFile);
@@ -664,6 +702,7 @@ async function cmdPrintAnchors(snap, scope) {
       action_perms: a.pageFacts.actionPerms,
       api_functions: a.apiFunctions.map((f) => ({ ...f, file: a.apiRel })),
       type_constants: a.enumConstants.map((c) => ({ ...c, file: a.enumRel })),
+      additional_pages: a.additionalPages,
     },
     reference_coverage: {
       handlers: a.pageFacts.handlers.map((h) => ({ ...h, file: a.pageRel })),
@@ -684,22 +723,81 @@ async function cmdCheck(snap, scope, domain) {
   // 锚点覆盖（数字一律现算）。
   checkSetEquality(problems, '菜单锚点', anchors.menus, ledgers.menus, (r) => r.menu_id, (r) => r.menu_id);
   checkSetEquality(problems, '字段锚点', anchors.fields, ledgers.fields, (r) => `${r.table}.${r.column}`, (r) => `${r.table}.${r.column}`);
-  const endpointAnchors = anchors.controllers.flatMap((c) => c.endpoints);
+  const endpointAnchors = anchors.controllers.flatMap((c) => c.endpoints.map((e) => ({ ...e, controller: c.rel })));
   checkSetEquality(problems, '端点锚点', endpointAnchors, ledgers.apis, (r) => `${r.method} ${r.path}`, (r) => `${r.method} ${r.path}`);
-  const pageCounts = anchors.pageFacts.elements;
-  for (const kind of Object.keys(pageCounts)) {
-    const rows = ledgers.pages.filter((r) => r.item_kind === kind);
-    if (rows.length !== pageCounts[kind].length) {
-      problems.add(`页面锚点 ${kind}：页面计数 ${pageCounts[kind].length}，台账行数 ${rows.length}`);
+  for (const [rows, expected, rowKey, anchorKey, ref] of [
+    [ledgers.menus, anchors.menus, (r) => r.menu_id, (a) => a.menu_id, (a) => `${a.seedCsv}:${a.line}`],
+    [ledgers.fields, anchors.fields, (r) => `${r.table}.${r.column}`, (a) => `${a.table}.${a.column}`, (a) => `${a.fieldsCsv}:${a.line}`],
+    [ledgers.apis, endpointAnchors, (r) => `${r.method} ${r.path}`, (a) => `${a.method} ${a.path}`, (a) => `${a.controller}:${a.line}`],
+    [ledgers.types, anchors.enumConstants, (r) => r.qdata_dbtype, (a) => a.name, (a) => `${anchors.enumRel}:${a.line}`],
+  ]) {
+    const byKey = new Map(expected.map((a) => [anchorKey(a), ref(a)]));
+    for (const row of rows) {
+      const required = byKey.get(rowKey(row));
+      if (required && !tokenizeCell(row.qdata_evidence).includes(required)) problems.add(`第 ${row.__row} 行：来源证据缺少当前版本锚点 ${required}`);
     }
   }
-  checkSetEquality(problems, '接口函数锚点', anchors.apiFunctions, ledgers.pages.filter((r) => r.item_kind === 'api_function'), (r) => r.name, (r) => r.qdata_item);
+  for (const row of ledgers.menus.filter((r) => r.status === '已映射' || r.status === '部分映射')) {
+    const id = /\b\d{15,}\b/.exec(row.wdata_target)?.[0];
+    const refs = tokenizeCell(row.wdata_evidence);
+    let found = false;
+    for (const token of refs) {
+      const m = /^([^:]+):(\d+)$/.exec(token);
+      if (!m || !id) continue;
+      const resolved = await ctx.resolvePath(m[1], 'wdata');
+      if (resolved.exists && ctx.repoText(m[1]).split('\n')[Number(m[2]) - 1]?.includes(id)) found = true;
+    }
+    if (!found) problems.add(`menus 第 ${row.__row} 行：目标菜单 ID 须在引用的目标证据行出现`);
+  }
+  for (const row of ledgers.fields.filter((r) => ['保留', '经验证映射', '只读历史'].includes(r.status))) {
+    const target = /^([\w]+)\.([\w]+)$/.exec(row.wdata_target);
+    let found = false;
+    for (const token of tokenizeCell(row.wdata_evidence)) {
+      const m = /^([^:]+):(\d+)$/.exec(token);
+      if (!m || !target) continue;
+      const resolved = await ctx.resolvePath(m[1], 'wdata');
+      const text = resolved.exists ? ctx.repoText(m[1]) : '';
+      const line = text.split('\n')[Number(m[2]) - 1];
+      if (new RegExp(`\\b${target[1]}\\b`).test(text) && line && new RegExp(`\\b${target[2]}\\b`).test(line)) found = true;
+    }
+    if (!found) problems.add(`fields 第 ${row.__row} 行：目标字段须在引用的目标证据行出现`);
+  }
+  for (const row of ledgers.pages) {
+    const label = /详情抽屉“([^”]+)”行/.exec(row.wdata_behavior)?.[1];
+    if (!label) continue;
+    let found = false;
+    for (const token of tokenizeCell(row.wdata_evidence)) {
+      const m = /^([^:]+):(\d+)$/.exec(token);
+      if (!m) continue;
+      const resolved = await ctx.resolvePath(m[1], 'wdata');
+      const line = resolved.exists ? ctx.repoText(m[1]).split('\n')[Number(m[2]) - 1] : '';
+      if (line?.includes(`['${label}',`)) found = true;
+    }
+    if (!found) problems.add(`pages 第 ${row.__row} 行：详情字段 ${label} 须在引用的目标证据行出现`);
+  }
+  const pages = [{ pageRel: anchors.pageRel, pageFacts: anchors.pageFacts, apiRel: anchors.apiRel, apiFunctions: anchors.apiFunctions }, ...anchors.additionalPages];
+  for (const page of pages) {
+    checkPageRows(problems, page, ledgers.pages);
+    checkSetEquality(problems, `接口函数锚点 ${page.apiRel}`, page.apiFunctions, ledgers.pages.filter((r) => r.item_kind === 'api_function' && r.qdata_evidence.includes(page.apiRel + ':')), (r) => r.name, (r) => r.qdata_item);
+    const functions = new Map(page.apiFunctions.map((f) => [f.name, `${page.apiRel}:${f.line}`]));
+    for (const row of ledgers.pages.filter((r) => r.item_kind === 'api_function' && r.qdata_evidence.includes(page.apiRel + ':'))) {
+      const required = functions.get(row.qdata_item);
+      if (required && !tokenizeCell(row.qdata_evidence).includes(required)) problems.add(`pages 第 ${row.__row} 行：接口函数证据缺少锚点 ${required}`);
+    }
+  }
+  for (const row of ledgers.pages) {
+    const isElement = pages.some((page) => Object.hasOwn(page.pageFacts.elements, row.item_kind));
+    if (!isElement && row.item_kind !== 'api_function') continue;
+    const matches = pages.filter((page) => row.qdata_evidence.includes((isElement ? page.pageRel : page.apiRel) + ':'));
+    if (matches.length !== 1) problems.add(`pages 第 ${row.__row} 行：页面或接口函数必须唯一归属已声明来源`);
+  }
   checkSetEquality(problems, '类型常量锚点', anchors.enumConstants, ledgers.types, (r) => r.name, (r) => r.qdata_dbtype);
 
   // 行级取值与引用规则。
   const roadmapItems = new Set([...readRepoText(ROADMAP_REL).matchAll(/WI\d+/g)].map((m) => m[0]));
+  const pendingItems = pendingRoadmapItems(readRepoText(ROADMAP_REL));
   for (const key of Object.keys(CSV_FILES)) {
-    checkRowRules(problems, key, ledgers[key], roadmapItems);
+    checkRowRules(problems, key, ledgers[key], roadmapItems, pendingItems);
   }
   checkUsedBy(problems, snap, ledgers.apis);
 
@@ -722,7 +820,7 @@ async function cmdCheck(snap, scope, domain) {
   const pagesHasSkeleton = ledgers.pages.some((r) => String(r.status ?? '').trim() === '');
   const typesHasSkeleton = ledgers.types.some((r) => String(r.status ?? '').trim() === '');
   const overviewExists = fs.existsSync(path.join(LEDGERS_ROOT, domain, 'README.md'));
-  if (!pagesHasSkeleton) checkReferenceCoverage(problems, ledgers.pages, anchors.pageFacts, anchors.pageRel);
+  if (!pagesHasSkeleton) for (const page of pages) checkReferenceCoverage(problems, ledgers.pages.filter((r) => r.qdata_evidence.includes(page.pageRel + ':')), page.pageFacts, page.pageRel);
   if (!typesHasSkeleton && anchors.dictValues.length) {
     const dictSet = new Set(anchors.dictValues.map((v) => v.value));
     const seen = new Set();
@@ -750,7 +848,11 @@ async function cmdCheck(snap, scope, domain) {
   console.log(`菜单锚点 ${anchors.menus.length} 行 = 台账 ${ledgers.menus.length} 行`);
   console.log(`字段锚点 ${anchors.fields.length} 行 = 台账 ${ledgers.fields.length} 行`);
   console.log(`端点锚点 ${endpointAnchors.length} 行 = 台账 ${ledgers.apis.length} 行`);
-  console.log(`页面锚点 action=${pageCounts.action.length} form_item=${pageCounts.form_item.length} table_column=${pageCounts.table_column.length} dialog=${pageCounts.dialog.length} switch=${pageCounts.switch.length} api_function=${anchors.apiFunctions.length}；behavior 行 ${ledgers.pages.filter((r) => r.item_kind === 'behavior').length}`);
+  for (const page of pages) {
+    const counts = Object.entries(page.pageFacts.elements).map(([kind, items]) => `${kind}=${items.length}`).join(' ');
+    console.log(`页面锚点 ${page.pageRel} ${counts} api_function=${page.apiFunctions.length}`);
+  }
+  console.log(`behavior 行 ${ledgers.pages.filter((r) => r.item_kind === 'behavior').length}`);
   console.log(`类型常量锚点 ${anchors.enumConstants.length} 行 = 台账 ${ledgers.types.length} 行`);
   console.log(`引用覆盖检查 ${pagesHasSkeleton ? '未运行（pages.csv 有骨架行）' : '已运行并通过'}；字典值并集检查 ${typesHasSkeleton ? '未运行（types.csv 有骨架行）' : '已运行并通过'}；总览统计块 ${overviewExists ? '已检查' : '未检查（总览不存在）'}`);
   process.exit(0);
@@ -838,10 +940,12 @@ async function main() {
   else await cmdCheck(snap, scope, args.domain);
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href;
 if (isMain) {
   main().catch((e) => {
     console.error(e && e.stack ? e.stack : e);
     process.exit(1);
   });
 }
+
+export { Problems, checkRowRules, pendingRoadmapItems, checkSetEquality, checkPageRows, checkEvidenceRefs, checkVerifiedProof };

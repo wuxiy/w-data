@@ -26,7 +26,7 @@
 | 构建、运行或部署 | `docs/guides/runtime-environment.md` |
 | 了解项目、数据源或底座的行为 | `docs/design/project-management.md`、`docs/design/datasource-management.md`、`docs/design/continew-foundation.md`；角色与权限见 `docs/design/roles-and-permissions.md` |
 | 了解 qData 能力保留需求 | `docs/requirements/qdata-capability-preservation.md` |
-| 查 qData 对照清单与组件盘点 | `docs/references/README.md` → `docs/references/qdata-1.6.9/README.md`、`docs/references/qdata-component-inventory.md` |
+| 查 qData 对照清单与组件盘点 | `docs/references/README.md` → `docs/references/qdata-1.6.11/README.md`、`docs/references/qdata-component-inventory.md` |
 | 了解目标架构与架构图 | `docs/architecture/system-architecture.md`、`docs/architecture/system-architecture-diagram.md` |
 | 查实验与调研记录 | `docs/analysis/README.md`；隔离实验的脚本与证据见 `/experiments/ds-project-link/README.md`、`/experiments/ds-zeta-observability/README.md` |
 | 选择下一步工作 | `docs/roadmaps/README.md` → `docs/roadmaps/onboarding-roadmap.md`、`docs/roadmaps/qdata-migration-roadmap.md` + `docs/guides/roadmap-authoring.md` |
@@ -73,7 +73,7 @@
 - `docs/design/` - 稳定的应用层 owner doc
 - `docs/architecture/` - 稳定的技术 owner doc
 - `docs/analysis/` - 调研、取舍与验证记录
-- `docs/references/` - 稳定的查询材料（qData 1.6.9 源码对照清单与组件盘点），不是规则
+- `docs/references/` - 稳定的查询材料（qData 源码对照清单与组件盘点），不是规则
 - `docs/logs/` - 按日编写的开发日志与验证基线
 - `docs/skills/common/` - 可复用的审查与设计方法提示词
 - `docs/assets/` - 架构图源文件与合成数据的验证截图

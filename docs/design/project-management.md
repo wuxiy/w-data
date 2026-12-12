@@ -9,7 +9,7 @@
 - 项目与 DolphinScheduler 的关联由业务库独立记录；项目创建与待关联记录在同一事务中保存。启用 DS 后，后台服务在请求前持久化一次尝试，遇到未知结果只查询对账。项目列表和详情显示关联状态；项目管理员可要求重新核验，操作只查询远端，不再次创建。
 - ID 通过接口以字符串传递；状态变更期间暂时禁止同一行的编辑操作，失败时恢复开关状态。项目成员变更和状态变更会刷新项目切换列表。
 
-本切片使用固定基线：qData `5a455b421e07c1ac567930b6e7547e3f4c110e23`；w-continew `d4268bc8f97bb90c98198c86f601b744fb70a6e8`；ContiNew Admin `e9a6c72ab7d98e6b8f530c1253c0b3ed2b63b1a9`，重放 PostgreSQL 驱动补丁（对应 `70b00a7e7eece8ea10a411c007a076a8bae76fba`）和 w-data 其余补丁；Admin 实际使用 ContiNew Starter 3.0.0 / Spring Boot 4.1.1。上游项目不是本目录的子模块；前端复制件和覆盖层需要后续显式同步。基础菜单及全部适配见[底座说明](continew-foundation.md)；独立身份服务、业务服务、工作台与 DS 环境变量配置见[运行环境与部署配置指南](../guides/runtime-environment.md)。
+本切片现有实现的 qData 对照证据来自 `5a455b421e07c1ac567930b6e7547e3f4c110e23`；项目指定的新固定对照基线为 `389fd38ba9356273d38a95f09754611a4df77419`，现有项目切片证据不自动证明新版行为等价。w-continew 基线为 `d4268bc8f97bb90c98198c86f601b744fb70a6e8`；ContiNew Admin 基线为 `e9a6c72ab7d98e6b8f530c1253c0b3ed2b63b1a9`，重放 PostgreSQL 驱动补丁（对应 `70b00a7e7eece8ea10a411c007a076a8bae76fba`）和 w-data 其余补丁；Admin 实际使用 ContiNew Starter 3.0.0 / Spring Boot 4.1.1。上游项目不是本目录的子模块；前端复制件和覆盖层需要后续显式同步。基础菜单及全部适配见[底座说明](continew-foundation.md)；独立身份服务、业务服务、工作台与 DS 环境变量配置见[运行环境与部署配置指南](../guides/runtime-environment.md)。
 
 ## DolphinScheduler 项目关联
 

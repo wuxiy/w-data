@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * qData 1.6.9 参照清单的生成与校验脚本。
+ * qData 1.6.11 参照清单的生成与校验脚本。
  *
  * 从 QDATA_SNAPSHOT_DIR 指向的固定提交快照读取数据（快照只读，内容一律取自
  * git 对象库中的 blob），重新生成参照清单：
@@ -20,24 +20,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const FIXED_COMMIT = '5a455b421e07c1ac567930b6e7547e3f4c110e23';
+const FIXED_COMMIT = '389fd38ba9356273d38a95f09754611a4df77419';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..');
-const REF_DIR = 'docs/references/qdata-1.6.9';
+const REF_DIR = 'docs/references/qdata-1.6.11';
 
 const MANIFEST_ORDER = ['inventory', 'tables', 'ui-sources', 'dependencies', 'license-stats'];
 const MANIFESTS = {
-  inventory: { file: `${REF_DIR}/qdata-1.6.9-snapshot-inventory.csv` },
+  inventory: { file: `${REF_DIR}/qdata-1.6.11-snapshot-inventory.csv` },
   tables: {
-    rules: `${REF_DIR}/qdata-1.6.9-table-rules.csv`,
-    file: `${REF_DIR}/qdata-1.6.9-table-classification.csv`,
+    rules: `${REF_DIR}/qdata-1.6.11-table-rules.csv`,
+    file: `${REF_DIR}/qdata-1.6.11-table-classification.csv`,
   },
   'ui-sources': {
-    rules: `${REF_DIR}/qdata-1.6.9-ui-source-rules.csv`,
-    file: `${REF_DIR}/qdata-1.6.9-ui-source-classification.csv`,
+    rules: `${REF_DIR}/qdata-1.6.11-ui-source-rules.csv`,
+    file: `${REF_DIR}/qdata-1.6.11-ui-source-classification.csv`,
   },
-  dependencies: { file: `${REF_DIR}/qdata-1.6.9-dependencies.csv` },
-  'license-stats': { file: `${REF_DIR}/qdata-1.6.9-license-sources.md` },
+  dependencies: { file: `${REF_DIR}/qdata-1.6.11-dependencies.csv` },
+  'license-stats': { file: `${REF_DIR}/qdata-1.6.11-license-sources.md` },
 };
 const LICENSE_START = '<!-- qdata-reference:license-stats start -->';
 const LICENSE_END = '<!-- qdata-reference:license-stats end -->';
@@ -143,6 +143,7 @@ function loadSnapshot() {
   if (head !== FIXED_COMMIT) {
     fail2(`快照 HEAD（${head}）不等于固定提交（${FIXED_COMMIT}）。`);
   }
+  if (runGitOut(dir, ['rev-parse', 'v1.6.11^{commit}']).trim() !== FIXED_COMMIT) fail2('v1.6.11 标签不匹配。');
   const dirty = runGitOut(dir, ['status', '--porcelain']);
   if (dirty.trim()) {
     const head10 = dirty.split('\n').slice(0, 10).join('\n');
@@ -219,7 +220,7 @@ const CONSTRAINT_KEYWORDS = new Set([
 ]);
 
 /** 按引号与注释状态切出顶层 SQL 语句；返回 [{ line, text }]，line 为首个有效字符所在行。 */
-function splitSqlStatements(text) {
+function splitSqlStatements(text, { noBackslashEscapes = false } = {}) {
   const n = text.length;
   const stmts = [];
   let state = 'code'; // code | sq | dq | bt | lc | bc
@@ -254,7 +255,7 @@ function splitSqlStatements(text) {
     if (state === 'sq' || state === 'dq') {
       const q = state === 'sq' ? '\'' : '"';
       if (esc) { esc = false; continue; }
-      if (c === '\\') { esc = true; continue; }
+      if (!noBackslashEscapes && c === '\\') { esc = true; continue; }
       if (c === q) {
         if (text[i + 1] === q) { i += 1; continue; }
         state = 'code';
@@ -282,7 +283,7 @@ function splitSqlStatements(text) {
 }
 
 /** 在语句文本内按引号/注释状态扫描一对括号，返回深度 1 处的逗号与条目起点。 */
-function scanParenBody(text, openIdx, openLine) {
+function scanParenBody(text, openIdx, openLine, { noBackslashEscapes = false } = {}) {
   const n = text.length;
   let depth = 0;
   let state = 'code';
@@ -321,7 +322,7 @@ function scanParenBody(text, openIdx, openLine) {
     if (state === 'sq' || state === 'dq') {
       const q = state === 'sq' ? '\'' : '"';
       if (esc) { esc = false; continue; }
-      if (c === '\\') { esc = true; continue; }
+      if (!noBackslashEscapes && c === '\\') { esc = true; continue; }
       if (c === q) {
         if (text[i + 1] === q) { i += 1; continue; }
         state = 'code';
@@ -347,28 +348,30 @@ function scanParenBody(text, openIdx, openLine) {
   return { closeIdx: -1, commas, itemStarts };
 }
 
-function unescapeSqlString(s) {
-  return s.replace(/\\(['"\\])/g, '$1').replace(/''/g, '\'');
+function unescapeSqlString(s, { noBackslashEscapes = false } = {}) {
+  const escapes = { '0': '\0', b: '\b', n: '\n', r: '\r', t: '\t', Z: '\x1a', "'": "'", '"': '"', '\\': '\\' };
+  if (noBackslashEscapes) return s.replace(/''/g, "'");
+  return s.replace(/\\([\s\S])|''/g, (match, c) => c === undefined ? "'" : c === '%' || c === '_' ? `\\${c}` : (escapes[c] ?? c));
 }
 
 function extractToken(itemText) {
   const t = itemText.trim();
   if (t.startsWith('`')) {
-    const end = t.indexOf('`', 1);
-    if (end > 0) return { name: t.slice(1, end).replace(/``/g, '`'), rest: t.slice(end + 1) };
+    const quoted = /^`((?:``|[^`])+)`/.exec(t);
+    if (quoted) return { name: quoted[1].replace(/``/g, '`'), rest: t.slice(quoted[0].length) };
   }
   const m = /^([A-Za-z_][A-Za-z0-9_]*)/.exec(t);
   return m ? { name: m[1], rest: t.slice(m[1].length) } : { name: '', rest: t };
 }
 
 /** 解析一条 CREATE TABLE 语句。 */
-function parseCreateTable(stmt) {
+function parseCreateTable(stmt, options = {}) {
   const m = /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?([A-Za-z0-9_]+)`?\s*/i.exec(stmt.text);
   if (!m) return null;
   const name = m[1];
   const openRel = stmt.text.indexOf('(', m[0].length - 1);
   const openIdx = openRel >= m[0].length - 1 ? openRel : stmt.text.indexOf('(', m[0].length);
-  const body = scanParenBody(stmt.text, openIdx, stmt.line);
+  const body = scanParenBody(stmt.text, openIdx, stmt.line, options);
   const columns = [];
   const constraints = [];
   for (let k = 0; k < body.itemStarts.length; k += 1) {
@@ -377,22 +380,23 @@ function parseCreateTable(stmt) {
     const itemText = stmt.text.slice(from, to);
     const tok = extractToken(itemText);
     const entry = { name: tok.name, line: body.itemStarts[k].line };
-    if (tok.name && !CONSTRAINT_KEYWORDS.has(tok.name.toUpperCase())) columns.push(entry);
+    if (tok.name && (itemText.trimStart().startsWith('`') || !CONSTRAINT_KEYWORDS.has(tok.name.toUpperCase()))) columns.push(entry);
     else constraints.push(entry);
   }
   const tail = stmt.text.slice(body.closeIdx + 1);
-  const cm = /COMMENT\s*=\s*'((?:[^'\\]|\\.|'')*)'/i.exec(tail);
-  const comment = cm ? unescapeSqlString(cm[1]) : '';
+  const commentPattern = options.noBackslashEscapes ? /COMMENT\s*=\s*'((?:[^']|'')*)'/i : /COMMENT\s*=\s*'((?:[^'\\]|\\.|'')*)'/i;
+  const cm = commentPattern.exec(tail);
+  const comment = cm ? unescapeSqlString(cm[1], options) : '';
   return { name, comment, columns, constraints };
 }
 
 /** 解析 REPLACE INTO / INSERT INTO 语句的行值。 */
-function parseSeedStatement(stmt, tableName) {
+function parseSeedStatement(stmt, tableName, options = {}) {
   const m = new RegExp(`^(?:REPLACE|INSERT)\\s+INTO\\s+\`?${tableName}\`?\\s*`, 'i').exec(stmt.text);
   if (!m) return null;
   let idx = m[0].length;
   if (stmt.text[idx] !== '(') return null;
-  const colBody = scanParenBody(stmt.text, idx, stmt.line);
+  const colBody = scanParenBody(stmt.text, idx, stmt.line, options);
   const columns = [];
   for (let k = 0; k < colBody.itemStarts.length; k += 1) {
     const from = colBody.itemStarts[k].idx;
@@ -400,16 +404,16 @@ function parseSeedStatement(stmt, tableName) {
     columns.push(extractToken(stmt.text.slice(from, to)).name);
   }
   const rest = stmt.text.slice(colBody.closeIdx + 1);
-  const vm = /\bVALUES\b/i.exec(rest);
+  const vm = /^\s*VALUES\b/i.exec(rest);
   if (!vm) return { columns, rows: [] };
   const tuples = [];
   let i = colBody.closeIdx + 1 + vm.index + vm[0].length;
   const n = stmt.text.length;
   while (i < n) {
-    const c = stmt.text[i];
-    if (c === '(') {
-      const body = scanParenBody(stmt.text, i, stmt.line);
-      if (body.closeIdx < 0) break;
+    while (/\s/.test(stmt.text[i] ?? '') && i < n) i += 1;
+    if (stmt.text[i] === '(') {
+      const body = scanParenBody(stmt.text, i, stmt.line, options);
+      if (body.closeIdx < 0) throw new Error('VALUES 元组括号未闭合');
       const values = [];
       for (let k = 0; k < body.itemStarts.length; k += 1) {
         const from = body.itemStarts[k].idx;
@@ -417,15 +421,17 @@ function parseSeedStatement(stmt, tableName) {
         if (to <= from) continue;
         const raw = stmt.text.slice(from, to).trim();
         if (/^null$/i.test(raw)) values.push(null);
-        else if (raw.startsWith('\'')) values.push(unescapeSqlString(raw.slice(1, -1)));
+        else if (raw.startsWith('\'')) values.push(unescapeSqlString(raw.slice(1, -1), options));
         else values.push(raw);
       }
       tuples.push(values);
       i = body.closeIdx + 1;
-      continue;
+      while (i < n && /\s/.test(stmt.text[i])) i += 1;
+      if (stmt.text[i] === ',') { i += 1; continue; }
+      if (i === n || stmt.text[i] === ';' || /^ON\s+DUPLICATE\s+KEY\s+UPDATE\b/i.test(stmt.text.slice(i))) break;
+      throw new Error('VALUES 元组后存在不支持的语法');
     }
-    if (c === ';') break;
-    i += 1;
+    throw new Error('VALUES 后缺少元组');
   }
   return { columns, rows: tuples };
 }
@@ -449,8 +455,30 @@ async function readBlobText(snap, path_) {
   return (await snap.reader.get(entry.sha)).toString('utf8');
 }
 
+function sqlOptions(text) {
+  // 两种词法模式必须对设置之前的语句达成一致；否则无法安全推定作用时点。
+  const normal = splitSqlStatements(text);
+  const literal = splitSqlStatements(text, { noBackslashEscapes: true });
+  const isMode = (s) => /^SET\b[\s\S]*\bsql_mode\b/i.test(s.text);
+  const modes = literal.filter(isMode);
+  if (modes.length > 1) throw new Error('SQL 模式变更多次，无法静态解析');
+  if (!modes.length) return { noBackslashEscapes: false };
+  const mode = modes[0];
+  const i = literal.indexOf(mode);
+  if (normal.length <= i || literal.slice(0, i + 1).some((s, n) => s.text !== normal[n].text)) throw new Error('SQL 模式设置之前存在词法歧义');
+  if (literal.slice(0, i).some((s) => /^(?:CREATE\s+TABLE|(?:INSERT|REPLACE)\s+INTO)\b/i.test(s.text))) throw new Error('SQL 模式设置晚于待解析语句');
+  const assignment = /^SET\s+(?:(?:SESSION|LOCAL)\s+|@@(?:SESSION\.)?)?sql_mode\s*=\s*/i.exec(mode.text);
+  if (!assignment) throw new Error('不支持的 SQL 模式赋值语法');
+  const expr = mode.text.slice(assignment[0].length).trim();
+  const concat = /^CONCAT_WS\s*\(\s*','\s*,\s*@@SESSION\.sql_mode\s*,\s*'NO_BACKSLASH_ESCAPES'\s*\)$/i.test(expr);
+  const literalMode = /^'([A-Z_, ]*)'$/i.exec(expr);
+  if (!concat && !literalMode) throw new Error('不支持的 SQL 模式表达式');
+  return { noBackslashEscapes: concat || literalMode[1].split(',').some((s) => s.trim().toUpperCase() === 'NO_BACKSLASH_ESCAPES') };
+}
+
 function analyzeBaselineSql(text) {
-  const stmts = splitSqlStatements(text);
+  const options = sqlOptions(text);
+  const stmts = splitSqlStatements(text, options);
   const tables = [];
   const menuRows = [];
   let inDataSection = false;
@@ -464,7 +492,7 @@ function analyzeBaselineSql(text) {
     if (!inDataSection && isData) { inDataSection = true; dataStartLine = s.line; }
     if (/^CREATE\s+TABLE\s/i.test(head)) {
       if (!inDataSection) {
-        const t = parseCreateTable(s);
+        const t = parseCreateTable(s, options);
         if (t) tables.push({ ...t, sourceLine: s.line });
       } else {
         createTableAfterData += 1;
@@ -474,7 +502,7 @@ function analyzeBaselineSql(text) {
     if (/^DROP\s+TABLE\s+IF\s+EXISTS\s/i.test(head) && !inDataSection) dropCount += 1;
     if (/^CREATE\s+(UNIQUE\s+)?INDEX\s/i.test(head)) createIndexCount += 1;
     if (/^REPLACE\s+INTO\s+`?system_menu`?\s*\(/i.test(s.text)) {
-      const parsed = parseSeedStatement(s, 'system_menu');
+      const parsed = parseSeedStatement(s, 'system_menu', options);
       if (parsed) menuRows.push(...parsed.rows.map((r) => ({ columns: parsed.columns, row: r })));
     }
   }
@@ -494,7 +522,7 @@ function analyzeBaselineSql(text) {
 }
 
 // ---------------------------------------------------------------------------
-// WI7 清单（仓库内的既有参照 CSV）
+// 新版源清单（仓库内的既有参照 CSV）
 // ---------------------------------------------------------------------------
 
 function readRepoCsv(rel) {
@@ -863,8 +891,8 @@ async function getUiFacts(snap) {
     const ext = p.slice(p.lastIndexOf('.') + 1).toLowerCase();
     return { path: p, section: seg, ext };
   });
-  // 菜单命中：来自 WI7 菜单与源码匹配清单
-  const matchRows = readRepoCsv(`${REF_DIR}/qdata-1.6.9-menu-view-match.csv`);
+  // 菜单命中：来自 新版源菜单与源码匹配清单
+  const matchRows = readRepoCsv(`${REF_DIR}/qdata-1.6.11-menu-view-match.csv`);
   const linked = new Map();
   const menuHitFiles = new Set();
   let menuHitRows = 0;
@@ -1144,7 +1172,7 @@ async function genTables(snap) {
   if (!fs.existsSync(rulesPath)) throw new Error(`缺少手工规则文件 ${MANIFESTS.tables.rules}`);
   const rules = new Map();
   for (const r of readRepoCsv(MANIFESTS.tables.rules)) rules.set(r.table_name, r);
-  const wi7 = readRepoCsv(`${REF_DIR}/qdata-1.6.9-schema-tables.csv`);
+  const wi7 = readRepoCsv(`${REF_DIR}/qdata-1.6.11-schema-tables.csv`);
   const refCounts = await backendReferenceCounts(snap, wi7.map((t) => t.table_name));
   const rows = [];
   for (const t of wi7) {
@@ -1277,11 +1305,11 @@ async function assertInventory(snap, problems, report) {
   if (sql.createTableAfterData !== 0) {
     problems.push(`建表段之外出现顶层 CREATE TABLE ${sql.createTableAfterData} 处（必须为 0）`);
   }
-  const wi7Tables = readRepoCsv(`${REF_DIR}/qdata-1.6.9-schema-tables.csv`);
+  const wi7Tables = readRepoCsv(`${REF_DIR}/qdata-1.6.11-schema-tables.csv`);
   const wi7Names = wi7Tables.map((r) => r.table_name).sort();
   const snapNames = sql.tables.map((t) => t.name).sort();
   if (wi7Names.join('|') !== snapNames.join('|')) {
-    problems.push('建表段表名集合与 WI7 建表清单不一致');
+    problems.push('建表段表名集合与 新版源建表清单不一致');
   }
   const wi7ByName = new Map(wi7Tables.map((r) => [r.table_name, r]));
   let colMismatch = 0;
@@ -1294,11 +1322,11 @@ async function assertInventory(snap, problems, report) {
     if (t.comment !== w.table_comment) commentMismatch += 1;
     if (String(t.sourceLine) !== w.source_line) lineMismatch += 1;
   }
-  if (colMismatch) problems.push(`${colMismatch} 张表的字段数与 WI7 建表清单不一致`);
-  if (commentMismatch) problems.push(`${commentMismatch} 张表的注释与 WI7 建表清单不一致`);
-  if (lineMismatch) problems.push(`${lineMismatch} 张表的建表行号与 WI7 建表清单不一致`);
-  const wi7Fields = readRepoCsv(`${REF_DIR}/qdata-1.6.9-schema-fields.csv`);
-  checkCount(problems, wi7Fields.length, 3031, 'WI7 字段清单行数');
+  if (colMismatch) problems.push(`${colMismatch} 张表的字段数与 新版源建表清单不一致`);
+  if (commentMismatch) problems.push(`${commentMismatch} 张表的注释与 新版源建表清单不一致`);
+  if (lineMismatch) problems.push(`${lineMismatch} 张表的建表行号与 新版源建表清单不一致`);
+  const wi7Fields = readRepoCsv(`${REF_DIR}/qdata-1.6.11-schema-fields.csv`);
+  checkCount(problems, wi7Fields.length, 3031, '新版源字段清单行数');
 
   // 菜单种子
   const menuRows = sql.menuRows;
@@ -1312,14 +1340,14 @@ async function assertInventory(snap, problems, report) {
   if ((typeCounts.M || 0) !== 20) problems.push(`system_menu 目录（M）数量 ${typeCounts.M || 0} 不等于 20`);
   if ((typeCounts.C || 0) !== 77) problems.push(`system_menu 菜单（C）数量 ${typeCounts.C || 0} 不等于 77`);
   if ((typeCounts.F || 0) !== 342) problems.push(`system_menu 按钮权限（F）数量 ${typeCounts.F || 0} 不等于 342`);
-  const wi7Menu = readRepoCsv(`${REF_DIR}/qdata-1.6.9-menu-seed.csv`);
-  checkCount(problems, wi7Menu.length, 439, 'WI7 菜单种子清单行数');
+  const wi7Menu = readRepoCsv(`${REF_DIR}/qdata-1.6.11-menu-seed.csv`);
+  checkCount(problems, wi7Menu.length, 439, '新版源菜单种子清单行数');
 
   // 菜单与源码匹配
-  const wi7Match = readRepoCsv(`${REF_DIR}/qdata-1.6.9-menu-view-match.csv`);
-  checkCount(problems, wi7Match.length, 77, 'WI7 菜单与源码匹配清单行数');
+  const wi7Match = readRepoCsv(`${REF_DIR}/qdata-1.6.11-menu-view-match.csv`);
+  checkCount(problems, wi7Match.length, 77, '新版源菜单与源码匹配清单行数');
   const wi7Exact = wi7Match.filter((r) => r.snapshot_match === 'exact').length;
-  checkCount(problems, wi7Exact, 71, 'WI7 菜单与源码匹配命中行数');
+  checkCount(problems, wi7Exact, 71, '新版源菜单与源码匹配命中行数');
   const filesSet = new Set([...snap.files.keys()]);
   let recountHits = 0;
   let recountMiss = 0;
@@ -1335,18 +1363,18 @@ async function assertInventory(snap, problems, report) {
   }
   checkCount(problems, recountHits, 71, '重算菜单与源码命中数');
   checkCount(problems, recountMiss, 6, '重算菜单与源码未命中数');
-  checkCount(problems, wi7Match.filter((r) => r.snapshot_match !== 'exact').length, 6, 'WI7 菜单与源码未命中行数');
+  checkCount(problems, wi7Match.filter((r) => r.snapshot_match !== 'exact').length, 6, '新版源菜单与源码未命中行数');
 
   // 前端源码文件
   const facts = await getUiFacts(snap);
   checkCount(problems, facts.sourcePaths.length, 730, 'qdata-ui/src 源码文件数');
-  const wi7Ui = readRepoCsv(`${REF_DIR}/qdata-1.6.9-ui-source-files.csv`);
-  checkCount(problems, wi7Ui.length, 730, 'WI7 前端源码文件清单行数');
+  const wi7Ui = readRepoCsv(`${REF_DIR}/qdata-1.6.11-ui-source-files.csv`);
+  checkCount(problems, wi7Ui.length, 730, '新版源前端源码文件清单行数');
   const wi7UiSet = new Set(wi7Ui.map((r) => r.source_path));
   const diff1 = facts.sourcePaths.filter((p) => !wi7UiSet.has(p));
   const diff2 = [...wi7UiSet].filter((p) => !facts.sourcePaths.includes(p));
   if (diff1.length || diff2.length) {
-    problems.push(`前端源码文件集合与 WI7 清单不一致（快照多 ${diff1.length}，WI7 多 ${diff2.length}）`);
+    problems.push(`前端源码文件集合与 新版源清单不一致（快照多 ${diff1.length}，源清单多 ${diff2.length}）`);
   }
 
   // POM
@@ -1355,8 +1383,8 @@ async function assertInventory(snap, problems, report) {
   const rootInfo = pom.infos.get('pom.xml');
   const rootVersionRaw = rootInfo ? rootInfo.version : '';
   const rootVersion = rootInfo ? resolveVersion(rootVersionRaw, mergeProps(rootInfo)) : '';
-  if (rootVersion !== '1.6.9') {
-    problems.push(`根 POM 版本（${rootVersionRaw} 解析为 ${rootVersion}）不等于 1.6.9`);
+  if (rootVersion !== '1.6.11') {
+    problems.push(`根 POM 版本（${rootVersionRaw} 解析为 ${rootVersion}）不等于 1.6.11`);
   }
   const aiPom = pom.infos.get('qdata-service-ai/pom.xml');
   if (!aiPom || aiPom.role !== '未接入反应堆的模块') {
@@ -1386,28 +1414,32 @@ function checkCount(problems, actual, want, label) {
   if (actual !== want) problems.push(`${label}为 ${actual}，不等于 ${want}`);
 }
 
+function checkRuleCoverage(problems, expected, actual, label) {
+  const wanted = new Set(expected), seen = new Set();
+  for (const name of actual) {
+    if (seen.has(name)) problems.push(`${label}中 ${name} 重复出现`);
+    seen.add(name);
+    if (!wanted.has(name)) problems.push(`${label}多出 ${name}`);
+  }
+  for (const name of wanted) if (!seen.has(name)) problems.push(`${label}缺少 ${name}`);
+}
+
 async function assertTables(snap, problems, report) {
   const sql = await getSqlData(snap);
   if (sql.createTableAfterData !== 0) {
     problems.push(`建表段之外出现顶层 CREATE TABLE ${sql.createTableAfterData} 处（必须为 0）`);
   }
-  const wi7Tables = readRepoCsv(`${REF_DIR}/qdata-1.6.9-schema-tables.csv`);
+  const wi7Tables = readRepoCsv(`${REF_DIR}/qdata-1.6.11-schema-tables.csv`);
   const rules = readRepoCsv(MANIFESTS.tables.rules);
   const ruleNames = rules.map((r) => r.table_name);
   const wi7Names = wi7Tables.map((r) => r.table_name);
-  const extra = ruleNames.filter((n) => !wi7Names.includes(n));
-  const missing = wi7Names.filter((n) => !ruleNames.includes(n));
-  if (extra.length) problems.push(`规则文件多出 ${extra.length} 张表：${extra.slice(0, 5).join('、')}${extra.length > 5 ? '……' : ''}`);
-  if (missing.length) problems.push(`规则文件缺少 ${missing.length} 张表：${missing.slice(0, 5).join('、')}${missing.length > 5 ? '……' : ''}`);
-  const seen = new Set();
+  checkRuleCoverage(problems, wi7Names, ruleNames, '表规则');
   for (const r of rules) {
-    if (seen.has(r.table_name)) problems.push(`规则文件中表 ${r.table_name} 重复出现`);
-    seen.add(r.table_name);
     if (!TABLE_DOMAINS.includes(r.domain)) problems.push(`表 ${r.table_name} 的 domain 取值「${r.domain}」不在集合内`);
     if (!TABLE_CATEGORIES.includes(r.category)) problems.push(`表 ${r.table_name} 的 category 取值「${r.category}」不在集合内`);
     if (!TABLE_DISPOSITIONS.includes(r.disposition)) problems.push(`表 ${r.table_name} 的 disposition 取值「${r.disposition}」不在集合内`);
-    if (r.category === '调度（Quartz）' && r.disposition !== '历史只读') {
-      problems.push(`表 ${r.table_name} 的 category 为「调度（Quartz）」但 disposition 不是「历史只读」`);
+    if (r.category === '调度（Quartz）' && !['历史只读', '待定'].includes(r.disposition)) {
+      problems.push(`表 ${r.table_name} 的 category 为「调度（Quartz）」但 disposition 不是「历史只读」或「待定」`);
     }
     if (r.disposition === '待定' && !r.note.trim()) problems.push(`表 ${r.table_name} 的 disposition 为「待定」但 note 为空`);
     if (r.disposition === '不迁移') problems.push(`表 ${r.table_name} 出现取值「不迁移」（分类基线不使用该取值）`);
@@ -1431,14 +1463,8 @@ async function assertUiSources(snap, problems, report) {
   const rules = readRepoCsv(MANIFESTS['ui-sources'].rules);
   const rulePaths = rules.map((r) => r.source_path);
   const snapPaths = facts.sourcePaths;
-  const extra = rulePaths.filter((p) => !snapPaths.includes(p));
-  const missing = snapPaths.filter((p) => !rulePaths.includes(p));
-  if (extra.length) problems.push(`UI 规则文件多出 ${extra.length} 个文件：${extra.slice(0, 3).join('、')}${extra.length > 3 ? '……' : ''}`);
-  if (missing.length) problems.push(`UI 规则文件缺少 ${missing.length} 个文件：${missing.slice(0, 3).join('、')}${missing.length > 3 ? '……' : ''}`);
-  const seen = new Set();
+  checkRuleCoverage(problems, snapPaths, rulePaths, 'UI 规则');
   for (const r of rules) {
-    if (seen.has(r.source_path)) problems.push(`UI 规则文件中 ${r.source_path} 重复出现`);
-    seen.add(r.source_path);
     if (!UI_DOMAINS.includes(r.domain)) problems.push(`文件 ${r.source_path} 的 domain 取值「${r.domain}」不在集合内`);
     if (!UI_DISPOSITIONS.includes(r.disposition)) problems.push(`文件 ${r.source_path} 的 disposition 取值「${r.disposition}」不在集合内`);
   }
@@ -1505,9 +1531,9 @@ async function assertDependencies(snap, problems, report) {
 async function assertLicenseStats(snap, problems, report) {
   const d = await getLicenseData(snap);
   if (!d.same) problems.push('仓库 LICENSE 副本断言之外：快照根 LICENSE 与 qdata-ui/LICENSE 的校验值不同');
-  const repoPath = path.join(REPO_ROOT, `${REF_DIR}/qdata-1.6.9-LICENSE.txt`);
+  const repoPath = path.join(REPO_ROOT, `${REF_DIR}/qdata-1.6.11-LICENSE.txt`);
   if (!fs.existsSync(repoPath)) {
-    problems.push(`缺少 LICENSE 副本 ${REF_DIR}/qdata-1.6.9-LICENSE.txt`);
+    problems.push(`缺少 LICENSE 副本 ${REF_DIR}/qdata-1.6.11-LICENSE.txt`);
   } else {
     const repoSha = sha256Buf(fs.readFileSync(repoPath));
     const snapSha = sha256Buf(await snap.reader.get(snap.files.get('LICENSE').sha));
@@ -1681,7 +1707,7 @@ function firstDiffLine(a, b) {
   return line;
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href;
 if (isMain) {
   main().catch((e) => {
     console.error(e && e.stack ? e.stack : e);
@@ -1694,8 +1720,8 @@ export {
   FIXED_COMMIT, MANIFESTS, MANIFEST_ORDER,
   loadSnapshot, BlobReader,
   csvRow, parseCsv, csvTable,
-  splitSqlStatements, parseCreateTable, parseSeedStatement,
+  splitSqlStatements, scanParenBody, extractToken, parseCreateTable, parseSeedStatement, sqlOptions, analyzeBaselineSql,
   getSqlData, getUiFacts, getDepData, getPomData, getLicenseData, backendReferenceCounts,
   readBlobText, stripXmlComments, parseXml, stripJsComments, extractViewImports,
-  genLicenseStatsBlock, SECTION_ROLE, UI_SOURCE_EXTS, REF_DIR, REPO_ROOT,
+  genLicenseStatsBlock, checkRuleCoverage, SECTION_ROLE, UI_SOURCE_EXTS, REF_DIR, REPO_ROOT,
 };

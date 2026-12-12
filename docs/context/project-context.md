@@ -22,7 +22,7 @@
 ## Project Identity
 
 - Project name: w-data
-- Product type: 个人研究用数据平台：以 ContiNew Admin 为底座，参照 qData 开源版 1.6.9 逐步迁移数据平台能力；当前已实现 ContiNew 基础管理底座、项目管理、PostgreSQL 数据源首条切片，不是完整数据中台
+- Product type: 个人研究用数据平台：以 ContiNew Admin 为底座，参照固定 qData 开源版 1.6.11 逐步迁移数据平台能力；当前已实现 ContiNew 基础管理底座、项目管理、PostgreSQL 数据源首条切片，分类及逐项对照以实际证据为准，不是完整数据中台
 - Primary users: 个人研究者（单机研究环境，非生产部署）
 - Documentation freshness: `partially stale`
 

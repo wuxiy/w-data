@@ -22,7 +22,7 @@
 
 | 对象 | 核对基线 | 含义 |
 | --- | --- | --- |
-| qData | `5a455b421e07c1ac567930b6e7547e3f4c110e23`，POM 1.6.9 | 功能参考；固定源码中原有 DataX/Quartz 和 DS/Spark 路径，未证明已有可直接升级的 SeaTunnel 实现。 |
+| qData | `389fd38ba9356273d38a95f09754611a4df77419`，POM 1.6.11 | 功能参考；固定源码中原有 DataX/Quartz 和 DS/Spark 路径，未证明已有可直接升级的 SeaTunnel 实现。 |
 | w-continew | `d4268bc8f97bb90c98198c86f601b744fb70a6e8`；Admin gitlink `e9a6c72ab7d98e6b8f530c1253c0b3ed2b63b1a9`；Starter gitlink `bb7c4390f62b324556362b6287fead2f23b6c144` | 当前 Admin 工作树含 PostgreSQL 补丁 `70b00a7`，实施时按补丁重放，不将工作树额外提交误写为 gitlink。Admin 实际消费 Starter 3.0.0，跟踪中的 Starter 开发版本不是其实际依赖。 |
 | SeaTunnel / Doris | **3.1.0 / 4.1.5** | 截至 2026-12-01 官方下载页分别列为最新发布和 Latest；Doris 另标 4.0.8 为 Stable。遵循用户要求的最新版，兼容性待验证。[SeaTunnel](https://seatunnel.apache.org/download/) · [Doris](https://doris.apache.org/download/) |
 | DS / PostgreSQL / AgentScope | 建议 DS `3.4.3`、PostgreSQL `18.7`、AgentScope **Java** `2.0.5` | 用户已选组件，未确定这些具体版本或 AgentScope 语言；这些只是联调候选。实施前重新核对版本并锁定完整制品。 |
