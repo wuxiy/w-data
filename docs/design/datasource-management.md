@@ -6,13 +6,13 @@
 
 对照固定 qData 基线 `389fd38ba9356273d38a95f09754611a4df77419`，保留 `da_datasource` 与 `da_datasource_project_rel` 两类记录及审计字段。连接配置以 JSONB 保存非敏感参数，密码另存密文。项目关联使用本地项目 ID；原 `project_code` 保留为可空历史字段，因为本系统的调度项目编号可能尚未生成。类型、数据库和 Schema 编辑后不可更改；更改主机、端口、账号或 SSL 模式需要重新输入密码。
 
-数据连接列表 `GET /wdata/datasources` 支持可选排序参数 `sort`，与租户、删除标记、名称、类型筛选及分页条件共同计算：缺省或空白时默认按 `createTime,desc` 排序；仅接受 `createTime,asc` 与 `createTime,desc` 两个取值，按创建时间与编号同方向排序（同时间按编号升序或降序）；其余取值返回 400「分页或筛选条件无效」。
+数据连接列表 `GET /wdata/datasources` 的筛选、排序与分页由服务端与租户及删除标记共同计算，要求 `da:dataSource:list`，只返回本租户未删除的记录。可选筛选参数：`name`（原始长度不超过 128，忽略首尾空白后模糊匹配）、`datasourceType`（缺省或空串表示全部；非空时按逗号拆分为多值，分片不 `trim` 且重复值去重，原始长度超过 128、超过 10 个分片、空片段、带空白或未知类型返回 400「数据源类型无效」）、`ip`（原始长度不超过 253，大小写不敏感的精确匹配，不 `trim()`，与连接唯一索引的主机名语义一致）、`port`（`1` 到 `65535` 的纯数字，不接受正负号、前导零与空白）、`description`（原始长度不超过 512，原样不 `trim()` 的精确匹配）、`createTime`（带时区偏移或 `Z` 的 ISO-8601 时间点：单点为精确等值，逗号分隔的两段为闭区间且起点不得晚于终点；原值与归一化到 UTC 后的年份均须在 1 到 9999 之间）、`ids`（逗号分隔的正整数编号，至多 100 个分片，重复值去重）。除 `datasourceType` 只忽略空串外，其余筛选参数为 `null` 或空白时忽略；超过长度上限、空片段或带空白、`ids` 超过 100 个分片、三段及以上的 `createTime`、年份越界、起点晚于终点或格式错误均返回 400「分页或筛选条件无效」。可选排序参数 `sort` 仅接受 `id,asc`、`id,desc`、`createTime,asc`、`createTime,desc`、`updateTime,asc`、`updateTime,desc` 六个单列取值：`id` 按编号排序，`createTime` 与 `updateTime` 按该时间排序并以编号同方向打破平局；缺省或空白时默认按 `createTime,desc`；多列排序与其余取值返回 400「分页或筛选条件无效」。分页参数 `page` 默认 1、`size` 默认 10，要求 `page >= 1`、`1 <= size <= 100` 且 `page * size <= 1000000`，越界返回 400「分页或筛选条件无效」，超过末页返回空列表并保留真实总数。对照 qData 1.6.11 的 `GET /da/dataSource/list` 有意不照搬三类行为：不做 `datasourceConfig` 整串 JSON 过滤（配置以 JSONB 保存且密码另存，上游界面没有调用）；不做 `listCount`、`syncCount`、`dataSize` 过滤（三列在两侧均为零写入的预留列，不在响应中暴露）；不提供 `pageSize=-1` 或 `9999` 的无界分页。参数名沿用 `ids` 与 `sort` 而非上游的 `idList`、`orderByColumn`、`isAsc`，`sort` 有意限定单列并由服务端固定以编号打破平局（上游支持逗号分隔多列排序且无默认排序）。
 
 ## Doris 契约
 
 证据及未验证边界见 `docs/analysis/2026-12-12-2009-wi18-doris-contract-draft.md`。部署时先升级工作台，再启用 Doris 数据源：旧版工作台会把主键未知显示为“否”。
 
-- 数据源类型仅为 `PostgreSQL` 或 `Doris`。列表的可选 `datasourceType` 筛选由服务端与租户、名称及分页条件共同计算，缺省或空值表示全部，其他非空值明确拒绝；切换及重置筛选回到第一页。
+- 数据源类型仅为 `PostgreSQL` 或 `Doris`。列表的可选 `datasourceType` 筛选由服务端与租户、删除标记及其余筛选、排序与分页条件共同计算：缺省或空串表示全部；非空时按逗号拆分为多值（如 `PostgreSQL,Doris`），分片不 `trim` 且重复值去重，原始长度超过 128、超过 10 个分片、空片段、纯空白或未知类型均返回 400「数据源类型无效」；切换及重置筛选回到第一页。其余筛选参数、排序白名单、分页上限与对 qData 的有意差异见「范围」。
 - Doris 登记指定一个 database，沿用现有 API 字段 `database` 和 `schema`，两者必须逐字相等；项目内 `schema` 参数表示该库，服务只允许所配置库，类型、database 和 schema 创建后不可修改。前端只要求填写一次 Doris 库名并同步两字段。PostgreSQL 的 database 和 schema 语义不变。
 - 仅发现授权账户可见的普通表及其列。Doris 以 JDBC catalog 表示库，使用配置库精确限定并逐行比对 catalog 和表名，转义元数据模式字符；不将 schema 参数作为 catalog 过滤依据。视图不在发现范围。不存在和未授权隐藏对象如在数据库中不可区分，空结果仅表示当前账号没有可见结果；连接或元数据读取失败返回脱敏错误，不伪装为空集。
 - 字段名、类型、顺序、可空标志来自对应表的 JDBC 元数据；无法判定必须返回错误的必需属性时，不伪造值。可缺省的长度、小数位、注释和默认值可为 null。`primaryKey` 对 Doris 返回 JSON null，表示未知；工作台显示“未知”。PostgreSQL 保持布尔值并显示“是”或“否”。Doris 模型键和 JDBC 空主键不作为关系主键的真伪依据。

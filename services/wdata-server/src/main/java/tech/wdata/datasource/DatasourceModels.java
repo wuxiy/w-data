@@ -40,4 +40,6 @@ public final class DatasourceModels {
 
     public record Id(String id) {}
     public record Page<T>(List<T> list, long total) {}
+    public record ListQuery(String name, String type, String ip, String port, String description,
+        String createTime, String ids, int page, int size, String sort) {}
 }

@@ -2,11 +2,17 @@ package tech.wdata.datasource;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.DateTimeException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -19,6 +25,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import tech.wdata.datasource.DatasourceModels.Datasource;
 import tech.wdata.datasource.DatasourceModels.Input;
+import tech.wdata.datasource.DatasourceModels.ListQuery;
 import tech.wdata.datasource.DatasourceModels.Page;
 import tech.wdata.datasource.PgDatasourceConnector.ColumnInfo;
 import tech.wdata.datasource.PgDatasourceConnector.ConnectionInfo;
@@ -32,7 +39,16 @@ import tech.wdata.security.IdentityClient.Principal;
 public class DatasourceService {
     private static final String QUERY = "da:dataSource:query";
     private static final String ASSIGN = "da:dataSource:assign";
-    private static final Set<String> SORTS = Set.of("createTime,asc", "createTime,desc");
+    private static final Set<String> TYPES = Set.of("PostgreSQL", "Doris");
+    private static final Map<String, String> SORTS = Map.of(
+        "id,asc", " ORDER BY d.id ASC",
+        "id,desc", " ORDER BY d.id DESC",
+        "createTime,asc", " ORDER BY d.create_time ASC,d.id ASC",
+        "createTime,desc", " ORDER BY d.create_time DESC,d.id DESC",
+        "updateTime,asc", " ORDER BY d.update_time ASC,d.id ASC",
+        "updateTime,desc", " ORDER BY d.update_time DESC,d.id DESC");
+    private static final Pattern PORT_PATTERN = Pattern.compile("[1-9][0-9]{0,4}");
+    private static final Pattern POSITIVE_ID_PATTERN = Pattern.compile("[1-9][0-9]{0,18}");
     private static final String SOURCE_FIELDS = "SELECT d.*, d.datasource_config->>'dbname' AS dbname, "
         + "d.datasource_config->>'sid' AS schema_name, d.datasource_config->>'username' AS db_user, "
         + "d.datasource_config->>'sslMode' AS ssl_mode, ";
@@ -95,31 +111,138 @@ public class DatasourceService {
     }
 
     public Page<Datasource> list(Principal principal, String name, String type, int page, int size, String sort) {
+        return list(principal, new ListQuery(name, type, null, null, null, null, null, page, size, sort));
+    }
+
+    public Page<Datasource> list(Principal principal, ListQuery query) {
         principal.require("da:dataSource:list");
+        if (query == null) throw bad("分页或筛选条件无效");
+        int page = query.page();
+        int size = query.size();
+        String name = query.name();
+        String type = query.type();
+        String ip = query.ip();
+        String port = query.port();
+        String description = query.description();
+        String createTime = query.createTime();
+        String ids = query.ids();
+        String orderBy = orderBy(query.sort());
         if (page < 1 || size < 1 || size > 100 || (long) page * size > 1_000_000
-            || (name != null && name.length() > 128) || !validSort(sort)) throw bad("分页或筛选条件无效");
+            || (name != null && name.length() > 128)
+            || (ip != null && ip.length() > 253)
+            || (description != null && description.length() > 512)) {
+            throw bad("分页或筛选条件无效");
+        }
         MapSqlParameterSource args = args(principal).addValue("limit", size).addValue("offset", (page - 1) * size);
-        String where = " WHERE d.tenant_id=:tenant AND d.del_flag='0'";
+        StringBuilder where = new StringBuilder(" WHERE d.tenant_id=:tenant AND d.del_flag='0'");
         if (name != null && !name.isBlank()) {
-            where += " AND d.datasource_name ILIKE :name ESCAPE '\\'";
+            where.append(" AND d.datasource_name ILIKE :name ESCAPE '\\'");
             args.addValue("name", "%" + escapeLike(name.trim()) + "%");
         }
         if (type != null && !type.isEmpty()) {
-            if (!Set.of("PostgreSQL", "Doris").contains(type)) throw bad("数据源类型无效");
-            where += " AND d.datasource_type=:type";
-            args.addValue("type", type);
+            where.append(" AND d.datasource_type IN (:types)");
+            args.addValue("types", parseTypes(type));
+        }
+        if (ip != null && !ip.isBlank()) {
+            where.append(" AND lower(d.ip)=:ip");
+            args.addValue("ip", ip.toLowerCase(Locale.ROOT));
+        }
+        if (port != null && !port.isBlank()) {
+            where.append(" AND d.port=:port");
+            args.addValue("port", parsePort(port));
+        }
+        if (description != null && !description.isBlank()) {
+            where.append(" AND d.description=:description");
+            args.addValue("description", description);
+        }
+        if (createTime != null && !createTime.isBlank()) {
+            OffsetDateTime[] range = parseCreateTime(createTime);
+            if (range.length == 1) {
+                where.append(" AND d.create_time=:createTime");
+                args.addValue("createTime", range[0]);
+            } else {
+                where.append(" AND d.create_time>=:createTimeStart AND d.create_time<=:createTimeEnd");
+                args.addValue("createTimeStart", range[0]).addValue("createTimeEnd", range[1]);
+            }
+        }
+        if (ids != null && !ids.isBlank()) {
+            where.append(" AND d.id IN (:ids)");
+            args.addValue("ids", parseIds(ids));
         }
         Long count = jdbc.queryForObject("SELECT count(*) FROM da_datasource d" + where, args, Long.class);
-        // The direction comes from the whitelist above, never from the request text itself.
-        String direction = "createTime,asc".equals(sort) ? "ASC" : "DESC";
-        List<Source> rows = jdbc.query(SELECT + where + " ORDER BY d.create_time " + direction + ",d.id " + direction
-            + " LIMIT :limit OFFSET :offset", args, SOURCE);
+        // The ORDER BY clause comes strictly from the whitelist map above, never from request text.
+        List<Source> rows = jdbc.query(SELECT + where + orderBy + " LIMIT :limit OFFSET :offset", args, SOURCE);
         return new Page<>(rows.stream().map(source -> expose(principal, source)).toList(), count == null ? 0 : count);
     }
 
-    /** Blank keeps the default descending order; anything else must be one of the two whitelisted values. */
-    private static boolean validSort(String sort) {
-        return sort == null || sort.isBlank() || SORTS.contains(sort);
+    /** Blank keeps the default descending order; anything else must be one of the six whitelisted values. */
+    private static String orderBy(String sort) {
+        if (sort == null || sort.isBlank()) return SORTS.get("createTime,desc");
+        String clause = SORTS.get(sort);
+        if (clause == null) throw bad("分页或筛选条件无效");
+        return clause;
+    }
+
+    private static List<String> parseTypes(String type) {
+        if (type.length() > 128) throw bad("数据源类型无效");
+        String[] parts = type.split(",", -1);
+        if (parts.length > 10) throw bad("数据源类型无效");
+        Set<String> types = new LinkedHashSet<>();
+        for (String part : parts) {
+            if (!TYPES.contains(part)) throw bad("数据源类型无效");
+            types.add(part);
+        }
+        return List.copyOf(types);
+    }
+
+    private static int parsePort(String port) {
+        if (!PORT_PATTERN.matcher(port).matches()) throw bad("分页或筛选条件无效");
+        int value = Integer.parseInt(port);
+        if (value < 1 || value > 65535) throw bad("分页或筛选条件无效");
+        return value;
+    }
+
+    private static OffsetDateTime[] parseCreateTime(String createTime) {
+        String[] parts = createTime.split(",", -1);
+        if (parts.length == 1) return new OffsetDateTime[] { parseUtcTimestamp(parts[0]) };
+        if (parts.length == 2) {
+            OffsetDateTime start = parseUtcTimestamp(parts[0]);
+            OffsetDateTime end = parseUtcTimestamp(parts[1]);
+            if (start.isAfter(end)) throw bad("分页或筛选条件无效");
+            return new OffsetDateTime[] { start, end };
+        }
+        throw bad("分页或筛选条件无效");
+    }
+
+    private static OffsetDateTime parseUtcTimestamp(String value) {
+        if (value.isEmpty() || !value.equals(value.trim())) throw bad("分页或筛选条件无效");
+        try {
+            OffsetDateTime parsed = OffsetDateTime.parse(value);
+            OffsetDateTime utc = parsed.withOffsetSameInstant(ZoneOffset.UTC);
+            if (parsed.getYear() < 1 || parsed.getYear() > 9999 || utc.getYear() < 1 || utc.getYear() > 9999) {
+                throw bad("分页或筛选条件无效");
+            }
+            return utc;
+        } catch (DateTimeException ex) {
+            throw bad("分页或筛选条件无效");
+        }
+    }
+
+    private static List<Long> parseIds(String ids) {
+        String[] parts = ids.split(",", -1);
+        if (parts.length > 100) throw bad("分页或筛选条件无效");
+        Set<Long> parsed = new LinkedHashSet<>();
+        for (String part : parts) {
+            if (!POSITIVE_ID_PATTERN.matcher(part).matches()) throw bad("分页或筛选条件无效");
+            try {
+                long value = Long.parseLong(part);
+                if (value <= 0) throw bad("分页或筛选条件无效");
+                parsed.add(value);
+            } catch (NumberFormatException ex) {
+                throw bad("分页或筛选条件无效");
+            }
+        }
+        return List.copyOf(parsed);
     }
 
     public Datasource get(Principal principal, long id) {

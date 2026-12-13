@@ -35,7 +35,7 @@ const test = base.extend<{ page: Page }, { sharedPage: Page }>({
 test.describe.configure({ mode: 'serial' })
 
 /*
- * WI19 / WI47 / WI48：普通成员经真实后端使用数据源的浏览器全流程（16 条，串行、状态前后衔接）。
+ * WI19 / WI47 / WI48 / WI50：普通成员经真实后端使用数据源的浏览器全流程（17 条，串行、状态前后衔接）。
  * 必须经仓库根的 scripts/isolated-stack.sh 或 scripts/isolated-doris-stack.sh 运行：
  * 它拉起隔离 Admin（18100）与业务服务（8100），并导出本文件需要的全部环境变量。
  * 准备与清理只经接口、以管理员身份进行；用例不打印令牌、口令与主密钥。
@@ -88,6 +88,8 @@ interface DataSourceRecord {
   validFlag: string
   projectIds: string[]
   hasPassword: boolean
+  createTime: string
+  updateTime: string
 }
 
 const state = {
@@ -1020,4 +1022,243 @@ test('16 列表交互：排序、列显隐与行多选翻页清空', async ({ pa
       await apiCall(BUSINESS_URL!, state.admin!, 'DELETE', `/wdata/datasources/${id}`)
     }
   }
+})
+
+test('17 列表查询契约：多值类型、主机、端口、描述、创建时间、编号集合、三列排序与分页边界', async ({ page }) => {
+  const member = await memberSession(page)
+  const admin = state.admin!
+  const tempIds: string[] = []
+  const cleanupErrors: string[] = []
+  const waitTick = () => new Promise(resolve => setTimeout(resolve, 25))
+  const listPage = async (query: string) => {
+    const res = await apiCall(BUSINESS_URL!, member, 'GET', `/wdata/datasources?${query}`)
+    expect(res.status).toBe(200)
+    expect(res.envelope?.success).toBe(true)
+    const data = res.envelope?.data as { list?: DataSourceRecord[]; total?: number } | undefined
+    expect(Array.isArray(data?.list)).toBe(true)
+    expect(typeof data?.total).toBe('number')
+    return { list: data!.list!, total: data!.total! }
+  }
+
+  try {
+    const pgInitialDesc = 'WI50 初始 PG 描述'
+    const pgUpdatedDesc = 'WI50 更新后 PG 描述'
+    const dorisDesc = 'WI50 独立 Doris 描述'
+
+    const pgCreated = await requireData(
+      BUSINESS_URL!,
+      admin,
+      'POST',
+      '/wdata/datasources',
+      {
+        datasourceName: `${PREFIX}wi50_pg`,
+        datasourceType: 'PostgreSQL',
+        ip: 'Wi50-Pg.Example',
+        port: 5439,
+        database: 'wi50_pg_db',
+        schema: 'public',
+        username: 'wi50_pg_user',
+        password: randomBytes(12).toString('hex'),
+        sslMode: 'disable',
+        description: pgInitialDesc,
+        remark: '',
+        validFlag: '0',
+        projectIds: []
+      },
+      '创建 WI50 临时 PostgreSQL 数据源'
+    )
+    const pgId = String((pgCreated as { id: number | string }).id)
+    tempIds.push(pgId)
+
+    await waitTick()
+
+    const dorisCreated = await requireData(
+      BUSINESS_URL!,
+      admin,
+      'POST',
+      '/wdata/datasources',
+      {
+        datasourceName: `${PREFIX}wi50_doris`,
+        datasourceType: 'Doris',
+        ip: 'Wi50-Doris.Example',
+        port: 9030,
+        database: 'wi50_doris_db',
+        schema: 'wi50_doris_db',
+        username: 'wi50_doris_user',
+        password: randomBytes(12).toString('hex'),
+        sslMode: 'disable',
+        description: dorisDesc,
+        remark: '',
+        validFlag: '0',
+        projectIds: []
+      },
+      '创建 WI50 临时 Doris 数据源'
+    )
+    const dorisId = String((dorisCreated as { id: number | string }).id)
+    tempIds.push(dorisId)
+
+    await waitTick()
+
+    // 更新较早创建的 PG 源描述，使其 updateTime 严格晚于较晚创建的 Doris 源。
+    await requireData(
+      BUSINESS_URL!,
+      admin,
+      'PUT',
+      `/wdata/datasources/${pgId}`,
+      {
+        datasourceName: `${PREFIX}wi50_pg`,
+        datasourceType: 'PostgreSQL',
+        ip: 'Wi50-Pg.Example',
+        port: 5439,
+        database: 'wi50_pg_db',
+        schema: 'public',
+        username: 'wi50_pg_user',
+        password: null,
+        sslMode: 'disable',
+        description: pgUpdatedDesc,
+        remark: '',
+        validFlag: '0',
+        projectIds: []
+      },
+      '更新 WI50 临时 PostgreSQL 描述'
+    )
+
+    const pgDetail = (await requireData(
+      BUSINESS_URL!,
+      member,
+      'GET',
+      `/wdata/datasources/${pgId}`,
+      undefined,
+      '读取 WI50 PG 详情'
+    )) as DataSourceRecord
+    const dorisDetail = (await requireData(
+      BUSINESS_URL!,
+      member,
+      'GET',
+      `/wdata/datasources/${dorisId}`,
+      undefined,
+      '读取 WI50 Doris 详情'
+    )) as DataSourceRecord
+
+    expect(BigInt(pgId) < BigInt(dorisId)).toBe(true)
+    expect(Date.parse(pgDetail.createTime)).toBeLessThan(Date.parse(dorisDetail.createTime))
+    expect(Date.parse(dorisDetail.updateTime)).toBeLessThan(Date.parse(pgDetail.updateTime))
+
+    const pairParam = encodeURIComponent(`${pgId},${dorisId}`)
+
+    // 多值与单值 datasourceType 筛选
+    const bothTypes = await listPage(`page=1&size=50&datasourceType=${encodeURIComponent('PostgreSQL,Doris')}`)
+    expect(bothTypes.list.some(item => item.id === pgId && item.datasourceType === 'PostgreSQL')).toBe(true)
+    expect(bothTypes.list.some(item => item.id === dorisId && item.datasourceType === 'Doris')).toBe(true)
+
+    const dorisOnly = await listPage('page=1&size=50&datasourceType=Doris')
+    expect(dorisOnly.list.map(item => item.id)).toEqual([dorisId])
+    expect(dorisOnly.total).toBe(1)
+
+    const pgOnly = await listPage('page=1&size=50&datasourceType=PostgreSQL')
+    expect(pgOnly.list.some(item => item.id === pgId)).toBe(true)
+    expect(pgOnly.list.some(item => item.id === dorisId)).toBe(false)
+
+    // ip 大小写不敏感精确匹配
+    const byDorisIp = await listPage(`page=1&size=20&ip=${encodeURIComponent('WI50-DORIS.EXAMPLE')}`)
+    expect(byDorisIp.total).toBe(1)
+    expect(byDorisIp.list.map(item => item.id)).toEqual([dorisId])
+
+    const byPgIp = await listPage(`page=1&size=20&ip=${encodeURIComponent('wi50-pg.EXAMPLE')}`)
+    expect(byPgIp.total).toBe(1)
+    expect(byPgIp.list.map(item => item.id)).toEqual([pgId])
+
+    // port 精确匹配
+    const byDorisPort = await listPage('page=1&size=20&port=9030')
+    expect(byDorisPort.total).toBe(1)
+    expect(byDorisPort.list.map(item => item.id)).toEqual([dorisId])
+
+    const byPgPort = await listPage('page=1&size=20&port=5439')
+    expect(byPgPort.total).toBe(1)
+    expect(byPgPort.list.map(item => item.id)).toEqual([pgId])
+
+    // description 精确匹配
+    const byDorisDesc = await listPage(`page=1&size=20&description=${encodeURIComponent(dorisDesc)}`)
+    expect(byDorisDesc.total).toBe(1)
+    expect(byDorisDesc.list.map(item => item.id)).toEqual([dorisId])
+
+    const byPgDesc = await listPage(`page=1&size=20&description=${encodeURIComponent(pgUpdatedDesc)}`)
+    expect(byPgDesc.total).toBe(1)
+    expect(byPgDesc.list.map(item => item.id)).toEqual([pgId])
+
+    // createTime 单点与闭区间匹配
+    const byPointTime = await listPage(`page=1&size=20&createTime=${encodeURIComponent(dorisDetail.createTime)}`)
+    expect(byPointTime.total).toBe(1)
+    expect(byPointTime.list.map(item => item.id)).toEqual([dorisId])
+
+    const byRangeTime = await listPage(
+      `page=1&size=20&createTime=${encodeURIComponent(`${pgDetail.createTime},${dorisDetail.createTime}`)}`
+    )
+    expect(byRangeTime.total).toBe(2)
+    expect(byRangeTime.list.map(item => item.id)).toEqual([dorisId, pgId])
+
+    // ids 集合与去重
+    const byIds = await listPage(`page=1&size=20&ids=${encodeURIComponent(`${dorisId},${pgId},${dorisId}`)}`)
+    expect(byIds.total).toBe(2)
+    expect(byIds.list.map(item => item.id)).toEqual([dorisId, pgId])
+
+    // sort: id 与 updateTime 升降序，且 updateTime 顺序严格不同于 id 与 createTime
+    const pairIdAsc = await listPage(`page=1&size=20&ids=${pairParam}&sort=id,asc`)
+    const pairIdDesc = await listPage(`page=1&size=20&ids=${pairParam}&sort=id,desc`)
+    const pairCreateAsc = await listPage(`page=1&size=20&ids=${pairParam}&sort=createTime,asc`)
+    const pairCreateDesc = await listPage(`page=1&size=20&ids=${pairParam}&sort=createTime,desc`)
+    const pairUpdateAsc = await listPage(`page=1&size=20&ids=${pairParam}&sort=updateTime,asc`)
+    const pairUpdateDesc = await listPage(`page=1&size=20&ids=${pairParam}&sort=updateTime,desc`)
+
+    expect(pairIdAsc.list.map(item => item.id)).toEqual([pgId, dorisId])
+    expect(pairIdDesc.list.map(item => item.id)).toEqual([dorisId, pgId])
+    expect(pairCreateAsc.list.map(item => item.id)).toEqual([pgId, dorisId])
+    expect(pairCreateDesc.list.map(item => item.id)).toEqual([dorisId, pgId])
+    expect(pairUpdateAsc.list.map(item => item.id)).toEqual([dorisId, pgId])
+    expect(pairUpdateDesc.list.map(item => item.id)).toEqual([pgId, dorisId])
+
+    const allIdAsc = await listPage('page=1&size=50&sort=id,asc')
+    const allIdDesc = await listPage('page=1&size=50&sort=id,desc')
+    const allCreateDesc = await listPage('page=1&size=50&sort=createTime,desc')
+    const allUpdateDesc = await listPage('page=1&size=50&sort=updateTime,desc')
+    const allUpdateAsc = await listPage('page=1&size=50&sort=updateTime,asc')
+
+    expect(allIdDesc.list.map(item => item.id)).toEqual(allIdAsc.list.map(item => item.id).reverse())
+    expect(allUpdateAsc.list.map(item => item.id)).toEqual(allUpdateDesc.list.map(item => item.id).reverse())
+    expect(allIdDesc.list[0]?.id).toBe(dorisId)
+    expect(allCreateDesc.list[0]?.id).toBe(dorisId)
+    expect(allUpdateDesc.list[0]?.id).toBe(pgId)
+
+    // 分页超页返回空列表但保留真实 total
+    const overflow = await listPage(`page=10&size=10&ids=${pairParam}`)
+    expect(overflow.total).toBe(2)
+    expect(overflow.list).toEqual([])
+
+    // 非法分页、端口、类型、创建时间、编号集合与排序一律返回 Result 400
+    for (const invalidQuery of [
+      'page=1&size=-1',
+      'page=1&size=9999',
+      'page=1&size=10&port=abc',
+      'page=1&size=10&port=0',
+      'page=1&size=10&port=5432&port=9030',
+      'page=1&size=10&datasourceType=MySQL',
+      'page=1&size=10&datasourceType=%20',
+      'page=1&size=10&createTime=bad',
+      'page=1&size=10&ids=0',
+      'page=1&size=10&sort=invalid,desc'
+    ]) {
+      const res = await apiCall(BUSINESS_URL!, member, 'GET', `/wdata/datasources?${invalidQuery}`)
+      expect(res.status).toBe(400)
+      expect(res.envelope?.success).toBe(false)
+      expect(res.envelope?.code).toBe('400')
+    }
+  } finally {
+    for (const id of tempIds) {
+      const del = await apiCall(BUSINESS_URL!, admin, 'DELETE', `/wdata/datasources/${id}`)
+      if (del.status !== 200 || del.envelope?.success !== true) {
+        cleanupErrors.push(`WI50 临时数据源 ${id} 清理返回 HTTP ${del.status}`)
+      }
+    }
+  }
+  expect(cleanupErrors).toEqual([])
 })

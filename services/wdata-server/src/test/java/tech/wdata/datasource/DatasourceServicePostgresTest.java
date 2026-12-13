@@ -12,6 +12,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +36,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import tech.wdata.datasource.DatasourceModels.Datasource;
 import tech.wdata.datasource.DatasourceModels.Input;
+import tech.wdata.datasource.DatasourceModels.ListQuery;
 import tech.wdata.datasource.PgDatasourceConnector.ColumnInfo;
 import tech.wdata.datasource.PgDatasourceConnector.TableInfo;
 import tech.wdata.project.ApiExceptionHandler;
@@ -715,18 +717,20 @@ class DatasourceServicePostgresTest {
     @Test
     void listRejectsInvalidSortValuesViaServiceAndController() throws Exception {
         List<String> invalid = List.of(
-            "id,desc",
-            "updateTime,asc",
             "create_time,desc",
+            "update_time,desc",
             "createTime,up",
             "createTime",
             "createTime,",
+            "id,asc,createTime,desc",
             "createTime,desc,id,desc",
             "createTime,asc;id,asc",
             " createTime,asc",
             "createTime,asc ",
             "createTime, asc",
             "createTime,ASC",
+            "ID,asc",
+            "updateTime,ASC",
             "CREATETIME,desc",
             "CreateTime,Desc",
             " createTime,ASC ");
@@ -755,6 +759,388 @@ class DatasourceServicePostgresTest {
             .andExpect(jsonPath("$.success").value(false))
             .andExpect(jsonPath("$.code").value("400"))
             .andExpect(jsonPath("$.msg").value("分页或筛选条件无效"));
+    }
+
+    @Test
+    void listFiltersByMultiTypeIpPortDescriptionCreateTimeIdsAndEnforcesIsolation() {
+        String secret = REPLACEMENT;
+        Set<String> withoutList = new HashSet<>(PLATFORM);
+        withoutList.remove("da:dataSource:list");
+        Principal noList = principal(11, tenant, withoutList);
+        assertEquals(403, status(() -> service.list(noList,
+            new ListQuery(null, null, null, null, null, null, null, 1, 10, null))));
+        assertEquals(400, status(() -> service.list(owner, null)));
+
+        Instant t1 = Instant.parse("2026-02-01T10:00:00.123456Z");
+        Instant t2 = Instant.parse("2026-02-02T12:30:00Z");
+        Instant t3 = Instant.parse("2026-02-03T18:00:00Z");
+
+        String deletedPg = service.create(owner, new Input(null, "q50-del-pg", "PostgreSQL", "Alpha-Host.Example",
+            5432, "del_db", "public", "reader", secret, "require", "  padded pg desc  ", null, "0", List.of()));
+        service.delete(owner, Long.parseLong(deletedPg));
+        setCreateTime(tenant, deletedPg, t1);
+
+        String deletedDoris = service.create(owner, new Input(null, "q50-del-doris", "Doris", "Beta-Host.Example",
+            9030, "del_doris", "del_doris", "doris_reader", secret, "disable", "doris exact desc", null, "0",
+            List.of()));
+        service.delete(owner, Long.parseLong(deletedDoris));
+        setCreateTime(tenant, deletedDoris, t2);
+
+        String pgOne = service.create(owner, new Input(null, "q50-pg-one", "PostgreSQL", "Alpha-Host.Example",
+            5432, "pg_one", "public", "reader", secret, "require", "  padded pg desc  ", null, "0", List.of()));
+        String dorisOne = service.create(owner, new Input(null, "q50-doris-one", "Doris", "Beta-Host.Example",
+            9030, "doris_one", "doris_one", "doris_reader", secret, "disable", "doris exact desc", null, "0",
+            List.of()));
+        String pgTwo = service.create(owner, new Input(null, "q50-pg-two", "PostgreSQL", "gamma-host.example",
+            5432, "pg_two", "public", "reader", secret, "require", "pg second desc", null, "0", List.of()));
+        setCreateTime(tenant, pgOne, t1);
+        setCreateTime(tenant, dorisOne, t2);
+        setCreateTime(tenant, pgTwo, t3);
+
+        Principal otherTenant = principal(11, tenant + 1, PLATFORM);
+        String foreignPg = service.create(otherTenant, new Input(null, "q50-pg-one", "PostgreSQL",
+            "Alpha-Host.Example", 5432, "pg_one", "public", "reader", secret, "require", "  padded pg desc  ", null,
+            "0", List.of()));
+        String foreignDoris = service.create(otherTenant, new Input(null, "q50-doris-one", "Doris",
+            "Beta-Host.Example", 9030, "doris_one", "doris_one", "doris_reader", secret, "disable",
+            "doris exact desc", null, "0", List.of()));
+        setCreateTime(tenant + 1, foreignPg, t1);
+        setCreateTime(tenant + 1, foreignDoris, t2);
+        List<String> hidden = List.of(foreignPg, foreignDoris, deletedPg, deletedDoris);
+
+        // datasourceType: empty ignored, single, multi-value, deduplicated, isolated
+        assertEquals(List.of(pgTwo, dorisOne, pgOne), ids(service.list(owner,
+            new ListQuery(null, "", null, null, null, null, null, 1, 10, null))));
+        assertEquals(List.of(pgTwo, pgOne), ids(service.list(owner,
+            new ListQuery(null, "PostgreSQL", null, null, null, null, null, 1, 10, null))));
+        assertEquals(List.of(dorisOne), ids(service.list(owner,
+            new ListQuery(null, "Doris", null, null, null, null, null, 1, 10, null))));
+        assertEquals(List.of(pgTwo, dorisOne, pgOne), ids(service.list(owner,
+            new ListQuery(null, "PostgreSQL,Doris", null, null, null, null, null, 1, 10, null))));
+        assertEquals(List.of(pgTwo, dorisOne, pgOne), ids(service.list(owner,
+            new ListQuery(null, "Doris,PostgreSQL", null, null, null, null, null, 1, 10, null))));
+        assertEquals(List.of(pgTwo, dorisOne, pgOne), ids(service.list(owner,
+            new ListQuery(null, "PostgreSQL,PostgreSQL,Doris,Doris", null, null, null, null, null, 1, 10, null))));
+        // The foreign tenant holds same-named PG and Doris rows and this tenant holds soft-deleted PG and Doris rows.
+        assertHidden(service.list(owner,
+            new ListQuery(null, "PostgreSQL,Doris", null, null, null, null, null, 1, 100, null)), hidden);
+
+        // ip: case-insensitive exact match (no trim), blank ignored, isolated
+        assertEquals(List.of(pgOne), ids(service.list(owner,
+            new ListQuery(null, null, "ALPHA-HOST.EXAMPLE", null, null, null, null, 1, 10, null))));
+        assertEquals(List.of(dorisOne), ids(service.list(owner,
+            new ListQuery(null, null, "beta-host.EXAMPLE", null, null, null, null, 1, 10, null))));
+        assertEquals(List.of(), ids(service.list(owner,
+            new ListQuery(null, null, " alpha-host.example ", null, null, null, null, 1, 10, null))));
+        assertEquals(3, service.list(owner,
+            new ListQuery(null, null, "   ", null, null, null, null, 1, 10, null)).total());
+        assertHidden(service.list(owner,
+            new ListQuery(null, null, "ALPHA-HOST.EXAMPLE", null, null, null, null, 1, 100, null)), hidden);
+        assertHidden(service.list(owner,
+            new ListQuery(null, null, "BETA-HOST.EXAMPLE", null, null, null, null, 1, 100, null)), hidden);
+
+        // port: exact match for PG & Doris, blank ignored, isolated
+        assertEquals(List.of(pgTwo, pgOne), ids(service.list(owner,
+            new ListQuery(null, null, null, "5432", null, null, null, 1, 10, null))));
+        assertEquals(List.of(dorisOne), ids(service.list(owner,
+            new ListQuery(null, null, null, "9030", null, null, null, 1, 10, null))));
+        assertEquals(3, service.list(owner,
+            new ListQuery(null, null, null, "   ", null, null, null, 1, 10, null)).total());
+        assertHidden(service.list(owner,
+            new ListQuery(null, null, null, "5432", null, null, null, 1, 100, null)), hidden);
+        assertHidden(service.list(owner,
+            new ListQuery(null, null, null, "9030", null, null, null, 1, 100, null)), hidden);
+
+        // description: exact match without trimming, blank ignored, isolated
+        assertEquals(List.of(pgOne), ids(service.list(owner,
+            new ListQuery(null, null, null, null, "  padded pg desc  ", null, null, 1, 10, null))));
+        assertEquals(List.of(), ids(service.list(owner,
+            new ListQuery(null, null, null, null, "padded pg desc", null, null, 1, 10, null))));
+        assertEquals(List.of(dorisOne), ids(service.list(owner,
+            new ListQuery(null, null, null, null, "doris exact desc", null, null, 1, 10, null))));
+        assertEquals(3, service.list(owner,
+            new ListQuery(null, null, null, null, "   ", null, null, 1, 10, null)).total());
+        assertHidden(service.list(owner,
+            new ListQuery(null, null, null, null, "  padded pg desc  ", null, null, 1, 100, null)), hidden);
+        assertHidden(service.list(owner,
+            new ListQuery(null, null, null, null, "doris exact desc", null, null, 1, 100, null)), hidden);
+
+        // createTime: exact UTC point, non-zero offset equivalence, closed range, equal bounds, year bounds, isolated
+        assertEquals(List.of(pgOne), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null, "2026-02-01T10:00:00.123456Z", null, 1, 10, null))));
+        assertEquals(List.of(dorisOne), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null, "2026-02-02T20:30:00+08:00", null, 1, 10, null))));
+        assertEquals(List.of(dorisOne), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null, "2026-02-02T07:30:00-05:00", null, 1, 10, null))));
+        assertEquals(List.of(dorisOne, pgOne), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null,
+                "2026-02-01T10:00:00.123456Z,2026-02-02T20:30:00+08:00", null, 1, 10, null))));
+        assertEquals(List.of(dorisOne), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null,
+                "2026-02-02T12:30:00Z,2026-02-02T20:30:00+08:00", null, 1, 10, null))));
+        assertEquals(3, service.list(owner,
+            new ListQuery(null, null, null, null, null,
+                "0001-01-01T00:00:00Z,9999-12-31T23:59:59Z", null, 1, 10, null)).total());
+        assertEquals(3, service.list(owner,
+            new ListQuery(null, null, null, null, null, "   ", null, 1, 10, null)).total());
+        assertHidden(service.list(owner, new ListQuery(null, null, null, null, null,
+            "2026-02-01T10:00:00.123456Z", null, 1, 100, null)), hidden);
+        assertHidden(service.list(owner, new ListQuery(null, null, null, null, null,
+            "2026-02-02T12:30:00Z", null, 1, 100, null)), hidden);
+        assertHidden(service.list(owner, new ListQuery(null, null, null, null, null,
+            "2026-02-01T00:00:00Z,2026-02-03T23:59:59Z", null, 1, 100, null)), hidden);
+
+        // ids: single, multi, deduplicated, 100-part limit accepted, cross-tenant and soft-deleted isolated
+        assertEquals(List.of(pgOne), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null, null, pgOne, 1, 10, null))));
+        assertEquals(List.of(dorisOne, pgOne), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null, null, dorisOne + "," + pgOne + "," + dorisOne, 1, 10, null))));
+        String hundredParts = String.join(",", Collections.nCopies(100, pgOne));
+        assertEquals(List.of(pgOne), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null, null, hundredParts, 1, 10, null))));
+        var isolatedOnly = service.list(owner, new ListQuery(null, null, null, null, null, null,
+            String.join(",", hidden), 1, 10, null));
+        assertEquals(0, isolatedOnly.total());
+        assertTrue(isolatedOnly.list().isEmpty());
+        assertEquals(List.of(pgOne), ids(service.list(owner, new ListQuery(null, null, null, null, null, null,
+            pgOne + "," + String.join(",", hidden), 1, 10, null))));
+        assertHidden(service.list(owner, new ListQuery(null, null, null, null, null, null,
+            pgOne + "," + String.join(",", hidden), 1, 100, null)), hidden);
+        assertEquals(3, service.list(owner,
+            new ListQuery(null, null, null, null, null, null, "   ", 1, 10, null)).total());
+    }
+
+    @Test
+    void listRejectsInvalidFilterAndPaginationValuesViaServiceAndController() throws Exception {
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new DatasourceController(service))
+            .setControllerAdvice(new ApiExceptionHandler()).build();
+
+        List<String> invalidTypes = List.of(
+            " ",
+            "   ",
+            "MySQL",
+            "PostgreSQL,MySQL",
+            "PostgreSQL,",
+            ",Doris",
+            "PostgreSQL,,Doris",
+            " PostgreSQL ",
+            "PostgreSQL, Doris",
+            String.join(",", Collections.nCopies(11, "PostgreSQL")),
+            String.join(",", Collections.nCopies(12, "PostgreSQL")),
+            " ".repeat(129));
+        for (String value : invalidTypes) {
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.list(owner, new ListQuery(null, value, null, null, null, null, null, 1, 10, null)));
+            assertEquals(400, ex.getStatusCode().value(), "expected 400 for type=" + value);
+            assertEquals("数据源类型无效", ex.getReason());
+        }
+        mvc.perform(get("/wdata/datasources").param("datasourceType", " ")
+                .requestAttr(IdentityFilter.PRINCIPAL, owner))
+            .andExpect(MockMvcResultMatchers.status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.code").value("400"))
+            .andExpect(jsonPath("$.msg").value("数据源类型无效"));
+        mvc.perform(get("/wdata/datasources").param("datasourceType", "PostgreSQL,MySQL")
+                .requestAttr(IdentityFilter.PRINCIPAL, owner))
+            .andExpect(MockMvcResultMatchers.status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.code").value("400"))
+            .andExpect(jsonPath("$.msg").value("数据源类型无效"));
+
+        for (String value : List.of("a".repeat(254), " ".repeat(254))) {
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.list(owner, new ListQuery(null, null, value, null, null, null, null, 1, 10, null)));
+            assertEquals(400, ex.getStatusCode().value());
+            assertEquals("分页或筛选条件无效", ex.getReason());
+        }
+
+        List<String> invalidPorts = List.of("abc", "+5432", "-5432", "0", "05432", "65536",
+            " 5432 ", "99999999999999999999", "5432,9030");
+        for (String value : invalidPorts) {
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.list(owner, new ListQuery(null, null, null, value, null, null, null, 1, 10, null)));
+            assertEquals(400, ex.getStatusCode().value(), "expected 400 for port=" + value);
+            assertEquals("分页或筛选条件无效", ex.getReason());
+        }
+        mvc.perform(get("/wdata/datasources").param("port", "abc")
+                .requestAttr(IdentityFilter.PRINCIPAL, owner))
+            .andExpect(MockMvcResultMatchers.status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.code").value("400"))
+            .andExpect(jsonPath("$.msg").value("分页或筛选条件无效"));
+        mvc.perform(get("/wdata/datasources").param("port", "5432").param("port", "9030")
+                .requestAttr(IdentityFilter.PRINCIPAL, owner))
+            .andExpect(MockMvcResultMatchers.status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.code").value("400"))
+            .andExpect(jsonPath("$.msg").value("分页或筛选条件无效"));
+
+        for (String value : List.of("d".repeat(513), " ".repeat(513))) {
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.list(owner, new ListQuery(null, null, null, null, value, null, null, 1, 10, null)));
+            assertEquals(400, ex.getStatusCode().value());
+            assertEquals("分页或筛选条件无效", ex.getReason());
+        }
+
+        List<String> invalidTimes = List.of(
+            "bad",
+            "2026-01-01",
+            "2026-01-01T00:00:00",
+            "2026-01-01T00:00:00Z,",
+            ",2026-01-01T00:00:00Z",
+            "2026-01-01T00:00:00Z, 2026-01-02T00:00:00Z",
+            " 2026-01-01T00:00:00Z",
+            "2026-01-01T00:00:00Z,2026-01-02T00:00:00Z,2026-01-03T00:00:00Z",
+            "2026-01-02T00:00:00Z,2026-01-01T00:00:00Z",
+            "0000-12-31T23:59:59Z",
+            "+10000-01-01T00:00:00Z",
+            "0001-01-01T00:00:00+08:00",
+            "9999-12-31T23:00:00-08:00",
+            "+999999999-12-31T23:59:59-18:00",
+            "-999999999-01-01T00:00:00+18:00");
+        for (String value : invalidTimes) {
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.list(owner, new ListQuery(null, null, null, null, null, value, null, 1, 10, null)));
+            assertEquals(400, ex.getStatusCode().value(), "expected 400 for createTime=" + value);
+            assertEquals("分页或筛选条件无效", ex.getReason());
+        }
+
+        List<String> invalidIds = List.of(
+            "0",
+            "-1",
+            "+1",
+            "01",
+            "abc",
+            "1,",
+            ",1",
+            "1,,2",
+            " 1",
+            "1, 2",
+            "9999999999999999999",
+            String.join(",", Collections.nCopies(101, "1")));
+        for (String value : invalidIds) {
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.list(owner, new ListQuery(null, null, null, null, null, null, value, 1, 10, null)));
+            assertEquals(400, ex.getStatusCode().value(), "expected 400 for ids=" + value);
+            assertEquals("分页或筛选条件无效", ex.getReason());
+        }
+
+        List<int[]> invalidPages = List.of(
+            new int[] { 0, 10 },
+            new int[] { -1, 10 },
+            new int[] { 1, 0 },
+            new int[] { 1, -1 },
+            new int[] { 1, 101 },
+            new int[] { 1, 9999 },
+            new int[] { 10001, 100 });
+        for (int[] pair : invalidPages) {
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.list(owner, new ListQuery(null, null, null, null, null, null, null,
+                    pair[0], pair[1], null)));
+            assertEquals(400, ex.getStatusCode().value(),
+                "expected 400 for page=" + pair[0] + ", size=" + pair[1]);
+            assertEquals("分页或筛选条件无效", ex.getReason());
+        }
+        for (String badSize : List.of("-1", "9999", "0", "101")) {
+            mvc.perform(get("/wdata/datasources").param("size", badSize)
+                    .requestAttr(IdentityFilter.PRINCIPAL, owner))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("400"))
+                .andExpect(jsonPath("$.msg").value("分页或筛选条件无效"));
+        }
+    }
+
+    @Test
+    void listSupportsSixSortsCombinedFiltersOverflowPageAndControllerPassthrough() throws Exception {
+        String secret = REPLACEMENT;
+        String s1 = service.create(owner, new Input(null, "combo-pg-a", "PostgreSQL", "combo-a.example", 5432,
+            "db_a", "public", "reader", secret, "require", "combo shared desc", null, "0", List.of()));
+        String s2 = service.create(owner, new Input(null, "combo-doris-b", "Doris", "combo-b.example", 9030,
+            "db_b", "db_b", "doris_reader", secret, "disable", "combo doris desc", null, "0", List.of()));
+        String s3 = service.create(owner, new Input(null, "combo-pg-c", "PostgreSQL", "combo-a.example", 5432,
+            "db_c", "public", "reader", secret, "require", "combo shared desc", null, "0", List.of()));
+        String s4 = service.create(owner, new Input(null, "combo-doris-d", "Doris", "combo-d.example", 9030,
+            "db_d", "db_d", "doris_reader", secret, "disable", "combo doris desc", null, "0", List.of()));
+        assertTrue(Long.parseLong(s1) < Long.parseLong(s2));
+        assertTrue(Long.parseLong(s2) < Long.parseLong(s3));
+        assertTrue(Long.parseLong(s3) < Long.parseLong(s4));
+
+        // Distinct create_time order with tie on (s1, s4)
+        setCreateTime(tenant, s3, Instant.parse("2026-03-01T00:00:00Z"));
+        setCreateTime(tenant, s1, Instant.parse("2026-03-02T00:00:00Z"));
+        setCreateTime(tenant, s4, Instant.parse("2026-03-02T00:00:00Z"));
+        setCreateTime(tenant, s2, Instant.parse("2026-03-03T00:00:00Z"));
+
+        // Distinct update_time order with tie on (s1, s3)
+        setUpdateTime(tenant, s2, Instant.parse("2026-04-01T00:00:00Z"));
+        setUpdateTime(tenant, s1, Instant.parse("2026-04-02T00:00:00Z"));
+        setUpdateTime(tenant, s3, Instant.parse("2026-04-02T00:00:00Z"));
+        setUpdateTime(tenant, s4, Instant.parse("2026-04-03T00:00:00Z"));
+
+        assertEquals(List.of(s1, s2, s3, s4), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null, null, null, 1, 10, "id,asc"))));
+        assertEquals(List.of(s4, s3, s2, s1), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null, null, null, 1, 10, "id,desc"))));
+        assertEquals(List.of(s3, s1, s4, s2), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null, null, null, 1, 10, "createTime,asc"))));
+        assertEquals(List.of(s2, s4, s1, s3), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null, null, null, 1, 10, "createTime,desc"))));
+        assertEquals(List.of(s2, s1, s3, s4), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null, null, null, 1, 10, "updateTime,asc"))));
+        assertEquals(List.of(s4, s3, s1, s2), ids(service.list(owner,
+            new ListQuery(null, null, null, null, null, null, null, 1, 10, "updateTime,desc"))));
+
+        // Overflow page returns empty list with real total
+        var overflow = service.list(owner,
+            new ListQuery(null, null, null, null, null, null, null, 3, 2, "id,asc"));
+        assertEquals(4, overflow.total());
+        assertTrue(overflow.list().isEmpty());
+
+        // Multi-condition combination via Service & standalone MockMvc passthrough
+        var combined = service.list(owner, new ListQuery(
+            "combo-pg",
+            "PostgreSQL,Doris",
+            "COMBO-A.EXAMPLE",
+            "5432",
+            "combo shared desc",
+            "2026-03-01T00:00:00Z,2026-03-02T08:00:00+08:00",
+            s1 + "," + s2 + "," + s3,
+            1,
+            1,
+            "updateTime,desc"));
+        assertEquals(2, combined.total());
+        assertEquals(List.of(s3), ids(combined));
+
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new DatasourceController(service))
+            .setControllerAdvice(new ApiExceptionHandler()).build();
+        mvc.perform(get("/wdata/datasources")
+                .param("name", "combo-pg")
+                .param("datasourceType", "PostgreSQL,Doris")
+                .param("ip", "COMBO-A.EXAMPLE")
+                .param("port", "5432")
+                .param("description", "combo shared desc")
+                .param("createTime", "2026-03-01T00:00:00Z,2026-03-02T08:00:00+08:00")
+                .param("ids", s1 + "," + s2 + "," + s3)
+                .param("sort", "updateTime,desc")
+                .param("page", "1")
+                .param("size", "1")
+                .requestAttr(IdentityFilter.PRINCIPAL, owner))
+            .andExpect(MockMvcResultMatchers.status().isOk())
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.data.total").value(2))
+            .andExpect(jsonPath("$.data.list.length()").value(1))
+            .andExpect(jsonPath("$.data.list[0].id").value(s3));
+
+        mvc.perform(get("/wdata/datasources")
+                .param("sort", "id,asc")
+                .param("page", "2")
+                .param("size", "2")
+                .requestAttr(IdentityFilter.PRINCIPAL, owner))
+            .andExpect(MockMvcResultMatchers.status().isOk())
+            .andExpect(jsonPath("$.data.total").value(4))
+            .andExpect(jsonPath("$.data.list[0].id").value(s3))
+            .andExpect(jsonPath("$.data.list[1].id").value(s4));
     }
 
     private long createProject(Principal principal) {
@@ -804,13 +1190,29 @@ class DatasourceServicePostgresTest {
     }
 
     private void setCreateTime(String id, Instant instant) {
+        setCreateTime(tenant, id, instant);
+    }
+
+    private void setCreateTime(long ownerTenant, String id, Instant instant) {
         jdbc.update("UPDATE da_datasource SET create_time=:ts WHERE tenant_id=:tenant AND id=:id",
-            new MapSqlParameterSource("tenant", tenant).addValue("id", Long.parseLong(id))
+            new MapSqlParameterSource("tenant", ownerTenant).addValue("id", Long.parseLong(id))
+                .addValue("ts", Timestamp.from(instant)));
+    }
+
+    private void setUpdateTime(long ownerTenant, String id, Instant instant) {
+        jdbc.update("UPDATE da_datasource SET update_time=:ts WHERE tenant_id=:tenant AND id=:id",
+            new MapSqlParameterSource("tenant", ownerTenant).addValue("id", Long.parseLong(id))
                 .addValue("ts", Timestamp.from(instant)));
     }
 
     private static List<String> ids(DatasourceModels.Page<Datasource> page) {
         return page.list().stream().map(Datasource::id).toList();
+    }
+
+    private static void assertHidden(DatasourceModels.Page<Datasource> page, List<String> hidden) {
+        for (String id : hidden) {
+            assertFalse(ids(page).contains(id), "cross-tenant or soft-deleted record leaked: " + id);
+        }
     }
 
     private long count(String query) {

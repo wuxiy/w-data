@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tech.wdata.datasource.DatasourceModels.Datasource;
 import tech.wdata.datasource.DatasourceModels.Id;
 import tech.wdata.datasource.DatasourceModels.Input;
+import tech.wdata.datasource.DatasourceModels.ListQuery;
 import tech.wdata.datasource.DatasourceModels.Page;
 import tech.wdata.datasource.DatasourceModels.StatusInput;
 import tech.wdata.datasource.PgDatasourceConnector.ColumnInfo;
@@ -35,10 +36,16 @@ public class DatasourceController {
     public Result<Page<Datasource>> list(HttpServletRequest request,
         @RequestParam(value = "name", required = false) String name,
         @RequestParam(value = "datasourceType", required = false) String type,
+        @RequestParam(value = "ip", required = false) String ip,
+        @RequestParam(value = "port", required = false) String port,
+        @RequestParam(value = "description", required = false) String description,
+        @RequestParam(value = "createTime", required = false) String createTime,
+        @RequestParam(value = "ids", required = false) String ids,
         @RequestParam(value = "page", defaultValue = "1") int page,
         @RequestParam(value = "size", defaultValue = "10") int size,
         @RequestParam(value = "sort", required = false) String sort) {
-        return Result.ok(service.list(principal(request), name, type, page, size, sort));
+        return Result.ok(service.list(principal(request),
+            new ListQuery(name, type, ip, port, description, createTime, ids, page, size, sort)));
     }
 
     @GetMapping("/{id}")
