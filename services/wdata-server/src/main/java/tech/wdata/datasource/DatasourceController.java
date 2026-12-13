@@ -36,8 +36,9 @@ public class DatasourceController {
         @RequestParam(value = "name", required = false) String name,
         @RequestParam(value = "datasourceType", required = false) String type,
         @RequestParam(value = "page", defaultValue = "1") int page,
-        @RequestParam(value = "size", defaultValue = "10") int size) {
-        return Result.ok(service.list(principal(request), name, type, page, size));
+        @RequestParam(value = "size", defaultValue = "10") int size,
+        @RequestParam(value = "sort", required = false) String sort) {
+        return Result.ok(service.list(principal(request), name, type, page, size, sort));
     }
 
     @GetMapping("/{id}")

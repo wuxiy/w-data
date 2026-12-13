@@ -26,7 +26,7 @@ ContiNew 基础管理（上游功能）：
 w-data 业务页：
 
 - 项目管理：菜单“基础管理 → 项目管理”，路径 `/basic/project`，页面在 `apps/web/src/routes/(main)/(app)/basic/project`，包含项目列表、详情、表单、成员、项目角色与状态开关
-- 数据连接：菜单“数据资产 → 数据连接”，路径 `/asset/datasource`，页面在 `apps/web/src/routes/(main)/(app)/asset/datasource`，包含列表、详情、表单、行内启停与元数据发现
+- 数据连接：菜单“数据资产 → 数据连接”，路径 `/asset/datasource`，页面在 `apps/web/src/routes/(main)/(app)/asset/datasource`，包含列表（列显隐、创建时间排序、行多选与行内启停）、详情、表单（内嵌项目筛选选择）与元数据发现
 - 项目切换：页头的项目选择器，只列出启用且当前用户有权访问的项目；数据连接的元数据发现以所选项目为上下文
 
 ## 导航模型

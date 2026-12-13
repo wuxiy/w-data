@@ -50,9 +50,11 @@ public class ProjectController {
 
     @GetMapping("/current")
     public Result<Page<Project>> current(HttpServletRequest request,
+        @RequestParam(value = "name", required = false) String name,
+        @RequestParam(value = "managerId", required = false) Long managerId,
         @RequestParam(value = "page", defaultValue = "1") int page,
         @RequestParam(value = "size", defaultValue = "100") int size) {
-        return Result.ok(projects.list(principal(request), null, null, page, size, true));
+        return Result.ok(projects.list(principal(request), name, managerId, page, size, true));
     }
 
     @GetMapping("/{id}")

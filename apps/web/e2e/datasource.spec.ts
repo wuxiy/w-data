@@ -9,8 +9,9 @@ async function cacheThenRemoveProjects(page: Page) {
   await expect(page.getByRole('dialog', { name: '数据连接详情' }).getByText('项目甲')).toBeVisible()
   await page.getByRole('dialog', { name: '数据连接详情' }).getByRole('button', { name: '关闭' }).click()
   await row.getByRole('button', { name: '编辑' }).click()
-  await page.getByRole('checkbox', { name: '项目甲' }).uncheck()
-  await page.getByRole('checkbox', { name: '项目 2（未显示在当前项目列表）' }).click()
+  const form = page.getByRole('dialog', { name: '编辑数据连接' })
+  await form.getByRole('button', { name: '移除 项目甲', exact: true }).click()
+  await form.getByRole('button', { name: '移除 项目 2（未显示在当前项目列表）', exact: true }).click()
   const saved = page.waitForResponse(
     response => response.request().method() === 'PUT' && response.url().endsWith('/api/wdata/datasources/31')
   )
@@ -68,7 +69,8 @@ test('新增连接测试失败后只能确认保存为停用', async ({ page, ba
   await page.getByLabel('密码 *').fill('fixture-password')
   await page.getByLabel('数据库名 *').fill('warehouse')
   await page.getByLabel('描述 *').fill('测试连接失败')
-  await page.getByRole('checkbox', { name: '项目甲' }).check()
+  const createForm = page.getByRole('dialog', { name: '新增数据连接' })
+  await createForm.getByRole('row').filter({ hasText: '项目甲' }).getByRole('checkbox').check()
   await page.getByLabel('状态', { exact: true }).selectOption('1')
   await page.getByRole('button', { name: '保存', exact: true }).click()
   await expect(page.getByRole('alertdialog')).toContainText('连接测试未通过')
@@ -93,9 +95,10 @@ test('编辑保留原密码，改变 SSL 后要求重新输入', async ({ page, 
   await page.getByLabel('SSL 模式').selectOption('require')
   await expect(page.getByRole('button', { name: '保存', exact: true })).toBeDisabled()
   await page.getByLabel('密码 *').fill('replacement-password')
-  const missingProject = page.getByRole('checkbox', { name: '项目 2（未显示在当前项目列表）' })
-  await missingProject.click()
-  await expect(missingProject).toHaveCount(0)
+  const editForm = page.getByRole('dialog', { name: '编辑数据连接' })
+  const missingRemove = editForm.getByRole('button', { name: '移除 项目 2（未显示在当前项目列表）', exact: true })
+  await missingRemove.click()
+  await expect(missingRemove).toHaveCount(0)
   await page.getByRole('button', { name: '保存', exact: true }).click()
   await expect.poll(() => fixture.saves.length).toBe(2)
   expect(fixture.saves[1].body).toMatchObject({
@@ -209,20 +212,37 @@ test('切换类型回到第一页，重置恢复全部数据源', async ({ page,
   const type = page.getByLabel('筛选数据源类型')
   await name.fill(' 仓库 ')
   await name.press('Enter')
-  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', name: '仓库' })
-  await page.getByRole('button', { name: '下一页' }).click()
-  await expect.poll(lastQuery).toMatchObject({ page: '2' })
+  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', name: '仓库', sort: 'createTime,desc' })
+  await page.locator('a[data-slot="pagination-link"][aria-label="下一页"]').click()
+  await expect.poll(lastQuery).toMatchObject({ page: '2', sort: 'createTime,desc' })
   await type.selectOption('Doris')
-  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', name: '仓库', datasourceType: 'Doris' })
+  await expect.poll(lastQuery).toEqual({
+    page: '1',
+    size: '10',
+    name: '仓库',
+    datasourceType: 'Doris',
+    sort: 'createTime,desc'
+  })
   await type.selectOption('PostgreSQL')
-  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', name: '仓库', datasourceType: 'PostgreSQL' })
-  await page.getByRole('button', { name: '下一页' }).click()
-  await expect.poll(lastQuery).toMatchObject({ page: '2', datasourceType: 'PostgreSQL' })
+  await expect.poll(lastQuery).toEqual({
+    page: '1',
+    size: '10',
+    name: '仓库',
+    datasourceType: 'PostgreSQL',
+    sort: 'createTime,desc'
+  })
+  await page.locator('a[data-slot="pagination-link"][aria-label="下一页"]').click()
+  await expect.poll(lastQuery).toMatchObject({ page: '2', datasourceType: 'PostgreSQL', sort: 'createTime,desc' })
   await page.getByRole('button', { name: '重置', exact: true }).click()
   await expect(name).toHaveValue('')
   await expect(type).toHaveValue('')
-  await expect(page.getByRole('button', { name: '上一页' })).toBeDisabled()
-  await expect(page.getByText('共 30 条')).toBeVisible()
+  await expect(page.locator('a[data-slot="pagination-link"][aria-label="上一页"]')).toHaveAttribute(
+    'aria-disabled',
+    'true'
+  )
+  await expect(page.getByText('共 30 条，第 1 / 3 页')).toBeVisible()
+  await page.locator('[data-slot="card"]').locator('button:has(svg.lucide-refresh-cw)').click()
+  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', sort: 'createTime,desc' })
 })
 
 test('新建 Doris 仅输入一次库名，切换类型不沿用已通过的连接测试', async ({ page, baseURL }) => {
@@ -478,4 +498,625 @@ test('PostgreSQL 与 Doris 两类数据源共用同一行内启停路径', async
     { method: 'PATCH', path: '/api/wdata/datasources/32/status', body: { validFlag: '1' } },
     { method: 'PATCH', path: '/api/wdata/datasources/32/status', body: { validFlag: '0' } }
   ])
+})
+
+test('列显隐支持隐藏、恢复与重置，选择列和操作列不可隐藏', async ({ page, baseURL }) => {
+  await installFixture(page, new URL(baseURL!).origin)
+  await page.goto('/asset/datasource')
+  await expect(page.getByRole('row').filter({ hasText: '仓库连接' })).toBeVisible()
+
+  const columnMenuTrigger = page
+    .locator('[data-slot="card"]')
+    .locator('button[data-slot="dropdown-menu-trigger"]:has(svg.lucide-sliders-horizontal)')
+  const openColumnMenu = async () => {
+    const menu = page.getByRole('menu')
+    if (!(await menu.isVisible())) {
+      await columnMenuTrigger.click()
+      await expect(menu).toBeVisible()
+    }
+    return menu
+  }
+
+  let menu = await openColumnMenu()
+  await expect(menu.getByText('显示的列', { exact: true })).toBeVisible()
+  const items = menu.getByRole('menuitemcheckbox')
+  await expect(items).toHaveText(['编号', '数据源名称', '描述', '类型', '创建人', '创建时间', '状态', '备注'])
+  await expect(menu.getByRole('menuitemcheckbox', { name: /选择|select|操作|actions|createTime/i })).toHaveCount(0)
+
+  await menu.getByRole('menuitemcheckbox', { name: '描述', exact: true }).click()
+  await expect(page.getByRole('columnheader', { name: '描述', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('cell', { name: '测试数据源', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('columnheader', { name: '编号', exact: true })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: '数据源名称', exact: true })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: '操作', exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '仓库连接', exact: true })).toBeVisible()
+
+  menu = await openColumnMenu()
+  await menu.getByRole('menuitemcheckbox', { name: '描述', exact: true }).click()
+  await expect(page.getByRole('columnheader', { name: '描述', exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '测试数据源', exact: true })).toBeVisible()
+
+  menu = await openColumnMenu()
+  await menu.getByRole('menuitemcheckbox', { name: '描述', exact: true }).click()
+  menu = await openColumnMenu()
+  await menu.getByRole('menuitemcheckbox', { name: '备注', exact: true }).click()
+  await expect(page.getByRole('columnheader', { name: '描述', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('columnheader', { name: '备注', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('cell', { name: '测试备注', exact: true })).toHaveCount(0)
+
+  menu = await openColumnMenu()
+  await menu.getByRole('menuitem', { name: '重置' }).click()
+  await expect(page.getByRole('columnheader', { name: '描述', exact: true })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: '备注', exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '测试数据源', exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '测试备注', exact: true })).toBeVisible()
+})
+
+test('创建时间表头切换升降序，重置筛选不改变排序', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { multiPageCount: 25 })
+  const lastQuery = () => Object.fromEntries(fixture.queries.at(-1) ?? [])
+  const bodyRows = page.locator('tbody tr')
+  const refreshButton = page.locator('[data-slot="card"]').locator('button:has(svg.lucide-refresh-cw)')
+
+  await page.goto('/asset/datasource')
+  await expect(bodyRows).toHaveCount(10)
+  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', sort: 'createTime,desc' })
+  await expect(bodyRows.first()).toContainText('合成连接-25')
+  await expect(bodyRows.last()).toContainText('合成连接-16')
+
+  const sortButton = page.getByRole('button', { name: /创建时间/ })
+  await expect(sortButton).toHaveAttribute('aria-label', '创建时间（降序）')
+  await expect(sortButton).toHaveAttribute('data-sort', 'createTime,desc')
+
+  // 在第二页切换排序应回到第一页并按升序查询
+  await page.locator('a[data-slot="pagination-link"][aria-label="下一页"]').click()
+  await expect.poll(lastQuery).toEqual({ page: '2', size: '10', sort: 'createTime,desc' })
+  await expect(page.getByText('共 25 条，第 2 / 3 页')).toBeVisible()
+  await expect(bodyRows.first()).toContainText('合成连接-15')
+
+  await sortButton.click()
+  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', sort: 'createTime,asc' })
+  await expect(sortButton).toHaveAttribute('aria-label', '创建时间（升序）')
+  await expect(sortButton).toHaveAttribute('data-sort', 'createTime,asc')
+  await expect(page.getByText('共 25 条，第 1 / 3 页')).toBeVisible()
+  await expect(bodyRows.first()).toContainText('合成连接-01')
+  await expect(bodyRows.last()).toContainText('合成连接-10')
+
+  // 再次点击回到降序
+  await sortButton.click()
+  await expect(sortButton).toHaveAttribute('aria-label', '创建时间（降序）')
+  await expect(sortButton).toHaveAttribute('data-sort', 'createTime,desc')
+  await expect(bodyRows.first()).toContainText('合成连接-25')
+  await expect(bodyRows.last()).toContainText('合成连接-16')
+  await refreshButton.click()
+  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', sort: 'createTime,desc' })
+
+  // 切到升序后做名称筛选，点击筛选区重置不应改变排序
+  await sortButton.click()
+  await expect(sortButton).toHaveAttribute('aria-label', '创建时间（升序）')
+  await expect(bodyRows.first()).toContainText('合成连接-01')
+
+  await page.getByLabel('数据源名称', { exact: true }).fill('合成连接-0')
+  await page.getByRole('button', { name: '查询', exact: true }).click()
+  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', name: '合成连接-0', sort: 'createTime,asc' })
+
+  await page.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(sortButton).toHaveAttribute('aria-label', '创建时间（升序）')
+  await expect(page.getByText('共 25 条，第 1 / 3 页')).toBeVisible()
+  await expect(bodyRows.first()).toContainText('合成连接-01')
+  await refreshButton.click()
+  await expect.poll(lastQuery).toEqual({ page: '1', size: '10', sort: 'createTime,asc' })
+})
+
+test('行多选支持单选、全选与半选，并在翻页、筛选、排序与刷新后按规则更新', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { multiPageCount: 15 })
+  await page.goto('/asset/datasource')
+  await expect(page.locator('tbody tr')).toHaveCount(10)
+
+  const selectAll = page.getByRole('checkbox', { name: '全选当前页' })
+  await expect(page.getByText('已选 0 项', { exact: true })).toBeVisible()
+  await expect(selectAll).toHaveAttribute('aria-checked', 'false')
+
+  await page.getByRole('checkbox', { name: '选择 合成连接-15' }).click()
+  await expect(page.getByText('已选 1 项', { exact: true })).toBeVisible()
+  await expect(selectAll).toHaveAttribute('aria-checked', 'mixed')
+
+  await selectAll.click()
+  await expect(page.getByText('已选 10 项', { exact: true })).toBeVisible()
+  await expect(selectAll).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('checkbox', { name: '选择 合成连接-06' })).toHaveAttribute('aria-checked', 'true')
+
+  await page.getByRole('checkbox', { name: '选择 合成连接-14' }).click()
+  await expect(page.getByText('已选 9 项', { exact: true })).toBeVisible()
+  await expect(selectAll).toHaveAttribute('aria-checked', 'mixed')
+
+  await page.locator('a[data-slot="pagination-link"][aria-label="下一页"]').click()
+  await expect(page.locator('tbody tr')).toHaveCount(5)
+  await expect(page.getByText('已选 0 项', { exact: true })).toBeVisible()
+  await expect(selectAll).toHaveAttribute('aria-checked', 'false')
+
+  await page.getByRole('checkbox', { name: '选择 合成连接-05' }).click()
+  await page.getByRole('checkbox', { name: '选择 合成连接-04' }).click()
+  await expect(page.getByText('已选 2 项', { exact: true })).toBeVisible()
+
+  await page.getByLabel('筛选数据源类型').selectOption('Doris')
+  await expect(page.getByText('已选 0 项', { exact: true })).toBeVisible()
+  await expect(selectAll).toHaveAttribute('aria-checked', 'false')
+
+  await page.getByRole('checkbox', { name: '选择 合成连接-14' }).click()
+  await expect(page.getByText('已选 1 项', { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: /创建时间/ }).click()
+  await expect(page.getByText('已选 0 项', { exact: true })).toBeVisible()
+  await expect(selectAll).toHaveAttribute('aria-checked', 'false')
+
+  // 刷新后移除已不在当前页的选中编号，保留仍在页上的编号
+  await page.getByRole('checkbox', { name: '选择 合成连接-02' }).click()
+  await page.getByRole('checkbox', { name: '选择 合成连接-04' }).click()
+  await expect(page.getByText('已选 2 项', { exact: true })).toBeVisible()
+  const queriesBeforeRefresh = fixture.queries.length
+  fixture.removeRow('102')
+  await page.locator('[data-slot="card"]').locator('button:has(svg.lucide-refresh-cw)').click()
+  await expect.poll(() => fixture.queries.length).toBe(queriesBeforeRefresh + 1)
+  await expect(page.getByRole('row').filter({ hasText: '合成连接-02' })).toHaveCount(0)
+  await expect(page.getByRole('checkbox', { name: '选择 合成连接-04' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText('已选 1 项', { exact: true })).toBeVisible()
+})
+
+test('分页支持切换每页条数与上下页可用禁用状态', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { multiPageCount: 25 })
+  const lastQuery = () => Object.fromEntries(fixture.queries.at(-1) ?? [])
+  await page.goto('/asset/datasource')
+
+  const prev = page.locator('a[data-slot="pagination-link"][aria-label="上一页"]')
+  const next = page.locator('a[data-slot="pagination-link"][aria-label="下一页"]')
+  await expect(page.getByText('共 25 条，第 1 / 3 页')).toBeVisible()
+  await expect(prev).toHaveAttribute('aria-disabled', 'true')
+  await expect(next).not.toHaveAttribute('aria-disabled', 'true')
+
+  await next.click()
+  await expect.poll(lastQuery).toEqual({ page: '2', size: '10', sort: 'createTime,desc' })
+  await expect(page.getByText('共 25 条，第 2 / 3 页')).toBeVisible()
+  await expect(prev).not.toHaveAttribute('aria-disabled', 'true')
+  await expect(next).not.toHaveAttribute('aria-disabled', 'true')
+
+  await next.click()
+  await expect.poll(lastQuery).toEqual({ page: '3', size: '10', sort: 'createTime,desc' })
+  await expect(page.getByText('共 25 条，第 3 / 3 页')).toBeVisible()
+  await expect(prev).not.toHaveAttribute('aria-disabled', 'true')
+  await expect(next).toHaveAttribute('aria-disabled', 'true')
+
+  await page.getByRole('main').locator('[data-slot="select-trigger"]').click()
+  await page.getByRole('option', { name: '20', exact: true }).click()
+  await expect.poll(lastQuery).toEqual({ page: '2', size: '20', sort: 'createTime,desc' })
+  await expect(page.getByText('共 25 条，第 2 / 2 页')).toBeVisible()
+  await expect(page.locator('tbody tr')).toHaveCount(5)
+  await expect(prev).not.toHaveAttribute('aria-disabled', 'true')
+  await expect(next).toHaveAttribute('aria-disabled', 'true')
+
+  await prev.click()
+  await expect.poll(lastQuery).toEqual({ page: '1', size: '20', sort: 'createTime,desc' })
+  await expect(page.getByText('共 25 条，第 1 / 2 页')).toBeVisible()
+  await expect(page.locator('tbody tr')).toHaveCount(20)
+  await expect(prev).toHaveAttribute('aria-disabled', 'true')
+  await expect(next).not.toHaveAttribute('aria-disabled', 'true')
+})
+
+test('列表加载骨架与错误重试按 DataTable 呈现', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { initialListMode: 'hold' })
+  await page.goto('/asset/datasource')
+  await expect.poll(() => fixture.queries.length).toBeGreaterThanOrEqual(1)
+  await expect(page.locator('[data-slot="skeleton"]').first()).toBeVisible()
+
+  fixture.setListMode('fail')
+  fixture.releaseList()
+  await expect(page.getByText('数据加载失败', { exact: true })).toBeVisible({ timeout: 10_000 })
+  const retry = page.getByRole('button', { name: '重新加载', exact: true })
+  await expect(retry).toBeVisible()
+
+  fixture.setListMode('normal')
+  await retry.click()
+  await expect(page.getByRole('row').filter({ hasText: '仓库连接' })).toBeVisible()
+})
+
+test('无列表权限时显示无权提示且不发列表请求', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { permissions: ['da:dataSource:add'] })
+  await page.goto('/asset/datasource')
+  await expect(page.getByText('没有查看数据连接的权限。', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '新增数据连接' })).toBeVisible()
+  expect(fixture.queries).toHaveLength(0)
+})
+
+function buildMultiPageProjects(count: number) {
+  return Array.from({ length: count }, (_, index) => {
+    const seq = String(index + 1).padStart(2, '0')
+    return {
+      id: String(index + 1),
+      name: `项目-${seq}`,
+      managerId: index % 2 === 0 ? '101' : '102'
+    }
+  })
+}
+
+test('表单项目选择支持按名称与负责人筛选、查询回第一页及重置', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, {
+    projects: buildMultiPageProjects(15)
+  })
+  const lastPickerQuery = () =>
+    Object.fromEntries(fixture.projectQueries.filter(q => q.get('size') !== '100').at(-1) ?? [])
+
+  await page.goto('/asset/datasource')
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  const form = page.getByRole('dialog', { name: '新增数据连接' })
+  const projectRows = form.locator('tbody tr')
+
+  await expect.poll(lastPickerQuery).toEqual({ page: '1', size: '10' })
+  await expect(projectRows).toHaveCount(10)
+  await expect(form.getByText('共 15 条，第 1 / 2 页')).toBeVisible()
+
+  await form.getByRole('button', { name: '下一页', exact: true }).click()
+  await expect.poll(lastPickerQuery).toEqual({ page: '2', size: '10' })
+  await expect(projectRows).toHaveCount(5)
+  await expect(form.getByText('共 15 条，第 2 / 2 页')).toBeVisible()
+
+  await form.getByLabel('项目名称', { exact: true }).fill('项目-0')
+  await form.getByRole('button', { name: '查询', exact: true }).click()
+  await expect.poll(lastPickerQuery).toEqual({ page: '1', size: '10', name: '项目-0' })
+  await expect(projectRows).toHaveCount(9)
+
+  await form.getByRole('button', { name: '选择负责人', exact: true }).click()
+  await page.getByLabel('搜索用户', { exact: true }).fill('李数')
+  await page.getByRole('button', { name: /李数/ }).click()
+  await form.getByRole('button', { name: '查询', exact: true }).click()
+  await expect.poll(lastPickerQuery).toEqual({ page: '1', size: '10', name: '项目-0', managerId: '102' })
+  await expect(projectRows).toHaveCount(4)
+
+  await form.getByLabel('候选项目每页条数', { exact: true }).selectOption('20')
+  await expect.poll(lastPickerQuery).toEqual({ page: '1', size: '20', name: '项目-0', managerId: '102' })
+
+  await form.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(form.getByLabel('项目名称', { exact: true })).toHaveValue('')
+  await expect(form.getByRole('button', { name: '选择负责人', exact: true })).toHaveText('选择负责人')
+  await expect.poll(lastPickerQuery).toEqual({ page: '1', size: '10' })
+  await expect(projectRows).toHaveCount(10)
+  await expect(form.getByText('共 15 条，第 1 / 2 页')).toBeVisible()
+})
+
+test('表单项目选择展示编号、负责人与联系方式，人员查询失败时降级', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, {
+    projects: [
+      { id: '1', name: '项目甲', managerId: '101' },
+      { id: '2', name: '项目乙', managerId: '102' }
+    ]
+  })
+  await page.goto('/asset/datasource')
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  const form = page.getByRole('dialog', { name: '新增数据连接' })
+
+  for (const heading of ['编号', '项目名称', '负责人', '联系方式']) {
+    await expect(form.getByRole('columnheader', { name: heading, exact: true })).toBeVisible()
+  }
+  const rowA = form.getByRole('row').filter({ hasText: '项目甲' })
+  await expect(rowA.getByRole('cell').nth(1)).toHaveText('1')
+  await expect(rowA.getByRole('cell').nth(2)).toHaveText('项目甲')
+  await expect(rowA.getByRole('cell').nth(3)).toHaveText('张研')
+  await expect(rowA.getByRole('cell').nth(4)).toHaveText('138****0001')
+
+  const rowB = form.getByRole('row').filter({ hasText: '项目乙' })
+  await expect(rowB.getByRole('cell').nth(1)).toHaveText('2')
+  await expect(rowB.getByRole('cell').nth(2)).toHaveText('项目乙')
+  await expect(rowB.getByRole('cell').nth(3)).toHaveText('李数')
+  await expect(rowB.getByRole('cell').nth(4)).toHaveText('139****0002')
+  await expect(form.getByRole('button', { name: '选择负责人', exact: true })).toBeEnabled()
+
+  await form.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(form).toHaveCount(0)
+
+  fixture.setPeopleMode('fail')
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  const degradedForm = page.getByRole('dialog', { name: '新增数据连接' })
+  await expect(degradedForm.getByText('人员目录不可用，暂不支持按负责人筛选。')).toBeVisible()
+  await expect(degradedForm.getByRole('button', { name: '选择负责人', exact: true })).toBeDisabled()
+  const degradedRowA = degradedForm.getByRole('row').filter({ hasText: '项目甲' })
+  await expect(degradedRowA.getByRole('cell').nth(3)).toHaveText('—')
+  await expect(degradedRowA.getByRole('cell').nth(4)).toHaveText('—')
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
+
+  await degradedForm.getByLabel('项目名称', { exact: true }).fill('项目乙')
+  await degradedForm.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(degradedForm.locator('tbody tr')).toHaveCount(1)
+  await expect(degradedForm.getByRole('row').filter({ hasText: '项目乙' })).toBeVisible()
+})
+
+test('缺少人员目录权限时表单项目选择自动降级且不跳无权限页', async ({ page, baseURL }) => {
+  await installFixture(page, new URL(baseURL!).origin, {
+    permissions: [
+      'da:dataSource:list',
+      'da:dataSource:query',
+      'da:dataSource:add',
+      'da:dataSource:edit',
+      'da:dataSource:assign'
+    ],
+    projects: [
+      { id: '1', name: '项目甲', managerId: '101' },
+      { id: '2', name: '项目乙', managerId: '102' }
+    ],
+    peopleMode: 'forbidden'
+  })
+  await page.goto('/asset/datasource')
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  const form = page.getByRole('dialog', { name: '新增数据连接' })
+  await expect(page).toHaveURL(/\/asset\/datasource$/)
+  await expect(form.getByText('人员目录不可用，暂不支持按负责人筛选。')).toBeVisible()
+  await expect(form.getByRole('button', { name: '选择负责人', exact: true })).toBeDisabled()
+  const rowA = form.getByRole('row').filter({ hasText: '项目甲' })
+  await expect(rowA.getByRole('cell').nth(3)).toHaveText('—')
+  await expect(rowA.getByRole('cell').nth(4)).toHaveText('—')
+
+  await form.getByLabel('项目名称', { exact: true }).fill('项目乙')
+  await form.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(form.locator('tbody tr')).toHaveCount(1)
+  await expect(form.getByRole('row').filter({ hasText: '项目乙' })).toBeVisible()
+
+  // 重置不解除无目录权限时的持续降级
+  await form.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(form.getByRole('button', { name: '选择负责人', exact: true })).toBeDisabled()
+  await expect(form.getByText('人员目录不可用，暂不支持按负责人筛选。')).toBeVisible()
+})
+
+test('表单项目选择支持跨页勾选、名称保持、未列出项目移除及保存 projectIds', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, {
+    projects: buildMultiPageProjects(15),
+    initialProjectIds: ['999']
+  })
+  await page.goto('/asset/datasource')
+  await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '编辑' }).click()
+  const form = page.getByRole('dialog', { name: '编辑数据连接' })
+  const selectedBox = form.locator('[data-slot="selected-projects"]')
+
+  await expect(selectedBox.getByText('项目 999（未显示在当前项目列表）')).toBeVisible()
+  await selectedBox.getByRole('button', { name: '移除 项目 999（未显示在当前项目列表）', exact: true }).click()
+  await expect(selectedBox.getByText('项目 999（未显示在当前项目列表）')).toHaveCount(0)
+
+  await form.getByRole('checkbox', { name: '选择项目 项目-01', exact: true }).check()
+  await expect(selectedBox.getByText('项目-01', { exact: true })).toBeVisible()
+
+  await form.getByRole('button', { name: '下一页', exact: true }).click()
+  await form.getByRole('checkbox', { name: '选择项目 项目-12', exact: true }).check()
+  await expect(selectedBox.getByText('项目-01', { exact: true })).toBeVisible()
+  await expect(selectedBox.getByText('项目-12', { exact: true })).toBeVisible()
+
+  // 翻回第一页后：第一页已选仍呈选中态，第二页已选仍按名称展示而非“未显示在当前项目列表”
+  await form.getByRole('button', { name: '上一页', exact: true }).click()
+  await expect(form.getByRole('checkbox', { name: '选择项目 项目-01', exact: true })).toBeChecked()
+  await expect(selectedBox.getByText('项目-12', { exact: true })).toBeVisible()
+  await expect(selectedBox.getByText(/未显示在当前项目列表/)).toHaveCount(0)
+
+  // 用名称筛选把 项目-12 筛掉后，已选项目里仍保留其名称
+  await form.getByLabel('项目名称', { exact: true }).fill('项目-01')
+  await form.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(form.locator('tbody tr')).toHaveCount(1)
+  await expect(selectedBox.getByText('项目-12', { exact: true })).toBeVisible()
+  await expect(selectedBox.getByText(/未显示在当前项目列表/)).toHaveCount(0)
+
+  // 从已选项目移除 项目-01，候选表格同步取消勾选
+  await selectedBox.getByRole('button', { name: '移除 项目-01', exact: true }).click()
+  await expect(selectedBox.getByText('项目-01', { exact: true })).toHaveCount(0)
+  await expect(form.getByRole('checkbox', { name: '选择项目 项目-01', exact: true })).not.toBeChecked()
+
+  await form.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(form).toHaveCount(0)
+  expect(fixture.saves).toHaveLength(1)
+  expect(fixture.saves[0].body.projectIds).toEqual(['12'])
+})
+
+test('表单项目选择遵守项目级分配权限与 100 个上限', async ({ page, baseURL }) => {
+  const preselected = Array.from({ length: 99 }, (_, index) => String(5001 + index))
+  await installFixture(page, new URL(baseURL!).origin, {
+    projects: [
+      { id: '1', name: '可分配甲', managerId: '101', permissions: ['att:project:query', 'da:dataSource:assign'] },
+      { id: '2', name: '可分配乙', managerId: '102', permissions: ['att:project:query', 'da:dataSource:assign'] },
+      { id: '3', name: '仅查询丙', managerId: '101', permissions: ['att:project:query'] }
+    ],
+    initialProjectIds: preselected
+  })
+  await page.goto('/asset/datasource')
+  await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '编辑' }).click()
+  const form = page.getByRole('dialog', { name: '编辑数据连接' })
+
+  await expect(form.getByText('已选项目（99 / 100）')).toBeVisible()
+  const boxA = form.getByRole('checkbox', { name: '选择项目 可分配甲', exact: true })
+  const boxB = form.getByRole('checkbox', { name: '选择项目 可分配乙', exact: true })
+  const boxC = form.getByRole('checkbox', { name: '选择项目 仅查询丙', exact: true })
+  await expect(boxC).toBeDisabled()
+  await expect(boxA).toBeEnabled()
+  await expect(boxB).toBeEnabled()
+
+  await boxA.check()
+  await expect(form.getByText('已选项目（100 / 100）')).toBeVisible()
+  await expect(boxB).toBeDisabled()
+  await expect(boxA).toBeEnabled()
+  await expect(boxA).toBeChecked()
+
+  await form.getByRole('button', { name: '移除 可分配甲', exact: true }).click()
+  await expect(form.getByText('已选项目（99 / 100）')).toBeVisible()
+  await expect(boxB).toBeEnabled()
+})
+
+test('缺少平台分配权限时表单项目选择区块不可操作', async ({ page, baseURL }) => {
+  await installFixture(page, new URL(baseURL!).origin, {
+    permissions: [
+      'da:dataSource:list',
+      'da:dataSource:query',
+      'da:dataSource:add',
+      'da:dataSource:edit',
+      'att:project:list'
+    ]
+  })
+  await page.goto('/asset/datasource')
+  await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '编辑' }).click()
+  const form = page.getByRole('dialog', { name: '编辑数据连接' })
+
+  await expect(form.getByText('当前没有数据源项目分配权限。')).toBeVisible()
+  await expect(form.getByLabel('项目名称', { exact: true })).toBeDisabled()
+  await expect(form.getByRole('button', { name: '选择负责人', exact: true })).toBeDisabled()
+  await expect(form.getByRole('button', { name: '查询', exact: true })).toBeDisabled()
+  await expect(form.getByRole('button', { name: '重置', exact: true })).toBeDisabled()
+  await expect(form.getByLabel('候选项目每页条数', { exact: true })).toBeDisabled()
+  await expect(form.getByRole('checkbox', { name: '选择项目 项目甲', exact: true })).toBeDisabled()
+  await expect(form.getByRole('button', { name: '移除 项目甲', exact: true })).toBeDisabled()
+  await expect(form.getByRole('button', { name: '移除 项目 2（未显示在当前项目列表）', exact: true })).toBeDisabled()
+})
+
+test('表单项目选择人员搜索瞬态失败可恢复，不破坏已查资料列且重置可清除提示', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, {
+    projects: [
+      { id: '1', name: '项目甲', managerId: '101' },
+      { id: '2', name: '项目乙', managerId: '102' }
+    ],
+    peopleMode: 'normal',
+    peopleSearchMode: 'fail'
+  })
+  const lastPickerQuery = () =>
+    Object.fromEntries(fixture.projectQueries.filter(q => q.get('size') !== '100').at(-1) ?? [])
+
+  await page.goto('/asset/datasource')
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  const form = page.getByRole('dialog', { name: '新增数据连接' })
+
+  const rowA = form.getByRole('row').filter({ hasText: '项目甲' })
+  const rowB = form.getByRole('row').filter({ hasText: '项目乙' })
+  await expect(rowA.getByRole('cell').nth(3)).toHaveText('张研')
+  await expect(rowA.getByRole('cell').nth(4)).toHaveText('138****0001')
+  await expect(rowB.getByRole('cell').nth(3)).toHaveText('李数')
+  await expect(rowB.getByRole('cell').nth(4)).toHaveText('139****0002')
+
+  const managerTrigger = form.getByRole('button', { name: '选择负责人', exact: true })
+  await managerTrigger.click()
+  await expect(form.getByText('人员搜索暂时失败，可重新点击“选择负责人”重试。')).toBeVisible()
+  await expect(form.getByText('人员目录不可用，暂不支持按负责人筛选。')).toHaveCount(0)
+  await expect(page.getByLabel('搜索用户', { exact: true })).toHaveCount(0)
+  await expect(managerTrigger).toBeEnabled()
+  await expect(managerTrigger).toHaveText('选择负责人')
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
+  // 已查询到的负责人与联系方式不受搜索失败影响
+  await expect(rowA.getByRole('cell').nth(3)).toHaveText('张研')
+  await expect(rowA.getByRole('cell').nth(4)).toHaveText('138****0001')
+  await expect(rowB.getByRole('cell').nth(3)).toHaveText('李数')
+  await expect(rowB.getByRole('cell').nth(4)).toHaveText('139****0002')
+
+  // 点击重置清除可重试失败提示，负责人筛选仍可用
+  await form.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(form.getByText('人员搜索暂时失败，可重新点击“选择负责人”重试。')).toHaveCount(0)
+  await expect(managerTrigger).toBeEnabled()
+
+  // 再次触发瞬态失败后恢复接口，重新打开并重试成功
+  await managerTrigger.click()
+  await expect(form.getByText('人员搜索暂时失败，可重新点击“选择负责人”重试。')).toBeVisible()
+  await expect(managerTrigger).toBeEnabled()
+
+  fixture.setPeopleSearchMode('normal')
+  await managerTrigger.click()
+  await expect(form.getByText('人员搜索暂时失败，可重新点击“选择负责人”重试。')).toHaveCount(0)
+  await page.getByLabel('搜索用户', { exact: true }).fill('李数')
+  await page.getByRole('button', { name: /李数/ }).click()
+  await expect(managerTrigger).toHaveText('李数')
+  await form.getByRole('button', { name: '查询', exact: true }).click()
+  await expect.poll(lastPickerQuery).toEqual({ page: '1', size: '10', managerId: '102' })
+  await expect(form.locator('tbody tr')).toHaveCount(1)
+  await expect(rowB).toBeVisible()
+
+  // 已选负责人后再次搜索瞬态失败：清空已选负责人、关闭选择框，不禁用筛选且不破坏已查资料列
+  fixture.setPeopleSearchMode('fail')
+  await managerTrigger.click()
+  await expect(form.getByText('人员搜索暂时失败，可重新点击“选择负责人”重试。')).toBeVisible()
+  await expect(page.getByLabel('搜索用户', { exact: true })).toHaveCount(0)
+  await expect(managerTrigger).toBeEnabled()
+  await expect(managerTrigger).toHaveText('选择负责人')
+  await expect(rowB.getByRole('cell').nth(3)).toHaveText('李数')
+  await expect(rowB.getByRole('cell').nth(4)).toHaveText('139****0002')
+})
+
+test('表单项目选择人员搜索返回 403 时持续降级且重置不恢复', async ({ page, baseURL }) => {
+  await installFixture(page, new URL(baseURL!).origin, {
+    projects: [
+      { id: '1', name: '项目甲', managerId: '101' },
+      { id: '2', name: '项目乙', managerId: '102' }
+    ],
+    peopleMode: 'normal',
+    peopleSearchMode: 'forbidden'
+  })
+  await page.goto('/asset/datasource')
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  const form = page.getByRole('dialog', { name: '新增数据连接' })
+
+  const rowA = form.getByRole('row').filter({ hasText: '项目甲' })
+  await expect(rowA.getByRole('cell').nth(3)).toHaveText('张研')
+  await expect(rowA.getByRole('cell').nth(4)).toHaveText('138****0001')
+
+  const managerTrigger = form.getByRole('button', { name: '选择负责人', exact: true })
+  await managerTrigger.click()
+  await expect(page).toHaveURL(/\/asset\/datasource$/)
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
+  await expect(form.getByText('人员目录不可用，暂不支持按负责人筛选。')).toBeVisible()
+  await expect(managerTrigger).toBeDisabled()
+  await expect(rowA.getByRole('cell').nth(3)).toHaveText('—')
+  await expect(rowA.getByRole('cell').nth(4)).toHaveText('—')
+
+  // 重置不解除 403 带来的持续降级，但项目名称搜索仍可用
+  await form.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(managerTrigger).toBeDisabled()
+  await expect(form.getByText('人员目录不可用，暂不支持按负责人筛选。')).toBeVisible()
+  await form.getByLabel('项目名称', { exact: true }).fill('项目乙')
+  await form.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(form.locator('tbody tr')).toHaveCount(1)
+  await expect(form.getByRole('row').filter({ hasText: '项目乙' })).toBeVisible()
+})
+
+test('表单项目选择人员查询瞬态失败时重置可重试，人员查询返回 403 时持续降级', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, {
+    projects: [
+      { id: '1', name: '项目甲', managerId: '101' },
+      { id: '2', name: '项目乙', managerId: '102' }
+    ],
+    peopleMode: 'fail'
+  })
+  await page.goto('/asset/datasource')
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  const form = page.getByRole('dialog', { name: '新增数据连接' })
+  const managerTrigger = form.getByRole('button', { name: '选择负责人', exact: true })
+  const deniedHint = form.getByText('人员目录不可用，暂不支持按负责人筛选。')
+  const rowA = form.getByRole('row').filter({ hasText: '项目甲' })
+
+  // 人员查询自身出错：两列显示「—」、负责人筛选不可用并提示
+  await expect(rowA.getByRole('cell').nth(3)).toHaveText('—')
+  await expect(rowA.getByRole('cell').nth(4)).toHaveText('—')
+  await expect(deniedHint).toBeVisible()
+  await expect(managerTrigger).toBeDisabled()
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
+
+  // 接口恢复后点击重置会重新发起人员查询，资料列与负责人筛选随之恢复
+  fixture.setPeopleMode('normal')
+  await form.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(rowA.getByRole('cell').nth(3)).toHaveText('张研')
+  await expect(rowA.getByRole('cell').nth(4)).toHaveText('138****0001')
+  await expect(deniedHint).toHaveCount(0)
+  await expect(managerTrigger).toBeEnabled()
+
+  // 人员查询返回 403：表单会话内持续降级，接口恢复并重置后也不恢复
+  fixture.setPeopleMode('forbidden')
+  await form.getByLabel('项目名称', { exact: true }).fill('项目乙')
+  await form.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(deniedHint).toBeVisible()
+  await expect(managerTrigger).toBeDisabled()
+  await expect(page).toHaveURL(/\/asset\/datasource$/)
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
+
+  fixture.setPeopleMode('normal')
+  await form.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(rowA).toBeVisible()
+  await expect(managerTrigger).toBeDisabled()
+  await expect(deniedHint).toBeVisible()
+  await expect(rowA.getByRole('cell').nth(3)).toHaveText('—')
+  await expect(rowA.getByRole('cell').nth(4)).toHaveText('—')
 })

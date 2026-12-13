@@ -3,10 +3,13 @@ package tech.wdata.datasource;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashSet;
@@ -630,6 +633,130 @@ class DatasourceServicePostgresTest {
         verifyNoInteractions(connector, doris);
     }
 
+    @Test
+    void listSortsByCreateTimeWithIdTieBreakAndCombinesWithFiltersAndPagination() throws Exception {
+        String inputSecret = REPLACEMENT;
+        String oldest = service.create(owner, target(sample(null, "sort-alpha", inputSecret, "0"),
+            "sort-alpha.example", 5432, "reader", inputSecret, "require"));
+        String tieEarly = service.create(owner, target(dorisSample("sort-beta", inputSecret, "0"),
+            "sort-beta.example", 9030, "doris_reader", inputSecret, "disable"));
+        String tieLate = service.create(owner, target(sample(null, "sort-gamma", inputSecret, "0"),
+            "sort-gamma.example", 5432, "reader", inputSecret, "require"));
+        String newest = service.create(owner, target(dorisSample("sort-delta", inputSecret, "0"),
+            "sort-delta.example", 9030, "doris_reader", inputSecret, "disable"));
+        String outside = service.create(owner, target(sample(null, "other-item", inputSecret, "0"),
+            "sort-other.example", 5432, "reader", inputSecret, "require"));
+        assertTrue(Long.parseLong(tieEarly) < Long.parseLong(tieLate));
+
+        setCreateTime(oldest, Instant.parse("2026-01-01T00:00:00Z"));
+        setCreateTime(tieEarly, Instant.parse("2026-01-02T00:00:00Z"));
+        setCreateTime(tieLate, Instant.parse("2026-01-02T00:00:00Z"));
+        setCreateTime(newest, Instant.parse("2026-01-03T00:00:00Z"));
+        setCreateTime(outside, Instant.parse("2026-01-04T00:00:00Z"));
+
+        List<String> descOrder = List.of(outside, newest, tieLate, tieEarly, oldest);
+        List<String> ascOrder = List.of(oldest, tieEarly, tieLate, newest, outside);
+
+        assertEquals(descOrder, ids(service.list(owner, null, 1, 10)));
+        assertEquals(descOrder, ids(service.list(owner, null, null, 1, 10)));
+        assertEquals(descOrder, ids(service.list(owner, null, null, 1, 10, null)));
+        assertEquals(descOrder, ids(service.list(owner, null, null, 1, 10, "")));
+        assertEquals(descOrder, ids(service.list(owner, null, null, 1, 10, "   ")));
+        assertEquals(descOrder, ids(service.list(owner, null, null, 1, 10, "createTime,desc")));
+        assertEquals(ascOrder, ids(service.list(owner, null, null, 1, 10, "createTime,asc")));
+
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new DatasourceController(service))
+            .setControllerAdvice(new ApiExceptionHandler()).build();
+        mvc.perform(get("/wdata/datasources").requestAttr(IdentityFilter.PRINCIPAL, owner))
+            .andExpect(MockMvcResultMatchers.status().isOk())
+            .andExpect(jsonPath("$.data.total").value(5))
+            .andExpect(jsonPath("$.data.list[0].id").value(outside))
+            .andExpect(jsonPath("$.data.list[2].id").value(tieLate))
+            .andExpect(jsonPath("$.data.list[3].id").value(tieEarly))
+            .andExpect(jsonPath("$.data.list[4].id").value(oldest));
+        mvc.perform(get("/wdata/datasources").param("sort", "createTime,asc")
+                .requestAttr(IdentityFilter.PRINCIPAL, owner))
+            .andExpect(MockMvcResultMatchers.status().isOk())
+            .andExpect(jsonPath("$.data.total").value(5))
+            .andExpect(jsonPath("$.data.list[0].id").value(oldest))
+            .andExpect(jsonPath("$.data.list[1].id").value(tieEarly))
+            .andExpect(jsonPath("$.data.list[2].id").value(tieLate))
+            .andExpect(jsonPath("$.data.list[4].id").value(outside));
+
+        var ascPage1 = service.list(owner, "sort", null, 1, 2, "createTime,asc");
+        var ascPage2 = service.list(owner, "sort", null, 2, 2, "createTime,asc");
+        assertEquals(4, ascPage1.total());
+        assertEquals(List.of(oldest, tieEarly), ids(ascPage1));
+        assertEquals(4, ascPage2.total());
+        assertEquals(List.of(tieLate, newest), ids(ascPage2));
+
+        var descPage1 = service.list(owner, "sort", null, 1, 2, "createTime,desc");
+        var descPage2 = service.list(owner, "sort", null, 2, 2, "createTime,desc");
+        assertEquals(4, descPage1.total());
+        assertEquals(List.of(newest, tieLate), ids(descPage1));
+        assertEquals(4, descPage2.total());
+        assertEquals(List.of(tieEarly, oldest), ids(descPage2));
+
+        var pgAsc = service.list(owner, "sort", "PostgreSQL", 1, 10, "createTime,asc");
+        var pgDesc = service.list(owner, "sort", "PostgreSQL", 1, 10, "createTime,desc");
+        assertEquals(2, pgAsc.total());
+        assertEquals(List.of(oldest, tieLate), ids(pgAsc));
+        assertEquals(2, pgDesc.total());
+        assertEquals(List.of(tieLate, oldest), ids(pgDesc));
+
+        var dorisPage1 = service.list(owner, "sort", "Doris", 1, 1, "createTime,asc");
+        var dorisPage2 = service.list(owner, "sort", "Doris", 2, 1, "createTime,asc");
+        assertEquals(2, dorisPage1.total());
+        assertEquals(List.of(tieEarly), ids(dorisPage1));
+        assertEquals(2, dorisPage2.total());
+        assertEquals(List.of(newest), ids(dorisPage2));
+    }
+
+    @Test
+    void listRejectsInvalidSortValuesViaServiceAndController() throws Exception {
+        List<String> invalid = List.of(
+            "id,desc",
+            "updateTime,asc",
+            "create_time,desc",
+            "createTime,up",
+            "createTime",
+            "createTime,",
+            "createTime,desc,id,desc",
+            "createTime,asc;id,asc",
+            " createTime,asc",
+            "createTime,asc ",
+            "createTime, asc",
+            "createTime,ASC",
+            "CREATETIME,desc",
+            "CreateTime,Desc",
+            " createTime,ASC ");
+        for (String value : invalid) {
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.list(owner, null, null, 1, 10, value));
+            assertEquals(400, ex.getStatusCode().value(), "expected 400 for sort=" + value);
+            assertEquals("分页或筛选条件无效", ex.getReason());
+        }
+
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new DatasourceController(service))
+            .setControllerAdvice(new ApiExceptionHandler()).build();
+        for (String value : invalid) {
+            mvc.perform(get("/wdata/datasources").param("sort", value)
+                    .requestAttr(IdentityFilter.PRINCIPAL, owner))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("400"))
+                .andExpect(jsonPath("$.msg").value("分页或筛选条件无效"));
+        }
+        mvc.perform(get("/wdata/datasources")
+                .param("sort", "createTime,asc")
+                .param("sort", "createTime,desc")
+                .requestAttr(IdentityFilter.PRINCIPAL, owner))
+            .andExpect(MockMvcResultMatchers.status().isBadRequest())
+            .andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.code").value("400"))
+            .andExpect(jsonPath("$.msg").value("分页或筛选条件无效"));
+    }
+
     private long createProject(Principal principal) {
         return Long.parseLong(inTxResult(() -> projects.create(principal,
             new ProjectInput("数据源测试", Long.toString(principal.userId()), null, "1", null))));
@@ -674,6 +801,16 @@ class DatasourceServicePostgresTest {
         Long value = jdbc.queryForObject("SELECT version FROM da_datasource WHERE tenant_id=:tenant AND id=:id",
             new MapSqlParameterSource("tenant", ownerTenant).addValue("id", Long.parseLong(id)), Long.class);
         return value == null ? -1L : value;
+    }
+
+    private void setCreateTime(String id, Instant instant) {
+        jdbc.update("UPDATE da_datasource SET create_time=:ts WHERE tenant_id=:tenant AND id=:id",
+            new MapSqlParameterSource("tenant", tenant).addValue("id", Long.parseLong(id))
+                .addValue("ts", Timestamp.from(instant)));
+    }
+
+    private static List<String> ids(DatasourceModels.Page<Datasource> page) {
+        return page.list().stream().map(Datasource::id).toList();
     }
 
     private long count(String query) {

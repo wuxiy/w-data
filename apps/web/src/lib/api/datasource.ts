@@ -5,6 +5,7 @@ const datasourceRequest = { handleForbiddenLocally: true } as const
 
 export const dataSourceTypes = ['PostgreSQL', 'Doris'] as const
 export type DataSourceType = (typeof dataSourceTypes)[number]
+export type DataSourceSort = 'createTime,desc' | 'createTime,asc'
 export type DataSourceSslMode = 'disable' | 'require' | 'verify-full'
 export type DataSourceInput = {
   datasourceName: string
@@ -45,8 +46,16 @@ export type DataSourceColumn = {
   defaultValue: string | null
 }
 
-export function listDataSources(query: { page: number; size: number; name?: string; datasourceType?: DataSourceType }) {
-  return http.get<Page<DataSource>>('/wdata/datasources', { query, ...datasourceRequest })
+export type DataSourceListQuery = {
+  page: number
+  size: number
+  name?: string
+  datasourceType?: DataSourceType
+  sort?: DataSourceSort
+}
+
+export function listDataSources(query: DataSourceListQuery, signal?: AbortSignal) {
+  return http.get<Page<DataSource>>('/wdata/datasources', { query, signal, ...datasourceRequest })
 }
 
 export function getDataSource(id: string) {

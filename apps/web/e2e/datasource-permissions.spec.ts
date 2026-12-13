@@ -35,7 +35,7 @@ const test = base.extend<{ page: Page }, { sharedPage: Page }>({
 test.describe.configure({ mode: 'serial' })
 
 /*
- * WI19 / WI47：普通成员经真实后端使用数据源的浏览器全流程（15 条，串行、状态前后衔接）。
+ * WI19 / WI47 / WI48：普通成员经真实后端使用数据源的浏览器全流程（16 条，串行、状态前后衔接）。
  * 必须经仓库根的 scripts/isolated-stack.sh 或 scripts/isolated-doris-stack.sh 运行：
  * 它拉起隔离 Admin（18100）与业务服务（8100），并导出本文件需要的全部环境变量。
  * 准备与清理只经接口、以管理员身份进行；用例不打印令牌、口令与主密钥。
@@ -45,6 +45,9 @@ const ADMIN_URL = process.env.WDATA_ADMIN_URL
 const BUSINESS_URL = process.env.WDATA_BUSINESS_URL
 const MEMBER_USERNAME = process.env.E2E_MEMBER_USERNAME
 const MEMBER_PASSWORD = process.env.E2E_MEMBER_PASSWORD
+const MEMBER_NICKNAME = 'wi19权限套件成员'
+const MEMBER_SYNTHETIC_PHONE = '13900008848'
+const MEMBER_MASKED_PHONE = '139****8848'
 
 const PREFIX = 'wi19_e2e_'
 // ContiNew 覆盖层菜单种子：…017 数据资产目录、…018 数据连接，…019 list、…020 query、
@@ -171,7 +174,8 @@ async function createMemberUser(
     '/system/user',
     {
       username,
-      nickname: 'wi19权限套件成员',
+      nickname: MEMBER_NICKNAME,
+      phone: MEMBER_SYNTHETIC_PHONE,
       password: encryptPassword(publicKey, password),
       gender: 1,
       deptId: first.id,
@@ -182,13 +186,13 @@ async function createMemberUser(
   return String((created as { id: number | string }).id)
 }
 
-async function createProject(admin: AdminSession, name: string): Promise<string> {
+async function createProject(admin: AdminSession, name: string, managerId = admin.userId): Promise<string> {
   const data = await requireData(
     BUSINESS_URL!,
     admin,
     'POST',
     '/wdata/projects',
-    { name, managerId: admin.userId, description: 'WI19 权限套件项目', validFlag: '1', remark: null },
+    { name, managerId, description: 'WI19 权限套件项目', validFlag: '1', remark: null },
     `创建项目 ${name}`
   )
   return String((data as { id: number | string }).id)
@@ -231,11 +235,13 @@ test.beforeAll(async () => {
   state.roleB = await createPlatformRole(admin, '数据源只读', 'wi19_ds_reader', ROLE_B_MENUS)
   state.memberId = await createMemberUser(admin, MEMBER_USERNAME!, MEMBER_PASSWORD!, [state.roleA])
 
-  state.p1 = await createProject(admin, state.p1Name)
-  state.p2 = await createProject(admin, state.p2Name)
-  state.p3 = await createProject(admin, state.p3Name)
+  state.p1 = await createProject(admin, state.p1Name, admin.userId)
+  // P2 以普通成员 M 为负责人创建，服务端自动将 M 加入成员并授予系统项目管理员角色 gly，
+  // 同时使 P1（管理员负责）与 P2（M 负责）拥有不同负责人，便于验证按负责人筛选。
+  state.p2 = await createProject(admin, state.p2Name, state.memberId)
+  state.p3 = await createProject(admin, state.p3Name, admin.userId)
 
-  // P1：M 是成员、任自定义角色 R1（只有查询）。P2：M 是成员、任系统项目管理员角色 gly。
+  // P1：M 是成员、任自定义角色 R1（只有查询）。P2：M 已作为负责人任系统项目管理员角色 gly。
   await requireData(
     BUSINESS_URL!,
     admin,
@@ -267,34 +273,6 @@ test.beforeAll(async () => {
     `/wdata/projects/${state.p1}/members/${state.memberId}/roles`,
     { roleIds: [state.r1] },
     'P1 给成员派角色 R1'
-  )
-  await requireData(
-    BUSINESS_URL!,
-    admin,
-    'POST',
-    `/wdata/projects/${state.p2}/members`,
-    { userId: state.memberId },
-    'P2 添加成员'
-  )
-  const p2Roles = await requireData(
-    BUSINESS_URL!,
-    admin,
-    'GET',
-    `/wdata/projects/${state.p2}/roles`,
-    undefined,
-    'P2 角色列表'
-  )
-  const gly = (p2Roles as Array<{ id: number | string; code: string; system?: boolean }>).find(
-    role => role.code === 'gly' || role.system === true
-  )
-  if (!gly) throw new Error('P2 未找到系统项目管理员角色 gly')
-  await requireData(
-    BUSINESS_URL!,
-    admin,
-    'PUT',
-    `/wdata/projects/${state.p2}/members/${state.memberId}/roles`,
-    { roleIds: [String(gly.id)] },
-    'P2 给成员派系统管理员角色'
   )
 
   // D_t：启用、指向目标库（口令正确，服务端启用时会真实连接），分配 P1 与 P3。
@@ -410,12 +388,12 @@ async function cleanupViaApi(): Promise<void> {
     } catch {
       leftovers.push('按前缀清理数据源异常或列表不完整')
     }
-    for (const projectId of [state.p1, state.p2]) {
-      if (!projectId || !state.memberId) continue
+    // P2 的负责人就是成员 M，删除 P2 时服务端会一并清理其负责人成员记录，无需单独移除成员。
+    if (state.p1 && state.memberId) {
       await remove(
         BUSINESS_URL!,
-        `/wdata/projects/${projectId}/members/${state.memberId}`,
-        `项目 ${projectId} 成员移除`,
+        `/wdata/projects/${state.p1}/members/${state.memberId}`,
+        `项目 ${state.p1} 成员移除`,
         undefined,
         true
       )
@@ -474,6 +452,8 @@ test('2 列表与按钮：有测试连接、详情、表结构、编辑，没有
   await page.goto('/asset/datasource')
   const rowDt = page.getByRole('row').filter({ hasText: state.dtName })
   await expect(rowDt).toBeVisible()
+  await expect(rowDt.locator('[data-field="id"]')).toHaveText(state.dtId)
+  await expect(rowDt.getByRole('checkbox', { name: `选择 ${state.dtName}` })).toBeVisible()
   for (const name of ['测试连接', '详情', '表结构', '编辑']) {
     await expect(rowDt.getByRole('button', { name })).toBeVisible()
   }
@@ -484,6 +464,7 @@ test('2 列表与按钮：有测试连接、详情、表结构、编辑，没有
   await expect(toggleDt).toBeChecked()
   const rowDu = page.getByRole('row').filter({ hasText: state.duName })
   await expect(rowDu).toBeVisible()
+  await expect(rowDu.locator('[data-field="id"]')).toHaveText(state.duId)
   const toggleDu = rowDu.getByRole('switch', { name: `${state.duName}状态` })
   await expect(toggleDu).toBeVisible()
   await expect(toggleDu).not.toBeChecked()
@@ -525,24 +506,129 @@ test('3 新增：自动测试失败后只能停用保存', async ({ page }) => {
   await expect.poll(() => state.m1Id, { message: '编号为空' }).not.toBe('')
 })
 
-test('4 项目复选框：P2 可勾选、P1 禁用、P3 不出现', async ({ page }) => {
+test('4 候选项目表格与筛选：P2 可选、P1 禁用、P3 不出现，展示负责人与脱敏联系方式并支持按名称与负责人筛选', async ({
+  page
+}) => {
   await page.goto('/asset/datasource')
+  const member = await memberSession(page)
+  const lookupRes = await apiCall(
+    ADMIN_URL!,
+    member,
+    'GET',
+    `/wdata-identity/users/lookup?ids=${encodeURIComponent(`${state.memberId},${state.admin!.userId}`)}`
+  )
+  expect(lookupRes.status).toBe(200)
+  const people =
+    (lookupRes.envelope?.data as
+      | Array<{ id: string; username: string; nickname: string; phone: string | null }>
+      | undefined) ?? []
+  const memberPerson = people.find(item => String(item.id) === state.memberId)
+  const adminPerson = people.find(item => String(item.id) === state.admin!.userId)
+  expect(memberPerson?.nickname).toBe(MEMBER_NICKNAME)
+  expect(memberPerson?.phone).toBe(MEMBER_MASKED_PHONE)
+  expect(adminPerson).toBeDefined()
+  const p2ExpectedManager = memberPerson!.nickname || memberPerson!.username
+  const p2ExpectedContact = memberPerson!.phone || '—'
+  const p1ExpectedManager = adminPerson!.nickname || adminPerson!.username
+  const p1ExpectedContact = adminPerson!.phone || '—'
+
   await page.getByRole('button', { name: '新增数据连接' }).click()
-  const p2Box = page.getByRole('checkbox', { name: state.p2Name })
+  const form = page.getByRole('dialog', { name: '新增数据连接' })
+  const p2Box = form.getByRole('checkbox', { name: `选择项目 ${state.p2Name}`, exact: true })
+  const p1Box = form.getByRole('checkbox', { name: `选择项目 ${state.p1Name}`, exact: true })
   await expect(p2Box).toBeEnabled()
-  await expect(page.getByRole('checkbox', { name: state.p1Name })).toBeDisabled()
-  await expect(page.getByRole('checkbox', { name: state.p3Name })).toHaveCount(0)
-  await page.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(p1Box).toBeDisabled()
+  await expect(form.getByRole('row').filter({ hasText: state.p3Name })).toHaveCount(0)
+
+  // 直接断言候选表格的编号、项目名称、负责人与联系方式四列（取值来自真实人员目录）
+  const p2Row = form.getByRole('row').filter({ hasText: state.p2Name })
+  await expect(p2Row.getByRole('cell').nth(1)).toHaveText(state.p2)
+  await expect(p2Row.getByRole('cell').nth(2)).toHaveText(state.p2Name)
+  await expect(p2Row.getByRole('cell').nth(3)).toHaveText(p2ExpectedManager)
+  await expect(p2Row.getByRole('cell').nth(4)).toHaveText(p2ExpectedContact)
+
+  const p1Row = form.getByRole('row').filter({ hasText: state.p1Name })
+  await expect(p1Row.getByRole('cell').nth(1)).toHaveText(state.p1)
+  await expect(p1Row.getByRole('cell').nth(2)).toHaveText(state.p1Name)
+  await expect(p1Row.getByRole('cell').nth(3)).toHaveText(p1ExpectedManager)
+  await expect(p1Row.getByRole('cell').nth(4)).toHaveText(p1ExpectedContact)
+
+  // 界面按名称搜索 P3 应无结果
+  await form.getByLabel('项目名称', { exact: true }).fill(state.p3Name)
+  await form.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(form.getByText('暂无可选项目', { exact: true })).toBeVisible()
+  await expect(form.getByRole('row').filter({ hasText: state.p3Name })).toHaveCount(0)
+
+  // 重置恢复 P1 与 P2，再按负责人（普通成员 M）筛选仅见 P2
+  await form.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(p1Box).toBeVisible()
+  await expect(p2Box).toBeVisible()
+
+  await form.getByRole('button', { name: '选择负责人', exact: true }).click()
+  await page.getByLabel('搜索用户', { exact: true }).fill(MEMBER_NICKNAME)
+  await page.getByRole('button', { name: new RegExp(MEMBER_NICKNAME) }).click()
+  await form.getByRole('button', { name: '查询', exact: true }).click()
+  await expect(p2Box).toBeVisible()
+  await expect(form.getByRole('row').filter({ hasText: state.p1Name })).toHaveCount(0)
+  await expect(form.getByRole('row').filter({ hasText: state.p3Name })).toHaveCount(0)
+
+  await form.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(p1Box).toBeVisible()
+  await expect(p2Box).toBeVisible()
+  await form.getByRole('button', { name: '取消', exact: true }).click()
+
+  // 接口验证当前项目列表按名称与负责人筛选，P3 始终不出现
+  const byNameP2 = await apiCall(
+    BUSINESS_URL!,
+    member,
+    'GET',
+    `/wdata/projects/current?page=1&size=10&name=${encodeURIComponent(state.p2Name)}`
+  )
+  expect(byNameP2.status).toBe(200)
+  const p2Items = (byNameP2.envelope?.data as { list?: Array<{ id: string }> } | undefined)?.list ?? []
+  expect(p2Items.map(item => item.id)).toEqual([state.p2])
+
+  const byNameP3 = await apiCall(
+    BUSINESS_URL!,
+    member,
+    'GET',
+    `/wdata/projects/current?page=1&size=10&name=${encodeURIComponent(state.p3Name)}`
+  )
+  expect(byNameP3.status).toBe(200)
+  const p3Items = (byNameP3.envelope?.data as { list?: Array<{ id: string }> } | undefined)?.list ?? []
+  expect(p3Items).toHaveLength(0)
+
+  const byMemberManager = await apiCall(
+    BUSINESS_URL!,
+    member,
+    'GET',
+    `/wdata/projects/current?page=1&size=10&managerId=${encodeURIComponent(state.memberId)}`
+  )
+  expect(byMemberManager.status).toBe(200)
+  const memberManagerItems =
+    (byMemberManager.envelope?.data as { list?: Array<{ id: string }> } | undefined)?.list ?? []
+  expect(memberManagerItems.map(item => item.id)).toEqual([state.p2])
+
+  const byAdminManager = await apiCall(
+    BUSINESS_URL!,
+    member,
+    'GET',
+    `/wdata/projects/current?page=1&size=10&managerId=${encodeURIComponent(state.admin!.userId)}`
+  )
+  expect(byAdminManager.status).toBe(200)
+  const adminManagerItems = (byAdminManager.envelope?.data as { list?: Array<{ id: string }> } | undefined)?.list ?? []
+  expect(adminManagerItems.map(item => item.id)).toEqual([state.p1])
 })
 
-test('5 分配与解除：编辑时分配到 P2 再解除', async ({ page }) => {
+test('5 分配与解除：编辑时经候选表格分配到 P2 再从已选项目解除', async ({ page }) => {
   await page.goto('/asset/datasource')
   const row = page.getByRole('row').filter({ hasText: state.m1Name })
   await expect(row).toBeVisible()
 
   await row.getByRole('button', { name: '编辑' }).click()
-  await page.getByRole('checkbox', { name: state.p2Name }).check()
-  await page.getByRole('button', { name: '保存', exact: true }).click()
+  const editForm = page.getByRole('dialog', { name: '编辑数据连接' })
+  await editForm.getByRole('checkbox', { name: `选择项目 ${state.p2Name}`, exact: true }).check()
+  await editForm.getByRole('button', { name: '保存', exact: true }).click()
   await expect(page.getByText('数据连接已更新')).toBeVisible()
 
   await row.getByRole('button', { name: '详情' }).click()
@@ -551,11 +637,12 @@ test('5 分配与解除：编辑时分配到 P2 再解除', async ({ page }) => 
   await dialog.getByRole('button', { name: '关闭' }).click()
 
   await row.getByRole('button', { name: '编辑' }).click()
-  await page.getByRole('checkbox', { name: state.p2Name }).setChecked(false)
+  const removeForm = page.getByRole('dialog', { name: '编辑数据连接' })
+  await removeForm.getByRole('button', { name: `移除 ${state.p2Name}`, exact: true }).click()
   const removalResponse = page.waitForResponse(
     response => response.request().method() === 'PUT' && response.url().includes(`/wdata/datasources/${state.m1Id}`)
   )
-  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await removeForm.getByRole('button', { name: '保存', exact: true }).click()
   const removal = await removalResponse
   expect(removal.request().postDataJSON().projectIds).toEqual([])
   expect(removal.status()).toBe(200)
@@ -574,8 +661,9 @@ test('6 越权分配：界面对 P1 禁用，直接调用返回 403', async ({ p
   await page.goto('/asset/datasource')
   const row = page.getByRole('row').filter({ hasText: state.m1Name })
   await row.getByRole('button', { name: '编辑' }).click()
-  await expect(page.getByRole('checkbox', { name: state.p1Name })).toBeDisabled()
-  await page.getByRole('button', { name: '取消', exact: true }).click()
+  const editForm = page.getByRole('dialog', { name: '编辑数据连接' })
+  await expect(editForm.getByRole('checkbox', { name: `选择项目 ${state.p1Name}`, exact: true })).toBeDisabled()
+  await editForm.getByRole('button', { name: '取消', exact: true }).click()
 
   const member = await memberSession(page)
   const detail = await apiCall(BUSINESS_URL!, member, 'GET', `/wdata/datasources/${state.m1Id}`)
@@ -807,6 +895,7 @@ test('15 平台权限收回即时生效：按钮消失、行内开关禁用，�
   await expect(page.getByRole('button', { name: '新增数据连接' })).toHaveCount(0)
   const rowDt = page.getByRole('row').filter({ hasText: state.dtName })
   await expect(rowDt).toBeVisible()
+  await expect(rowDt.locator('[data-field="id"]')).toHaveText(state.dtId)
   await expect(rowDt.getByRole('button', { name: '测试连接' })).toHaveCount(0)
   await expect(rowDt.getByRole('button', { name: '编辑' })).toHaveCount(0)
   await expect(rowDt.getByRole('button', { name: '详情' })).toBeVisible()
@@ -838,4 +927,97 @@ test('15 平台权限收回即时生效：按钮消失、行内开关禁用，�
     validFlag: '1'
   })
   expect(statusProbe.status).toBe(403)
+})
+
+test('16 列表交互：排序、列显隐与行多选翻页清空', async ({ page }) => {
+  const member = await memberSession(page)
+
+  // 接口验证排序：升序与降序相反，非法排序返回 400
+  const descRes = await apiCall(BUSINESS_URL!, member, 'GET', '/wdata/datasources?page=1&size=20&sort=createTime,desc')
+  expect(descRes.status).toBe(200)
+  const descIds = ((descRes.envelope?.data as { list?: DataSourceRecord[] } | undefined)?.list ?? []).map(
+    item => item.id
+  )
+  expect(descIds.length).toBeGreaterThanOrEqual(3)
+
+  const ascRes = await apiCall(BUSINESS_URL!, member, 'GET', '/wdata/datasources?page=1&size=20&sort=createTime,asc')
+  expect(ascRes.status).toBe(200)
+  const ascIds = ((ascRes.envelope?.data as { list?: DataSourceRecord[] } | undefined)?.list ?? []).map(item => item.id)
+  expect(ascIds).toEqual([...descIds].reverse())
+
+  const invalidSort = await apiCall(BUSINESS_URL!, member, 'GET', '/wdata/datasources?page=1&size=20&sort=invalid,desc')
+  expect(invalidSort.status).toBe(400)
+
+  // 界面验证排序：点击创建时间表头后列表顺序翻转
+  await page.goto('/asset/datasource')
+  const idCells = page.locator('tbody tr [data-field="id"]')
+  await expect(idCells).toHaveCount(descIds.length)
+  expect(await idCells.allInnerTexts()).toEqual(descIds)
+
+  const sortButton = page.getByRole('button', { name: /创建时间/ })
+  await expect(sortButton).toHaveAttribute('data-sort', 'createTime,desc')
+  await sortButton.click()
+  await expect(sortButton).toHaveAttribute('data-sort', 'createTime,asc')
+  await expect.poll(() => idCells.allInnerTexts()).toEqual(ascIds)
+
+  await sortButton.click()
+  await expect(sortButton).toHaveAttribute('data-sort', 'createTime,desc')
+  await expect.poll(() => idCells.allInnerTexts()).toEqual(descIds)
+
+  // 界面验证列显隐：隐藏并恢复「描述」列
+  const columnTrigger = page
+    .locator('[data-slot="card"]')
+    .locator('button[data-slot="dropdown-menu-trigger"]:has(svg.lucide-sliders-horizontal)')
+  await columnTrigger.click()
+  const menu = page.getByRole('menu')
+  await expect(menu.getByText('显示的列', { exact: true })).toBeVisible()
+  await menu.getByRole('menuitemcheckbox', { name: '描述', exact: true }).click()
+  await expect(page.getByRole('columnheader', { name: '描述', exact: true })).toHaveCount(0)
+
+  if (!(await menu.isVisible())) {
+    await columnTrigger.click()
+  }
+  await menu.getByRole('menuitemcheckbox', { name: '描述', exact: true }).click()
+  await expect(page.getByRole('columnheader', { name: '描述', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // 界面验证行多选与翻页清空：临时创建 9 条停用数据源形成两页，勾选两行显示「已选 2 项」，翻页后清空
+  const extraIds: string[] = []
+  try {
+    for (let index = 1; index <= 9; index++) {
+      const seq = String(index).padStart(2, '0')
+      const created = await requireData(
+        BUSINESS_URL!,
+        state.admin!,
+        'POST',
+        '/wdata/datasources',
+        datasourceInput({
+          datasourceName: `${PREFIX}p${seq}`,
+          username: `wi48_p${seq}`,
+          password: randomBytes(12).toString('hex'),
+          description: `WI48 分页验证 ${seq}`,
+          validFlag: '0',
+          projectIds: []
+        }),
+        `创建分页临时数据源 ${seq}`
+      )
+      extraIds.push(String((created as { id: number | string }).id))
+    }
+
+    await page.locator('[data-slot="card"]').locator('button:has(svg.lucide-refresh-cw)').click()
+    await expect(page.locator('tbody tr')).toHaveCount(10)
+    await expect(page.getByText('共 12 条，第 1 / 2 页', { exact: true })).toBeVisible()
+
+    await page.locator('tbody tr').nth(0).getByRole('checkbox').check()
+    await page.locator('tbody tr').nth(1).getByRole('checkbox').check()
+    await expect(page.getByText('已选 2 项', { exact: true })).toBeVisible()
+
+    await page.locator('a[data-slot="pagination-link"][aria-label="下一页"]').click()
+    await expect(page.getByText('共 12 条，第 2 / 2 页', { exact: true })).toBeVisible()
+    await expect(page.getByText('已选 0 项', { exact: true })).toBeVisible()
+  } finally {
+    for (const id of extraIds) {
+      await apiCall(BUSINESS_URL!, state.admin!, 'DELETE', `/wdata/datasources/${id}`)
+    }
+  }
 })

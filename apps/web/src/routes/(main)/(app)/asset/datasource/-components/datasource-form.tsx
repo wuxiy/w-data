@@ -13,7 +13,6 @@ import {
   AlertDialogTitle
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -29,8 +28,7 @@ import {
   type DataSourceSslMode
 } from '@/lib/api/datasource'
 import { reportError } from '@/lib/http'
-import { hasProjectPermission } from '@/lib/api/project'
-import { useDataSourceProjects } from './use-datasource-projects'
+import { DataSourceProjectPicker } from './datasource-project-picker'
 
 type FormState = Omit<DataSourceInput, 'port'> & { port: string }
 type TestState = 'untested' | 'passed' | 'failed'
@@ -81,8 +79,6 @@ export function DataSourceForm({
   const queryClient = useQueryClient()
   const { hasPermission } = usePermission()
   const canAssign = hasPermission('da:dataSource:assign')
-  const { query: projects, items: options } = useDataSourceProjects()
-  const missingIds = form.projectIds.filter(id => !options.some(project => project.id === id))
   const requiresPassword = !source || !source.hasPassword || connectionChanged(source, form)
   const isDoris = form.datasourceType === 'Doris'
   const schema = (isDoris ? form.database : form.schema).trim()
@@ -357,71 +353,12 @@ export function DataSourceForm({
                 onChange={e => update('description', e.target.value)}
               />
             </div>
-            <div className="space-y-2">
-              <Label>所属项目</Label>
-              <p className="text-xs text-muted-foreground">可以暂不分配；仅已授权项目可发现表和列。</p>
-              <p className="text-xs text-muted-foreground">分配项目需同时具备项目管理员身份及数据源分配权限。</p>
-              {!canAssign && <p className="text-xs text-muted-foreground">当前没有数据源项目分配权限。</p>}
-              {projects.isPending && <p className="text-sm">正在加载项目…</p>}
-              {projects.isError && (
-                <Button type="button" variant="outline" onClick={() => void projects.refetch()}>
-                  项目加载失败，重试
-                </Button>
-              )}
-              <div className="max-h-40 space-y-3 overflow-auto rounded-md border p-3">
-                {options.map(project => (
-                  <label key={project.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={form.projectIds.includes(project.id)}
-                      disabled={
-                        !canAssign ||
-                        !hasProjectPermission(project, 'da:dataSource:assign') ||
-                        (!form.projectIds.includes(project.id) && form.projectIds.length >= 100)
-                      }
-                      onCheckedChange={checked =>
-                        update(
-                          'projectIds',
-                          checked
-                            ? [...new Set([...form.projectIds, project.id])]
-                            : form.projectIds.filter(id => id !== project.id)
-                        )
-                      }
-                    />
-                    {project.name}
-                  </label>
-                ))}
-                {!projects.isPending && !projects.isError && options.length === 0 && (
-                  <p className="text-sm text-muted-foreground">暂无可选项目</p>
-                )}
-                {missingIds.map(id => (
-                  <label key={id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked
-                      disabled={!canAssign}
-                      onCheckedChange={checked => {
-                        if (!checked)
-                          update(
-                            'projectIds',
-                            form.projectIds.filter(projectId => projectId !== id)
-                          )
-                      }}
-                    />
-                    项目 {id}（未显示在当前项目列表）
-                  </label>
-                ))}
-                {projects.hasNextPage && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={projects.isFetchingNextPage}
-                    onClick={() => void projects.fetchNextPage()}
-                  >
-                    加载更多项目
-                  </Button>
-                )}
-              </div>
-            </div>
+            <DataSourceProjectPicker
+              value={form.projectIds}
+              disabled={busy}
+              canAssign={canAssign}
+              onChange={projectIds => update('projectIds', projectIds)}
+            />
             <div className="space-y-2">
               <Label htmlFor="datasource-remark">备注</Label>
               <Textarea

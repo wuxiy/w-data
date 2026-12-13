@@ -1,7 +1,8 @@
-import { http } from '@/lib/http'
+import { http, type RequestOptions } from '@/lib/http'
 import { hasPermission } from '@/lib/permission'
 
 const projectRequest = { handleForbiddenLocally: true } as const
+type PeopleRequestOptions = Pick<RequestOptions, 'silent' | 'handleForbiddenLocally' | 'signal'>
 
 export type SchedulerProjectStatus = 'PENDING' | 'UNKNOWN' | 'LINKED' | 'FAILED' | 'LEGACY'
 
@@ -87,8 +88,19 @@ export function listProjects(query: { page: number; size: number; name?: string;
   return http.get<Page<Project>>('/wdata/projects', { query, ...projectRequest })
 }
 
+export type CurrentProjectListQuery = {
+  page: number
+  size: number
+  name?: string
+  managerId?: string
+}
+
 export function currentProjects(page = 1) {
   return http.get<Page<Project>>('/wdata/projects/current', { query: { page, size: 100 }, ...projectRequest })
+}
+
+export function listCurrentProjects(query: CurrentProjectListQuery, signal?: AbortSignal) {
+  return http.get<Page<Project>>('/wdata/projects/current', { query, signal, ...projectRequest })
 }
 
 export function saveProject(id: string | null, input: ProjectInput) {
@@ -149,17 +161,19 @@ export function assignProjectMemberRoles(id: string, userId: string, roleIds: st
   return http.put<void>(`/wdata/projects/${id}/members/${userId}/roles`, { roleIds }, projectRequest)
 }
 
-export function searchPeople(keyword: string, page = 1) {
-  return http.get<Page<Person>>('/wdata-identity/users', { query: { keyword, page } })
+export function searchPeople(keyword: string, page = 1, options?: PeopleRequestOptions) {
+  return http.get<Page<Person>>('/wdata-identity/users', { query: { keyword, page }, ...options })
 }
 
-export async function lookupPeople(ids: string[]) {
+export async function lookupPeople(ids: string[], options?: PeopleRequestOptions) {
   const batches = Array.from({ length: Math.ceil(ids.length / 100) }, (_, index) =>
     ids.slice(index * 100, (index + 1) * 100)
   )
   return (
     await Promise.all(
-      batches.map(batch => http.get<Person[]>('/wdata-identity/users/lookup', { query: { ids: batch.join(',') } }))
+      batches.map(batch =>
+        http.get<Person[]>('/wdata-identity/users/lookup', { query: { ids: batch.join(',') }, ...options })
+      )
     )
   ).flat()
 }

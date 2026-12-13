@@ -1,28 +1,56 @@
 import * as React from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
+import type { PaginationState } from '@tanstack/react-table'
 import { Plus } from 'lucide-react'
 
+import { DataTable } from '@/components/data-table'
 import { DeleteConfirmDialog } from '@/components/delete-confirm-dialog'
 import { ListPageCard } from '@/components/list-page-card'
+import { TableFillArea } from '@/components/table-fill-area'
+import { TableToolbar } from '@/components/table-toolbar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { toast } from '@/components/ui/toast'
 import { useFullscreenTransition } from '@/hooks/use-fullscreen-transition'
+import { useListTable } from '@/hooks/use-list-table'
 import { usePermission } from '@/hooks/use-permission'
 import {
   dataSourceTypes,
-  type DataSourceType,
   deleteDataSource,
   listDataSources,
   testDataSource,
   type DataSource,
-  type DataSourceInput
+  type DataSourceInput,
+  type DataSourceListQuery,
+  type DataSourceSort,
+  type DataSourceType
 } from '@/lib/api/datasource'
+import type { Page } from '@/lib/api/project'
+
+import {
+  DATASOURCE_COLUMNS,
+  DATASOURCE_COLUMN_LABELS,
+  DataSourceTableContext,
+  type DataSourceTableContextValue
+} from './datasource-columns'
 import { DataSourceDetail } from './datasource-detail'
 import { DataSourceForm } from './datasource-form'
 import { DataSourceMetadata } from './datasource-metadata'
-import { DataSourceStatus } from './datasource-status'
+
+const DEFAULT_SORT: DataSourceSort = 'createTime,desc'
+
+const SKELETON_WIDTHS: Record<string, string> = {
+  select: 'mx-auto w-4',
+  id: 'w-12',
+  datasourceName: 'w-28',
+  description: 'w-32',
+  datasourceType: 'w-20',
+  createBy: 'w-20',
+  createTime: 'w-32',
+  validFlag: 'w-10 rounded-full',
+  remark: 'w-24',
+  actions: 'w-48'
+}
 
 function inputForTest(source: DataSource): DataSourceInput {
   return {
@@ -46,36 +74,197 @@ export function DataSourceList() {
   const [name, setName] = React.useState('')
   const [filter, setFilter] = React.useState('')
   const [type, setType] = React.useState<DataSourceType | ''>('')
-  const [page, setPage] = React.useState(1)
+  const [sort, setSort] = React.useState<DataSourceSort>(DEFAULT_SORT)
+  const [selected, setSelected] = React.useState<ReadonlySet<string>>(() => new Set())
   const [formTarget, setFormTarget] = React.useState<{ source: DataSource | null } | null>(null)
   const [detailId, setDetailId] = React.useState<string | null>(null)
   const [deleting, setDeleting] = React.useState<DataSource | null>(null)
   const [metadata, setMetadata] = React.useState<DataSource | null>(null)
   const [pendingStatus, setPendingStatus] = React.useState<Set<string>>(() => new Set())
+  const resetPageRef = React.useRef<() => void>(() => {})
+
   const fullscreen = useFullscreenTransition()
   const { hasPermission } = usePermission()
   const canList = hasPermission('da:dataSource:list')
+  const canAdd = hasPermission('da:dataSource:add')
+  const canQuery = hasPermission('da:dataSource:query')
   const canEdit = hasPermission('da:dataSource:edit')
+  const canRemove = hasPermission('da:dataSource:remove')
   const canTest = hasPermission('da:dataSource:test')
+
   const updatePendingStatus = React.useCallback((id: string, pending: boolean) => {
     setPendingStatus(previous => {
+      if (pending ? previous.has(id) : !previous.has(id)) return previous
       const next = new Set(previous)
       if (pending) next.add(id)
       else next.delete(id)
       return next
     })
   }, [])
-  const query = { page, size: 10, name: filter || undefined, datasourceType: type || undefined }
-  const sources = useQuery({
-    queryKey: ['datasources', query],
-    queryFn: () => listDataSources(query),
-    enabled: canList
-  })
+
   const test = useMutation({
     mutationFn: (source: DataSource) => testDataSource(inputForTest(source), source.id),
     onSuccess: () => toast.add({ title: '连接测试通过', type: 'success' }),
     onError: () => toast.add({ title: '连接测试未通过，请检查连接信息或网络', type: 'error' })
   })
+  const runTest = test.mutate
+  const isTesting = test.isPending
+  const testingSourceId = test.isPending ? (test.variables?.id ?? null) : null
+
+  const handleToggleSort = React.useCallback(() => {
+    setSort(current => (current === 'createTime,desc' ? 'createTime,asc' : 'createTime,desc'))
+    resetPageRef.current()
+  }, [])
+
+  const handleSelect = React.useCallback((ids: string[], checked: boolean) => {
+    setSelected(previous => {
+      const next = new Set(previous)
+      for (const id of ids) {
+        if (checked) next.add(id)
+        else next.delete(id)
+      }
+      return next
+    })
+  }, [])
+
+  const handleTest = React.useCallback((source: DataSource) => runTest(source), [runTest])
+  const handleDetail = React.useCallback((source: DataSource) => setDetailId(source.id), [])
+  const handleMetadata = React.useCallback((source: DataSource) => setMetadata(source), [])
+  const handleEdit = React.useCallback((source: DataSource) => setFormTarget({ source }), [])
+  const handleDelete = React.useCallback((source: DataSource) => setDeleting(source), [])
+
+  const buildQuery = React.useCallback(
+    (pagination: PaginationState) => {
+      const params: DataSourceListQuery = {
+        page: pagination.pageIndex + 1,
+        size: pagination.pageSize,
+        name: filter || undefined,
+        datasourceType: type || undefined,
+        sort
+      }
+      return {
+        queryKey: ['datasources', params],
+        queryFn: (signal: AbortSignal) => listDataSources(params, signal)
+      }
+    },
+    [filter, type, sort]
+  )
+
+  const buildColumns = React.useCallback(() => DATASOURCE_COLUMNS, [])
+
+  const { query, table, resetPage, resetColumns } = useListTable<DataSource, Page<DataSource>>({
+    buildQuery,
+    buildColumns,
+    getRowId: row => row.id,
+    enabled: canList
+  })
+
+  React.useEffect(() => {
+    resetPageRef.current = resetPage
+  }, [resetPage])
+
+  const { pageIndex, pageSize } = table.state.pagination
+
+  // Selection is page-scoped: clear it whenever pagination, filters or sort change.
+  React.useEffect(() => {
+    setSelected(previous => (previous.size === 0 ? previous : new Set()))
+  }, [pageIndex, pageSize, filter, type, sort])
+
+  // Drop selected ids that disappeared from the current page after a refresh.
+  React.useEffect(() => {
+    if (query.isPlaceholderData) return
+    const currentIds = new Set((query.data?.list ?? []).map(item => item.id))
+    setSelected(previous => {
+      if (previous.size === 0) return previous
+      let changed = false
+      const next = new Set<string>()
+      for (const id of previous) {
+        if (currentIds.has(id)) next.add(id)
+        else changed = true
+      }
+      return changed ? next : previous
+    })
+  }, [query.data, query.isPlaceholderData])
+
+  const tableContext = React.useMemo<DataSourceTableContextValue>(
+    () => ({
+      sort,
+      onToggleSort: handleToggleSort,
+      selected,
+      onSelect: handleSelect,
+      canQuery,
+      canEdit,
+      canRemove,
+      canTest,
+      isTesting,
+      testingSourceId,
+      pendingStatus,
+      onPendingStatusChange: updatePendingStatus,
+      onTest: handleTest,
+      onDetail: handleDetail,
+      onMetadata: handleMetadata,
+      onEdit: handleEdit,
+      onDelete: handleDelete
+    }),
+    [
+      sort,
+      handleToggleSort,
+      selected,
+      handleSelect,
+      canQuery,
+      canEdit,
+      canRemove,
+      canTest,
+      isTesting,
+      testingSourceId,
+      pendingStatus,
+      updatePendingStatus,
+      handleTest,
+      handleDetail,
+      handleMetadata,
+      handleEdit,
+      handleDelete
+    ]
+  )
+
+  const handleSubmitFilters = () => {
+    setFilter(name.trim())
+    resetPage()
+  }
+
+  const handleResetFilters = () => {
+    setName('')
+    setFilter('')
+    setType('')
+    resetPage()
+  }
+
+  const addButton = canAdd ? (
+    <Button onClick={() => setFormTarget({ source: null })}>
+      <Plus />
+      新增数据连接
+    </Button>
+  ) : null
+
+  const actions = canList ? (
+    <TableToolbar
+      table={table}
+      columnLabels={DATASOURCE_COLUMN_LABELS}
+      isRefreshing={query.isFetching && !query.isPending}
+      isFullscreen={fullscreen.isFullscreen}
+      onRefresh={() => void query.refetch()}
+      onToggleFullscreen={fullscreen.toggleFullscreen}
+      onResetColumns={resetColumns}
+      actions={
+        <>
+          <span className="text-sm text-muted-foreground tabular-nums">已选 {selected.size} 项</span>
+          {addButton}
+        </>
+      }
+    />
+  ) : (
+    addButton
+  )
 
   return (
     <>
@@ -93,8 +282,7 @@ export function DataSourceList() {
               onChange={e => setName(e.target.value)}
               onKeyDown={e => {
                 if (e.key === 'Enter') {
-                  setPage(1)
-                  setFilter(name.trim())
+                  handleSubmitFilters()
                 }
               }}
             />
@@ -104,8 +292,8 @@ export function DataSourceList() {
               value={type}
               onChange={e => {
                 setType(e.target.value as DataSourceType | '')
-                setPage(1)
                 setFilter(name.trim())
+                resetPage()
               }}
             >
               <option value="">全部类型</option>
@@ -115,154 +303,33 @@ export function DataSourceList() {
                 </option>
               ))}
             </select>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setPage(1)
-                setFilter(name.trim())
-              }}
-            >
+            <Button variant="outline" onClick={handleSubmitFilters}>
               查询
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setName('')
-                setFilter('')
-                setType('')
-                setPage(1)
-              }}
-            >
+            <Button variant="ghost" onClick={handleResetFilters}>
               重置
             </Button>
           </>
         }
-        actions={
-          hasPermission('da:dataSource:add') && (
-            <Button onClick={() => setFormTarget({ source: null })}>
-              <Plus />
-              新增数据连接
-            </Button>
-          )
-        }
+        actions={actions}
       >
         {!canList ? (
           <p className="px-4 pb-4 text-sm text-muted-foreground">没有查看数据连接的权限。</p>
         ) : (
-          <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>编号</TableHead>
-                  <TableHead>数据源名称</TableHead>
-                  <TableHead>描述</TableHead>
-                  <TableHead>类型</TableHead>
-                  <TableHead>创建人</TableHead>
-                  <TableHead>创建时间</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>备注</TableHead>
-                  <TableHead>操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sources.isPending && (
-                  <TableRow>
-                    <TableCell colSpan={9}>正在加载…</TableCell>
-                  </TableRow>
-                )}
-                {sources.isError && (
-                  <TableRow>
-                    <TableCell colSpan={9}>
-                      <Button variant="ghost" onClick={() => void sources.refetch()}>
-                        加载失败，重试
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                )}
-                {!sources.isPending && !sources.isError && sources.data?.list.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={9}>暂无数据连接</TableCell>
-                  </TableRow>
-                )}
-                {sources.data?.list.map(source => (
-                  <TableRow key={source.id}>
-                    <TableCell>{source.id}</TableCell>
-                    <TableCell>{source.datasourceName}</TableCell>
-                    <TableCell className="max-w-48 truncate">{source.description || '—'}</TableCell>
-                    <TableCell>{source.datasourceType}</TableCell>
-                    <TableCell>{source.createBy || '—'}</TableCell>
-                    <TableCell>{new Date(source.createTime).toLocaleString()}</TableCell>
-                    <TableCell>
-                      <DataSourceStatus
-                        source={source}
-                        canEdit={canEdit}
-                        canTest={canTest}
-                        onPendingChange={updatePendingStatus}
-                      />
-                    </TableCell>
-                    <TableCell className="max-w-36 truncate">{source.remark || '—'}</TableCell>
-                    <TableCell>
-                      {canTest && canEdit && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={test.isPending || pendingStatus.has(source.id)}
-                          onClick={() => test.mutate(source)}
-                        >
-                          {test.isPending && test.variables?.id === source.id ? '测试中…' : '测试连接'}
-                        </Button>
-                      )}
-                      {hasPermission('da:dataSource:query') && (
-                        <Button variant="ghost" size="sm" onClick={() => setDetailId(source.id)}>
-                          详情
-                        </Button>
-                      )}
-                      {hasPermission('da:dataSource:query') && (
-                        <Button variant="ghost" size="sm" onClick={() => setMetadata(source)}>
-                          表结构
-                        </Button>
-                      )}
-                      {canEdit && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={pendingStatus.has(source.id)}
-                          onClick={() => setFormTarget({ source })}
-                        >
-                          编辑
-                        </Button>
-                      )}
-                      {hasPermission('da:dataSource:remove') && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={pendingStatus.has(source.id)}
-                          onClick={() => setDeleting(source)}
-                        >
-                          删除
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <div className="flex items-center justify-end gap-3 px-4 pb-4 text-sm text-muted-foreground">
-              <span>共 {sources.data?.total ?? 0} 条</span>
-              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                上一页
-              </Button>
-              <span>{page}</span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page * 10 >= (sources.data?.total ?? 0)}
-                onClick={() => setPage(page + 1)}
-              >
-                下一页
-              </Button>
-            </div>
-          </>
+          <DataSourceTableContext.Provider value={tableContext}>
+            <TableFillArea fullscreen={fullscreen}>
+              <DataTable
+                table={table}
+                skeletonWidths={table.getVisibleLeafColumns().map(column => SKELETON_WIDTHS[column.id] ?? 'w-24')}
+                isLoading={query.isPending}
+                isError={query.isError}
+                isShowingPreviousRows={query.isPlaceholderData}
+                onRetry={() => void query.refetch()}
+                emptyTitle="暂无数据连接"
+                fillHeight
+              />
+            </TableFillArea>
+          </DataSourceTableContext.Provider>
         )}
       </ListPageCard>
       {formTarget && (

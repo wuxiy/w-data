@@ -32,6 +32,7 @@ import tech.wdata.security.IdentityClient.Principal;
 public class DatasourceService {
     private static final String QUERY = "da:dataSource:query";
     private static final String ASSIGN = "da:dataSource:assign";
+    private static final Set<String> SORTS = Set.of("createTime,asc", "createTime,desc");
     private static final String SOURCE_FIELDS = "SELECT d.*, d.datasource_config->>'dbname' AS dbname, "
         + "d.datasource_config->>'sid' AS schema_name, d.datasource_config->>'username' AS db_user, "
         + "d.datasource_config->>'sslMode' AS ssl_mode, ";
@@ -90,9 +91,13 @@ public class DatasourceService {
     }
 
     public Page<Datasource> list(Principal principal, String name, String type, int page, int size) {
+        return list(principal, name, type, page, size, null);
+    }
+
+    public Page<Datasource> list(Principal principal, String name, String type, int page, int size, String sort) {
         principal.require("da:dataSource:list");
         if (page < 1 || size < 1 || size > 100 || (long) page * size > 1_000_000
-            || (name != null && name.length() > 128)) throw bad("分页或筛选条件无效");
+            || (name != null && name.length() > 128) || !validSort(sort)) throw bad("分页或筛选条件无效");
         MapSqlParameterSource args = args(principal).addValue("limit", size).addValue("offset", (page - 1) * size);
         String where = " WHERE d.tenant_id=:tenant AND d.del_flag='0'";
         if (name != null && !name.isBlank()) {
@@ -105,9 +110,16 @@ public class DatasourceService {
             args.addValue("type", type);
         }
         Long count = jdbc.queryForObject("SELECT count(*) FROM da_datasource d" + where, args, Long.class);
-        List<Source> rows = jdbc.query(SELECT + where + " ORDER BY d.create_time DESC,d.id DESC "
-            + "LIMIT :limit OFFSET :offset", args, SOURCE);
+        // The direction comes from the whitelist above, never from the request text itself.
+        String direction = "createTime,asc".equals(sort) ? "ASC" : "DESC";
+        List<Source> rows = jdbc.query(SELECT + where + " ORDER BY d.create_time " + direction + ",d.id " + direction
+            + " LIMIT :limit OFFSET :offset", args, SOURCE);
         return new Page<>(rows.stream().map(source -> expose(principal, source)).toList(), count == null ? 0 : count);
+    }
+
+    /** Blank keeps the default descending order; anything else must be one of the two whitelisted values. */
+    private static boolean validSort(String sort) {
+        return sort == null || sort.isBlank() || SORTS.contains(sort);
     }
 
     public Datasource get(Principal principal, long id) {

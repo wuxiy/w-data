@@ -1,6 +1,27 @@
 import type { Page } from '@playwright/test'
 
-const source = {
+type FixtureRow = {
+  id: string
+  datasourceName: string
+  datasourceType: 'PostgreSQL' | 'Doris'
+  ip: string
+  port: number
+  database: string
+  schema: string
+  username: string
+  sslMode: 'disable' | 'require' | 'verify-full'
+  description: string
+  remark: string
+  validFlag: '0' | '1'
+  projectIds: string[]
+  hasPassword: boolean
+  createBy: string
+  createTime: string
+  updateBy: string
+  updateTime: string
+}
+
+const source: FixtureRow = {
   id: '31',
   datasourceName: '仓库连接',
   datasourceType: 'PostgreSQL',
@@ -11,7 +32,7 @@ const source = {
   username: 'reader',
   sslMode: 'disable',
   description: '测试数据源',
-  remark: '',
+  remark: '测试备注',
   validFlag: '1',
   projectIds: ['1', '2'],
   hasPassword: true,
@@ -21,7 +42,7 @@ const source = {
   updateTime: '2026-01-01T00:00:00Z'
 }
 
-const dorisSource = {
+const dorisSource: FixtureRow = {
   id: '32',
   datasourceName: '分析连接',
   datasourceType: 'Doris',
@@ -42,7 +63,94 @@ const dorisSource = {
   updateTime: '2026-01-02T00:00:00Z'
 }
 
+function buildMultiPageRows(count: number): FixtureRow[] {
+  const baseMs = Date.parse('2026-01-01T00:00:00Z')
+  return Array.from({ length: count }, (_, index) => {
+    const seq = String(index + 1).padStart(2, '0')
+    const isDoris = index % 2 === 1
+    const timestamp = new Date(baseMs + index * 86_400_000).toISOString()
+    return {
+      id: String(101 + index),
+      datasourceName: `合成连接-${seq}`,
+      datasourceType: isDoris ? 'Doris' : 'PostgreSQL',
+      ip: `node-${seq}.example`,
+      port: isDoris ? 9030 : 5432,
+      database: `db_${seq}`,
+      schema: isDoris ? `db_${seq}` : 'public',
+      username: 'reader',
+      sslMode: 'disable',
+      description: `说明-${seq}`,
+      remark: `备注-${seq}`,
+      validFlag: isDoris ? '0' : '1',
+      projectIds: ['1'],
+      hasPassword: true,
+      createBy: 'fixture',
+      createTime: timestamp,
+      updateBy: 'fixture',
+      updateTime: timestamp
+    }
+  })
+}
+
+function sortRows(items: FixtureRow[], sort: string | null): FixtureRow[] {
+  const direction = sort === 'createTime,asc' ? 1 : -1
+  return [...items].sort((left, right) => {
+    const timeDiff = Date.parse(left.createTime) - Date.parse(right.createTime)
+    if (timeDiff !== 0) return timeDiff * direction
+    return (Number(left.id) - Number(right.id)) * direction
+  })
+}
+
+export type FixtureProject = {
+  id: string
+  name: string
+  managerId: string
+  description: string | null
+  validFlag: '0' | '1'
+  remark: string | null
+  code: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+  schedulerStatus: 'PENDING' | 'UNKNOWN' | 'LINKED' | 'FAILED' | 'LEGACY' | null
+  schedulerCanRecheck: boolean
+  permissions: string[]
+}
+
+export type FixturePerson = {
+  id: string
+  username: string
+  nickname: string
+  phone: string | null
+}
+
 export type StatusMode = 'normal' | 'hold' | { status: number; msg: string }
+export type ListMode = 'normal' | 'hold' | 'fail'
+export type PeopleMode = 'normal' | 'fail' | 'forbidden'
+
+const defaultPeople: FixturePerson[] = [
+  { id: '101', username: 'alice', nickname: '张研', phone: '138****0001' },
+  { id: '102', username: 'bob', nickname: '李数', phone: '139****0002' }
+]
+
+function makeFixtureProject(partial: Partial<FixtureProject> & { id: string; name: string }): FixtureProject {
+  return {
+    managerId: '101',
+    description: null,
+    validFlag: '1',
+    remark: null,
+    code: null,
+    createBy: 'fixture',
+    createTime: '2026-01-01T00:00:00Z',
+    updateBy: 'fixture',
+    updateTime: '2026-01-01T00:00:00Z',
+    schedulerStatus: 'PENDING',
+    schedulerCanRecheck: false,
+    permissions: ['*:*:*'],
+    ...partial
+  }
+}
 
 export async function installFixture(
   page: Page,
@@ -55,20 +163,50 @@ export async function installFixture(
     permissions?: string[]
     twoRows?: boolean
     initialValidFlag?: '0' | '1'
+    initialProjectIds?: string[]
+    multiPageCount?: number
+    initialListMode?: ListMode
+    projects?: Array<Partial<FixtureProject> & { id: string; name: string }>
+    people?: FixturePerson[]
+    peopleMode?: PeopleMode
+    peopleSearchMode?: PeopleMode
   } = {}
 ) {
   const queries: URLSearchParams[] = []
+  const projectQueries: URLSearchParams[] = []
   const saves: Array<{ method: string; body: Record<string, unknown> }> = []
   const statusChanges: Array<{ method: string; path: string; body: Record<string, unknown> }> = []
   const metadataUrls: string[] = []
   let popupAttempts = 0
-  const rows = options.twoRows
-    ? [
-        { ...source, validFlag: options.initialValidFlag ?? source.validFlag, projectIds: [...source.projectIds] },
-        { ...dorisSource, projectIds: [...dorisSource.projectIds] }
-      ]
-    : [{ ...source, validFlag: options.initialValidFlag ?? source.validFlag, projectIds: [...source.projectIds] }]
+  const initialSourceProjects = options.initialProjectIds ?? source.projectIds
+  let rows: FixtureRow[] =
+    options.multiPageCount !== undefined
+      ? buildMultiPageRows(options.multiPageCount)
+      : options.twoRows
+        ? [
+            {
+              ...source,
+              validFlag: options.initialValidFlag ?? source.validFlag,
+              projectIds: [...initialSourceProjects]
+            },
+            { ...dorisSource, projectIds: [...dorisSource.projectIds] }
+          ]
+        : [
+            {
+              ...source,
+              validFlag: options.initialValidFlag ?? source.validFlag,
+              projectIds: [...initialSourceProjects]
+            }
+          ]
+  const projectRows: FixtureProject[] = (options.projects ?? [{ id: '1', name: '项目甲', managerId: '101' }]).map(
+    makeFixtureProject
+  )
+  const peopleRows: FixturePerson[] = (options.people ?? defaultPeople).map(person => ({ ...person }))
+  let peopleMode: PeopleMode = options.peopleMode ?? 'normal'
+  let peopleSearchMode: PeopleMode | null = options.peopleSearchMode ?? null
   let detail = rows[0]
+  let listMode: ListMode = options.initialListMode ?? 'normal'
+  let releaseList: (() => void) | undefined
   let detailMode: 'normal' | 'hold' | 'fail' = 'normal'
   let detailRequests = 0
   let releaseDetail: (() => void) | undefined
@@ -115,10 +253,53 @@ export async function installFixture(
       popupAttempts += 1
       return route.abort('blockedbyclient')
     }
-    if (url.pathname === '/api/wdata/projects/current')
+    if (url.pathname === '/api/wdata/projects/current' && request.method() === 'GET') {
+      projectQueries.push(url.searchParams)
+      const projectName = url.searchParams.get('name')?.trim().toLowerCase() ?? ''
+      const managerId = url.searchParams.get('managerId')?.trim() ?? ''
+      const pageNum = Math.max(Number(url.searchParams.get('page') ?? '1') || 1, 1)
+      const pageSize = Math.max(Number(url.searchParams.get('size') ?? '100') || 100, 1)
+      const filtered = projectRows.filter(
+        project =>
+          (!projectName || project.name.toLowerCase().includes(projectName)) &&
+          (!managerId || project.managerId === managerId)
+      )
+      const start = (pageNum - 1) * pageSize
+      const sliced = filtered.slice(start, start + pageSize).map(project => ({ ...project }))
       return route.fulfill({
-        json: { success: true, data: { list: [{ id: '1', name: '项目甲', permissions: ['*:*:*'] }], total: 1 } }
+        json: { success: true, data: { list: sliced, total: filtered.length } }
       })
+    }
+    if (url.pathname === '/api/wdata-identity/users/lookup' && request.method() === 'GET') {
+      if (peopleMode === 'forbidden')
+        return route.fulfill({ status: 403, json: { success: false, code: '403', msg: '拒绝访问' } })
+      if (peopleMode === 'fail')
+        return route.fulfill({ status: 500, json: { success: false, code: '500', msg: '人员查询失败' } })
+      const requestedIds = new Set(
+        (url.searchParams.get('ids') ?? '')
+          .split(',')
+          .map(item => item.trim())
+          .filter(Boolean)
+      )
+      const matched = peopleRows.filter(person => requestedIds.has(person.id)).map(person => ({ ...person }))
+      return route.fulfill({ json: { success: true, data: matched } })
+    }
+    if (url.pathname === '/api/wdata-identity/users' && request.method() === 'GET') {
+      const effectiveSearchMode = peopleSearchMode ?? peopleMode
+      if (effectiveSearchMode === 'forbidden')
+        return route.fulfill({ status: 403, json: { success: false, code: '403', msg: '拒绝访问' } })
+      if (effectiveSearchMode === 'fail')
+        return route.fulfill({ status: 500, json: { success: false, code: '500', msg: '人员查询失败' } })
+      const keyword = (url.searchParams.get('keyword') ?? '').trim().toLowerCase()
+      const pageNum = Math.max(Number(url.searchParams.get('page') ?? '1') || 1, 1)
+      const matched = peopleRows.filter(
+        person =>
+          !keyword || person.username.toLowerCase().includes(keyword) || person.nickname.toLowerCase().includes(keyword)
+      )
+      const start = (pageNum - 1) * 20
+      const sliced = matched.slice(start, start + 20).map(person => ({ ...person }))
+      return route.fulfill({ json: { success: true, data: { list: sliced, total: matched.length } } })
+    }
     if (url.pathname === '/api/wdata/datasources/test') {
       if (options.failTest)
         return route.fulfill({ status: 400, json: { success: false, code: '400', msg: '测试失败' } })
@@ -126,16 +307,30 @@ export async function installFixture(
     }
     if (url.pathname === '/api/wdata/datasources' && request.method() === 'GET') {
       queries.push(url.searchParams)
+      if (listMode === 'hold') {
+        await new Promise<void>(resolve => {
+          releaseList = resolve
+        })
+      }
+      if (listMode === 'fail') {
+        return route.fulfill({ status: 500, json: { success: false, code: '500', msg: '列表加载失败' } })
+      }
       const type = url.searchParams.get('datasourceType')
       const name = url.searchParams.get('name')
-      if (options.twoRows) {
-        const filtered = rows
-          .filter(item => (!type || item.datasourceType === type) && (!name || item.datasourceName.includes(name)))
-          .map(item => ({ ...item }))
-        return route.fulfill({ json: { success: true, data: { list: filtered, total: filtered.length } } })
+      const sort = url.searchParams.get('sort')
+      const pageNum = Math.max(Number(url.searchParams.get('page') ?? '1') || 1, 1)
+      const pageSize = Math.max(Number(url.searchParams.get('size') ?? '10') || 10, 1)
+      if (options.multiPageCount !== undefined || options.twoRows) {
+        const filtered = sortRows(
+          rows.filter(item => (!type || item.datasourceType === type) && (!name || item.datasourceName.includes(name))),
+          sort
+        )
+        const start = (pageNum - 1) * pageSize
+        const sliced = filtered.slice(start, start + pageSize).map(item => ({ ...item }))
+        return route.fulfill({ json: { success: true, data: { list: sliced, total: filtered.length } } })
       }
       const total = options.paginated ? (type ? 12 : name ? 24 : 30) : rows.length
-      const list = [{ ...rows[0], datasourceType: type ?? rows[0].datasourceType }]
+      const list = [{ ...rows[0], datasourceType: (type as 'PostgreSQL' | 'Doris' | null) ?? rows[0].datasourceType }]
       return route.fulfill({ json: { success: true, data: { list, total } } })
     }
     if (url.pathname === '/api/wdata/datasources' && request.method() === 'POST') {
@@ -210,9 +405,17 @@ export async function installFixture(
   return {
     saves,
     queries,
+    projectQueries,
     statusChanges,
     metadataUrls,
     popupAttempts: () => popupAttempts,
+    setListMode: (mode: ListMode) => (listMode = mode),
+    releaseList: () => releaseList?.(),
+    removeRow: (id: string) => {
+      rows = rows.filter(item => item.id !== id)
+    },
+    setPeopleMode: (mode: PeopleMode) => (peopleMode = mode),
+    setPeopleSearchMode: (mode: PeopleMode | null) => (peopleSearchMode = mode),
     setDetailMode: (mode: 'normal' | 'hold' | 'fail') => (detailMode = mode),
     detailRequests: () => detailRequests,
     releaseDetail: () => releaseDetail?.(),

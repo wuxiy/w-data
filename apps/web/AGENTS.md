@@ -28,6 +28,7 @@ React 19 / Vite 8 / TypeScript / TanStack Router · Query · Table / Tailwind 4 
 - **新增页面**：在 `src/routes` 下建 `route.tsx`（`createFileRoute`），再到「系统管理 → 菜单」配置菜单，`path` 必须与路由文件的实际 URL 一致。菜单的 `component` 字段不参与路由解析，路由解析只认 `path`（`src/navigation/route-info.ts` 的 `findMenuByPath`），页面组件完全由文件路由决定。
 - **接口调用统一走 `src/lib/http.ts`**，不直接 `fetch`：超时、错误提示、401 刷新、租户 ID 头都在这一层。
 - **组件优先用 `src/components/ui` 已有组件**，不引入第二套 UI 库；图标统一用 `lucide-react`。
+- **查询默认不在挂载时重取**：全局 `QueryClient` 的默认是 `refetchOnMount: false`（`src/lib/query-client.ts`）。抽屉、弹窗或路由每次打开都必须拿到新数据的查询，要显式写 `refetchOnMount: 'always'`，并保留「打开、关闭、更新、重开」的回归；否则同一会话里再次打开会沿用旧缓存。根因记录见 `docs/bugs/02-datasource-detail-stale-project.md`。
 
 ## 验证命令
 
