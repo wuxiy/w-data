@@ -62,6 +62,17 @@ export function deleteDataSource(id: string) {
   return http.del<void>(`/wdata/datasources/${encodeURIComponent(id)}`, datasourceRequest)
 }
 
+export function changeDataSourceStatus(id: string, validFlag: '0' | '1') {
+  return http.patch<void>(
+    `/wdata/datasources/${encodeURIComponent(id)}/status`,
+    { validFlag },
+    {
+      ...datasourceRequest,
+      silent: true
+    }
+  )
+}
+
 export function testDataSource(input: DataSourceInput, id?: string) {
   return http.post<void>(
     '/wdata/datasources/test',

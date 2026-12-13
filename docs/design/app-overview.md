@@ -26,7 +26,7 @@ ContiNew 基础管理（上游功能）：
 w-data 业务页：
 
 - 项目管理：菜单“基础管理 → 项目管理”，路径 `/basic/project`，页面在 `apps/web/src/routes/(main)/(app)/basic/project`，包含项目列表、详情、表单、成员、项目角色与状态开关
-- 数据连接：菜单“数据资产 → 数据连接”，路径 `/asset/datasource`，页面在 `apps/web/src/routes/(main)/(app)/asset/datasource`，包含列表、详情、表单与元数据发现
+- 数据连接：菜单“数据资产 → 数据连接”，路径 `/asset/datasource`，页面在 `apps/web/src/routes/(main)/(app)/asset/datasource`，包含列表、详情、表单、行内启停与元数据发现
 - 项目切换：页头的项目选择器，只列出启用且当前用户有权访问的项目；数据连接的元数据发现以所选项目为上下文
 
 ## 导航模型
@@ -50,7 +50,7 @@ w-data 业务页：
 1. 登录：用户经 ContiNew Admin 登录工作台，会话、租户与平台权限由 Admin 管理。
 2. 项目切换：在页头选择器中选择当前项目；项目的成员或状态变更后，列表会刷新。
 3. 项目管理：同时具备平台权限与项目权限的用户创建、修改、查询、启停、删除项目，维护成员，并为成员分配项目角色。流程与限制见[项目管理](project-management.md)。
-4. 数据源登记：具备数据源平台权限的用户登记 PostgreSQL 或 Doris 连接、测试连接，并把数据源分配给其拥有管理权限的项目。
+4. 数据源登记：具备数据源平台权限的用户登记 PostgreSQL 或 Doris 连接、测试连接、行内启停，并把数据源分配给其拥有管理权限的项目。
 5. 表列发现：在所选项目内，对已分配且启用的数据源发现 Schema、普通表与字段。第 4、5 步的规则与限制见[数据源管理](datasource-management.md)。
 
 每一步由谁可执行，由[角色与权限](roles-and-permissions.md)决定。

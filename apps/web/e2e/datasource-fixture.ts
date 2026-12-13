@@ -21,6 +21,29 @@ const source = {
   updateTime: '2026-01-01T00:00:00Z'
 }
 
+const dorisSource = {
+  id: '32',
+  datasourceName: '分析连接',
+  datasourceType: 'Doris',
+  ip: 'doris.example',
+  port: 9030,
+  database: 'analytics',
+  schema: 'analytics',
+  username: 'olap_reader',
+  sslMode: 'disable',
+  description: 'Doris 测试数据源',
+  remark: '',
+  validFlag: '0',
+  projectIds: ['1'],
+  hasPassword: true,
+  createBy: 'fixture',
+  createTime: '2026-01-02T00:00:00Z',
+  updateBy: 'fixture',
+  updateTime: '2026-01-02T00:00:00Z'
+}
+
+export type StatusMode = 'normal' | 'hold' | { status: number; msg: string }
+
 export async function installFixture(
   page: Page,
   origin: string,
@@ -29,16 +52,29 @@ export async function installFixture(
     failSave?: boolean
     primaryKey?: boolean | null
     paginated?: boolean
+    permissions?: string[]
+    twoRows?: boolean
+    initialValidFlag?: '0' | '1'
   } = {}
 ) {
   const queries: URLSearchParams[] = []
   const saves: Array<{ method: string; body: Record<string, unknown> }> = []
+  const statusChanges: Array<{ method: string; path: string; body: Record<string, unknown> }> = []
   const metadataUrls: string[] = []
   let popupAttempts = 0
-  let detail = { ...source, projectIds: [...source.projectIds] }
+  const rows = options.twoRows
+    ? [
+        { ...source, validFlag: options.initialValidFlag ?? source.validFlag, projectIds: [...source.projectIds] },
+        { ...dorisSource, projectIds: [...dorisSource.projectIds] }
+      ]
+    : [{ ...source, validFlag: options.initialValidFlag ?? source.validFlag, projectIds: [...source.projectIds] }]
+  let detail = rows[0]
   let detailMode: 'normal' | 'hold' | 'fail' = 'normal'
   let detailRequests = 0
   let releaseDetail: (() => void) | undefined
+  let statusMode: StatusMode = 'normal'
+  let releaseStatus: (() => void) | undefined
+  const permissions = options.permissions ?? ['*:*:*']
   await page.addInitScript(() => {
     sessionStorage.setItem('continew.access-token', 'fixture-only-token')
     sessionStorage.setItem('continew.tenant-id', '0')
@@ -52,7 +88,7 @@ export async function installFixture(
       return route.fulfill({
         json: {
           success: true,
-          data: { id: 1, username: 'fixture', nickname: '测试用户', roles: [], permissions: ['*:*:*'] }
+          data: { id: 1, username: 'fixture', nickname: '测试用户', roles: [], permissions }
         }
       })
     if (url.pathname === '/api/auth/user/route')
@@ -92,19 +128,47 @@ export async function installFixture(
       queries.push(url.searchParams)
       const type = url.searchParams.get('datasourceType')
       const name = url.searchParams.get('name')
-      const total = options.paginated ? (type ? 12 : name ? 24 : 30) : 1
-      const list = [{ ...source, datasourceType: type ?? source.datasourceType }]
+      if (options.twoRows) {
+        const filtered = rows
+          .filter(item => (!type || item.datasourceType === type) && (!name || item.datasourceName.includes(name)))
+          .map(item => ({ ...item }))
+        return route.fulfill({ json: { success: true, data: { list: filtered, total: filtered.length } } })
+      }
+      const total = options.paginated ? (type ? 12 : name ? 24 : 30) : rows.length
+      const list = [{ ...rows[0], datasourceType: type ?? rows[0].datasourceType }]
       return route.fulfill({ json: { success: true, data: { list, total } } })
     }
     if (url.pathname === '/api/wdata/datasources' && request.method() === 'POST') {
       saves.push({ method: request.method(), body: request.postDataJSON() })
       return route.fulfill({ json: { success: true, data: { id: '32' } } })
     }
+    const statusMatch = /^\/api\/wdata\/datasources\/([^/]+)\/status$/.exec(url.pathname)
+    if (statusMatch && request.method() === 'PATCH') {
+      const body = request.postDataJSON() as Record<string, unknown>
+      statusChanges.push({ method: request.method(), path: url.pathname, body })
+      if (statusMode === 'hold') {
+        await new Promise<void>(resolve => {
+          releaseStatus = resolve
+        })
+      }
+      if (typeof statusMode === 'object') {
+        return route.fulfill({
+          status: statusMode.status,
+          json: { success: false, code: String(statusMode.status), msg: statusMode.msg }
+        })
+      }
+      const target = rows.find(item => item.id === statusMatch[1])
+      if (target && (body.validFlag === '0' || body.validFlag === '1')) {
+        target.validFlag = body.validFlag
+      }
+      return route.fulfill({ json: { success: true, data: null } })
+    }
     if (url.pathname === '/api/wdata/datasources/31' && request.method() === 'PUT') {
       saves.push({ method: request.method(), body: request.postDataJSON() })
       if (options.failSave)
         return route.fulfill({ status: 500, json: { success: false, code: '500', msg: '保存失败' } })
       detail = { ...detail, projectIds: request.postDataJSON().projectIds }
+      rows[0] = detail
       return route.fulfill({ json: { success: true, data: null } })
     }
     if (url.pathname === '/api/wdata/datasources/31' && request.method() === 'GET') {
@@ -146,10 +210,13 @@ export async function installFixture(
   return {
     saves,
     queries,
+    statusChanges,
     metadataUrls,
     popupAttempts: () => popupAttempts,
     setDetailMode: (mode: 'normal' | 'hold' | 'fail') => (detailMode = mode),
     detailRequests: () => detailRequests,
-    releaseDetail: () => releaseDetail?.()
+    releaseDetail: () => releaseDetail?.(),
+    setStatusMode: (mode: StatusMode) => (statusMode = mode),
+    releaseStatus: () => releaseStatus?.()
   }
 }

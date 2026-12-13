@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -16,6 +17,7 @@ import tech.wdata.datasource.DatasourceModels.Datasource;
 import tech.wdata.datasource.DatasourceModels.Id;
 import tech.wdata.datasource.DatasourceModels.Input;
 import tech.wdata.datasource.DatasourceModels.Page;
+import tech.wdata.datasource.DatasourceModels.StatusInput;
 import tech.wdata.datasource.PgDatasourceConnector.ColumnInfo;
 import tech.wdata.datasource.PgDatasourceConnector.TableInfo;
 import tech.wdata.project.ProjectModels.Result;
@@ -58,6 +60,13 @@ public class DatasourceController {
     @DeleteMapping("/{id}")
     public Result<Void> delete(HttpServletRequest request, @PathVariable("id") long id) {
         service.delete(principal(request), id);
+        return Result.ok(null);
+    }
+
+    @PatchMapping("/{id}/status")
+    public Result<Void> changeStatus(HttpServletRequest request, @PathVariable("id") long id,
+        @Valid @RequestBody StatusInput input) {
+        service.changeStatus(principal(request), id, input.validFlag());
         return Result.ok(null);
     }
 

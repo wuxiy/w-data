@@ -11,7 +11,7 @@ import {
   requireData,
   type Session
 } from './member-api'
-import { discardPageContentOnFailure, responseFailure } from './safe-diagnostics'
+import { discardPageContentOnFailure, fillPasswordSafely, responseFailure } from './safe-diagnostics'
 import { sidebar } from './selectors'
 
 // 一个普通成员会话贯穿全部用例，以验证登录后撤权立即生效。
@@ -35,10 +35,10 @@ const test = base.extend<{ page: Page }, { sharedPage: Page }>({
 test.describe.configure({ mode: 'serial' })
 
 /*
- * WI19：普通成员经真实后端使用数据源的浏览器全流程（11 条，串行、状态前后衔接）。
- * 必须经仓库根的 scripts/isolated-stack.sh 运行：它拉起隔离 Admin（18100）与业务服务（8100），
- * 并导出本文件需要的全部环境变量。准备与清理只经接口、以管理员身份进行；
- * 用例不打印令牌、口令与主密钥。
+ * WI19 / WI47：普通成员经真实后端使用数据源的浏览器全流程（15 条，串行、状态前后衔接）。
+ * 必须经仓库根的 scripts/isolated-stack.sh 或 scripts/isolated-doris-stack.sh 运行：
+ * 它拉起隔离 Admin（18100）与业务服务（8100），并导出本文件需要的全部环境变量。
+ * 准备与清理只经接口、以管理员身份进行；用例不打印令牌、口令与主密钥。
  */
 
 const ADMIN_URL = process.env.WDATA_ADMIN_URL
@@ -470,7 +470,7 @@ test('1 登录与菜单：普通成员只看到数据资产与基础管理', asy
   await expect(sb.getByText('系统管理', { exact: true })).toHaveCount(0)
 })
 
-test('2 列表与按钮：有测试连接、详情、表结构、编辑，没有删除', async ({ page }) => {
+test('2 列表与按钮：有测试连接、详情、表结构、编辑，没有删除，行内状态开关可见', async ({ page }) => {
   await page.goto('/asset/datasource')
   const rowDt = page.getByRole('row').filter({ hasText: state.dtName })
   await expect(rowDt).toBeVisible()
@@ -479,6 +479,14 @@ test('2 列表与按钮：有测试连接、详情、表结构、编辑，没有
   }
   await expect(rowDt.getByRole('button', { name: '删除' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '新增数据连接' })).toBeVisible()
+  const toggleDt = rowDt.getByRole('switch', { name: `${state.dtName}状态` })
+  await expect(toggleDt).toBeVisible()
+  await expect(toggleDt).toBeChecked()
+  const rowDu = page.getByRole('row').filter({ hasText: state.duName })
+  await expect(rowDu).toBeVisible()
+  const toggleDu = rowDu.getByRole('switch', { name: `${state.duName}状态` })
+  await expect(toggleDu).toBeVisible()
+  await expect(toggleDu).not.toBeChecked()
 })
 
 test('3 新增：自动测试失败后只能停用保存', async ({ page }) => {
@@ -500,7 +508,9 @@ test('3 新增：自动测试失败后只能停用保存', async ({ page }) => {
   await expect(page.getByText('数据连接已创建')).toBeVisible()
   const row = page.getByRole('row').filter({ hasText: state.m1Name })
   await expect(row).toBeVisible()
-  await expect(row).toContainText('停用')
+  const toggleM1 = row.getByRole('switch', { name: `${state.m1Name}状态` })
+  await expect(toggleM1).toBeVisible()
+  await expect(toggleM1).not.toBeChecked()
   const list = await apiCall(
     BUSINESS_URL!,
     state.admin!,
@@ -614,7 +624,28 @@ test('7 元数据发现的项目范围：下拉只有 P1，按 P3 直接调用�
   expect(res.status).toBe(404)
 })
 
-test('8 撤销项目授权即时生效：移出 P1 后下拉不再可选，直接调用返回 404', async ({ page }) => {
+test('8 行内停用越权：只有查询角色时停用 D_t 返回 403 并回拨', async ({ page }) => {
+  await page.goto('/asset/datasource')
+  const toggleDt = page.getByRole('switch', { name: `${state.dtName}状态` })
+  await expect(toggleDt).toBeChecked()
+  await toggleDt.click()
+  const rejected = page.waitForResponse(
+    response =>
+      response.request().method() === 'PATCH' && response.url().includes(`/wdata/datasources/${state.dtId}/status`)
+  )
+  await page.getByRole('alertdialog').getByRole('button', { name: '停用', exact: true }).click()
+  expect((await rejected).status()).toBe(403)
+  await expect(page.getByText('没有项目操作权限')).toBeVisible()
+  await expect(toggleDt).toBeChecked()
+
+  const member = await memberSession(page)
+  const direct = await apiCall(BUSINESS_URL!, member, 'PATCH', `/wdata/datasources/${state.dtId}/status`, {
+    validFlag: '0'
+  })
+  expect(direct.status).toBe(403)
+})
+
+test('9 撤销项目授权即时生效：移出 P1 后下拉不再可选，直接调用返回 404', async ({ page }) => {
   const removed = await apiCall(
     BUSINESS_URL!,
     state.admin!,
@@ -636,9 +667,13 @@ test('8 撤销项目授权即时生效：移出 P1 后下拉不再可选，直�
     `/wdata/datasources/${state.dtId}/schemas?projectId=${state.p1}`
   )
   expect(res.status).toBe(404)
+  const statusRes = await apiCall(BUSINESS_URL!, member, 'PATCH', `/wdata/datasources/${state.dtId}/status`, {
+    validFlag: '0'
+  })
+  expect(statusRes.status).toBe(404)
 })
 
-test('9 他人未分配的数据源：编辑保存被拒（403），详情仍是原值', async ({ page }) => {
+test('10 他人未分配的数据源：编辑保存被拒（403），详情仍是原值', async ({ page }) => {
   await page.goto('/asset/datasource')
   const rowDu = page.getByRole('row').filter({ hasText: state.duName })
   await expect(rowDu).toBeVisible()
@@ -659,7 +694,28 @@ test('9 他人未分配的数据源：编辑保存被拒（403），详情仍是
   await dialog.getByRole('button', { name: '关闭' }).click()
 })
 
-test('10 自己未分配的数据源：改名保存成功', async ({ page }) => {
+test('11 他人未分配的数据源：行内启用返回 403 并回拨，直接停用同样 403', async ({ page }) => {
+  await page.goto('/asset/datasource')
+  const toggleDu = page.getByRole('switch', { name: `${state.duName}状态` })
+  await expect(toggleDu).not.toBeChecked()
+  await toggleDu.click()
+  const rejected = page.waitForResponse(
+    response =>
+      response.request().method() === 'PATCH' && response.url().includes(`/wdata/datasources/${state.duId}/status`)
+  )
+  await page.getByRole('alertdialog').getByRole('button', { name: '启用', exact: true }).click()
+  expect((await rejected).status()).toBe(403)
+  await expect(page.getByText('未分配的数据源仅允许创建者管理')).toBeVisible()
+  await expect(toggleDu).not.toBeChecked()
+
+  const member = await memberSession(page)
+  const directDisable = await apiCall(BUSINESS_URL!, member, 'PATCH', `/wdata/datasources/${state.duId}/status`, {
+    validFlag: '0'
+  })
+  expect(directDisable.status).toBe(403)
+})
+
+test('12 自己未分配的数据源：改名保存成功', async ({ page }) => {
   await page.goto('/asset/datasource')
   const row = page.getByRole('row').filter({ hasText: state.m1Name })
   await expect(row).toBeVisible()
@@ -670,7 +726,77 @@ test('10 自己未分配的数据源：改名保存成功', async ({ page }) => 
   await expect(page.getByRole('row').filter({ hasText: state.m1Renamed })).toBeVisible()
 })
 
-test('11 平台权限收回即时生效：按钮消失，直接调用新增返回 403', async ({ page }) => {
+test('13 口令错误的数据源：行内启用弹出警告框并回拨，列表接口仍为停用', async ({ page }) => {
+  await page.goto('/asset/datasource')
+  const toggleM1 = page.getByRole('switch', { name: `${state.m1Renamed}状态` })
+  await expect(toggleM1).not.toBeChecked()
+  await toggleM1.click()
+  const failed = page.waitForResponse(
+    response =>
+      response.request().method() === 'PATCH' && response.url().includes(`/wdata/datasources/${state.m1Id}/status`)
+  )
+  await page.getByRole('alertdialog').getByRole('button', { name: '启用', exact: true }).click()
+  expect((await failed).status()).toBe(502)
+  const alert = page.getByRole('alertdialog')
+  await expect(alert).toBeVisible()
+  await expect(alert.getByText('数据连接', { exact: true })).toBeVisible()
+  await expect(alert.getByText('数据连接启动失败，请查看数据库连接信息', { exact: true })).toBeVisible()
+  await alert.getByRole('button', { name: '确定', exact: true }).click()
+  await expect(alert).toHaveCount(0)
+  await expect(toggleM1).not.toBeChecked()
+
+  const list = await apiCall(
+    BUSINESS_URL!,
+    await memberSession(page),
+    'GET',
+    `/wdata/datasources?page=1&size=20&name=${encodeURIComponent(state.m1Renamed)}`
+  )
+  expect(list.status).toBe(200)
+  const found = ((list.envelope?.data as { list: DataSourceRecord[] } | undefined)?.list ?? []).find(
+    item => item.id === state.m1Id
+  )
+  expect(found?.validFlag).toBe('0')
+})
+
+test('14 更正口令后：行内启用与停用均成功', async ({ page }) => {
+  await page.goto('/asset/datasource')
+  const row = page.getByRole('row').filter({ hasText: state.m1Renamed })
+  await row.getByRole('button', { name: '编辑' }).click()
+  const edit = page.getByRole('dialog', { name: '编辑数据连接' })
+  await fillPasswordSafely(edit.getByLabel('密码', { exact: true }), process.env.WDATA_E2E_TARGET_PASSWORD!)
+  await expect(edit.getByLabel('状态', { exact: true })).toHaveValue('0')
+  await edit.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(edit).toHaveCount(0)
+  await expect(page.getByText('数据连接已更新')).toBeVisible()
+
+  const toggleM1 = row.getByRole('switch', { name: `${state.m1Renamed}状态` })
+  await expect(toggleM1).not.toBeChecked()
+  await toggleM1.click()
+  const enableResponse = page.waitForResponse(
+    response =>
+      response.request().method() === 'PATCH' && response.url().includes(`/wdata/datasources/${state.m1Id}/status`)
+  )
+  await page.getByRole('alertdialog').getByRole('button', { name: '启用', exact: true }).click()
+  const enabled = await enableResponse
+  expect(enabled.request().postDataJSON()).toEqual({ validFlag: '1' })
+  expect(enabled.status()).toBe(200)
+  await expect(page.getByText('数据连接已启用')).toBeVisible()
+  await expect(toggleM1).toBeChecked()
+
+  await toggleM1.click()
+  const disableResponse = page.waitForResponse(
+    response =>
+      response.request().method() === 'PATCH' && response.url().includes(`/wdata/datasources/${state.m1Id}/status`)
+  )
+  await page.getByRole('alertdialog').getByRole('button', { name: '停用', exact: true }).click()
+  const disabled = await disableResponse
+  expect(disabled.request().postDataJSON()).toEqual({ validFlag: '0' })
+  expect(disabled.status()).toBe(200)
+  await expect(page.getByText('数据连接已停用')).toBeVisible()
+  await expect(toggleM1).not.toBeChecked()
+})
+
+test('15 平台权限收回即时生效：按钮消失、行内开关禁用，直接调用返回 403', async ({ page }) => {
   const res = await apiCall(ADMIN_URL!, state.admin!, 'PATCH', `/system/user/${state.memberId}/role`, {
     roleIds: [state.roleB]
   })
@@ -685,6 +811,13 @@ test('11 平台权限收回即时生效：按钮消失，直接调用新增返�
   await expect(rowDt.getByRole('button', { name: '编辑' })).toHaveCount(0)
   await expect(rowDt.getByRole('button', { name: '详情' })).toBeVisible()
   await expect(rowDt.getByRole('button', { name: '表结构' })).toBeVisible()
+  for (const name of [state.dtName, state.duName, state.m1Renamed]) {
+    const toggle = page.getByRole('switch', { name: `${name}状态` })
+    await expect(toggle).toBeVisible()
+    await expect(toggle).toBeDisabled()
+    await toggle.click({ force: true })
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  }
 
   const member = await memberSession(page)
   const probe = await apiCall(
@@ -693,7 +826,7 @@ test('11 平台权限收回即时生效：按钮消失，直接调用新增返�
     'POST',
     '/wdata/datasources',
     datasourceInput({
-      datasourceName: `${PREFIX}probe11`,
+      datasourceName: `${PREFIX}probe15`,
       password: randomBytes(12).toString('hex'),
       description: '权限收回后的新增探测',
       validFlag: '0',
@@ -701,4 +834,8 @@ test('11 平台权限收回即时生效：按钮消失，直接调用新增返�
     })
   )
   expect(probe.status).toBe(403)
+  const statusProbe = await apiCall(BUSINESS_URL!, member, 'PATCH', `/wdata/datasources/${state.m1Id}/status`, {
+    validFlag: '1'
+  })
+  expect(statusProbe.status).toBe(403)
 })

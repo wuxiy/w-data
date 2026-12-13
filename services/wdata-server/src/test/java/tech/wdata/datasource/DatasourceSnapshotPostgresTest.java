@@ -2,6 +2,7 @@ package tech.wdata.datasource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -111,35 +112,57 @@ class DatasourceSnapshotPostgresTest {
     }
 
     @Test
+    void enableStatusUsesThePasswordFromTheSameSnapshotAsTheOldTarget() throws Exception {
+        runRotationRace(Operation.ENABLE);
+    }
+
+    @Test
+    void disableStatusRejectsStaleVersionWithoutNetworkCall() throws Exception {
+        runRotationRace(Operation.DISABLE);
+    }
+
+    @Test
     void nonMemberIsRejectedBeforeCredentialDecryption() {
         long project = createProject();
-        long id = Long.parseLong(service.create(owner, input(null, "old.example", OLD_PASSWORD, project)));
+        long id = Long.parseLong(service.create(owner, input(null, "old.example", OLD_PASSWORD, project, "1")));
+        long disabledId = Long.parseLong(service.create(owner,
+            new Input(null, "凭据并发禁用源", "PostgreSQL", "disabled.example", 5432, "test_db", "public",
+                "reader", OLD_PASSWORD, "require", "隔离测试", null, "0", List.of(Long.toString(project)))));
         DatasourceSecrets observedSecrets = spy(secrets);
         DatasourceService observed = new DatasourceService(jdbc, transactions, access, observedSecrets, connector);
         Principal outsider = principal(22);
         assertEquals(404, assertThrows(ResponseStatusException.class,
-            () -> observed.test(outsider, input(Long.toString(id), "old.example", null, project)))
+            () -> observed.test(outsider, input(Long.toString(id), "old.example", null, project, "1")))
             .getStatusCode().value());
         int snapshotsBefore = jdbc.snapshotReads.get();
         assertEquals(404, assertThrows(ResponseStatusException.class,
-            () -> observed.update(outsider, id, input(Long.toString(id), "old.example", null, project)))
+            () -> observed.update(outsider, id, input(Long.toString(id), "old.example", null, project, "1")))
             .getStatusCode().value());
         assertEquals(snapshotsBefore + 1, jdbc.snapshotReads.get(), "the protected path must actually read a snapshot");
+        assertEquals(404, assertThrows(ResponseStatusException.class,
+            () -> observed.changeStatus(outsider, id, "0")).getStatusCode().value());
+        assertEquals(snapshotsBefore + 2, jdbc.snapshotReads.get(), "status disable must read a snapshot before rejection");
+        assertEquals(404, assertThrows(ResponseStatusException.class,
+            () -> observed.changeStatus(outsider, disabledId, "1")).getStatusCode().value());
+        assertEquals(snapshotsBefore + 3, jdbc.snapshotReads.get(), "status enable must read a snapshot before rejection");
         assertEquals(404, assertThrows(ResponseStatusException.class,
             () -> observed.schemas(outsider, project, id)).getStatusCode().value());
         verify(observedSecrets, never()).decrypt(anyLong(), anyLong(), any());
     }
 
-    private enum Operation { METADATA, TEST, UPDATE }
+    private enum Operation { METADATA, TEST, UPDATE, ENABLE, DISABLE }
 
     private void runRotationRace(Operation operation) throws Exception {
         long project = createProject();
-        String id = service.create(owner, input(null, "old.example", OLD_PASSWORD, project));
+        String initialFlag = operation == Operation.ENABLE ? "0" : "1";
+        String id = service.create(owner, input(null, "old.example", OLD_PASSWORD, project, initialFlag));
         long source = Long.parseLong(id);
         AtomicReference<ConnectionInfo> seenConnection = new AtomicReference<>();
         AtomicReference<String> seenPassword = new AtomicReference<>();
+        AtomicInteger readerNetworkCalls = new AtomicInteger();
         when(connector.schemas(any(), anyString())).thenAnswer(call -> {
             if (jdbc.isReaderThread()) {
+                readerNetworkCalls.incrementAndGet();
                 seenConnection.set(call.getArgument(0));
                 seenPassword.set(call.getArgument(1));
             }
@@ -147,6 +170,7 @@ class DatasourceSnapshotPostgresTest {
         });
         doAnswer(call -> {
             if (jdbc.isReaderThread()) {
+                readerNetworkCalls.incrementAndGet();
                 seenConnection.set(call.getArgument(0));
                 seenPassword.set(call.getArgument(1));
             }
@@ -158,21 +182,30 @@ class DatasourceSnapshotPostgresTest {
             Future<ResponseStatusException> future = executor.submit(() -> {
                 jdbc.pauseAfterSourceRead();
                 return assertThrows(ResponseStatusException.class, () -> {
-                    Input original = input(id, "old.example", null, project);
+                    Input original = input(id, "old.example", null, project, initialFlag);
                     switch (operation) {
                         case METADATA -> service.schemas(owner, project, source);
                         case TEST -> service.test(owner, original);
                         case UPDATE -> service.update(owner, source, original);
+                        case ENABLE -> service.changeStatus(owner, source, "1");
+                        case DISABLE -> service.changeStatus(owner, source, "0");
                     }
                 });
             });
             assertTrue(jdbc.read.await(10, TimeUnit.SECONDS), "reader did not obtain the source snapshot");
-            service.update(owner, source, input(id, "new.example", NEW_PASSWORD, project));
+            service.update(owner, source, input(id, "new.example", NEW_PASSWORD, project, initialFlag));
             jdbc.resume.countDown();
             assertEquals(409, future.get(10, TimeUnit.SECONDS).getStatusCode().value());
-            assertNotNull(seenConnection.get(), "the old-target network operation should have run");
-            assertEquals("old.example", seenConnection.get().host());
-            assertEquals(OLD_PASSWORD, seenPassword.get(), "new credentials must never reach the old target");
+            if (operation == Operation.DISABLE) {
+                assertEquals(0, readerNetworkCalls.get(), "disabling must not run a network operation");
+                assertNull(seenConnection.get(), "disabling must not contact any connection");
+                assertNull(seenPassword.get(), "disabling must not pass credentials to connector");
+            } else {
+                assertNotNull(seenConnection.get(), "the old-target network operation should have run");
+                assertEquals("old.example", seenConnection.get().host());
+                assertEquals(OLD_PASSWORD, seenPassword.get(), "new credentials must never reach the old target");
+            }
+            assertEquals(initialFlag, service.get(owner, source).validFlag());
         } finally {
             jdbc.resume.countDown();
             executor.shutdownNow();
@@ -185,9 +218,9 @@ class DatasourceSnapshotPostgresTest {
         return Long.parseLong(id);
     }
 
-    private static Input input(String id, String host, String password, long project) {
+    private static Input input(String id, String host, String password, long project, String validFlag) {
         return new Input(id, "凭据并发源", "PostgreSQL", host, 5432, "test_db", "public", "reader",
-            password, "require", "隔离测试", null, "1", List.of(Long.toString(project)));
+            password, "require", "隔离测试", null, validFlag, List.of(Long.toString(project)));
     }
 
     private Principal principal(long userId) {

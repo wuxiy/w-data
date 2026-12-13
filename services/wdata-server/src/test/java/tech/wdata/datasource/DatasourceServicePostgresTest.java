@@ -3,6 +3,8 @@ package tech.wdata.datasource;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -18,24 +20,31 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import tech.wdata.datasource.DatasourceModels.Datasource;
 import tech.wdata.datasource.DatasourceModels.Input;
 import tech.wdata.datasource.PgDatasourceConnector.ColumnInfo;
 import tech.wdata.datasource.PgDatasourceConnector.TableInfo;
+import tech.wdata.project.ApiExceptionHandler;
 import tech.wdata.project.ProjectAccess;
 import tech.wdata.project.ProjectModels.ProjectInput;
+import tech.wdata.project.ProjectModels.ProjectRole;
 import tech.wdata.project.ProjectModels.RoleInput;
 import tech.wdata.project.ProjectRoleService;
 import tech.wdata.project.ProjectService;
 import tech.wdata.security.IdentityClient;
 import tech.wdata.security.IdentityClient.Person;
 import tech.wdata.security.IdentityClient.Principal;
+import tech.wdata.security.IdentityFilter;
 
 @EnabledIfEnvironmentVariable(named = "WDATA_TEST_DB_URL", matches = ".+")
 class DatasourceServicePostgresTest {
@@ -55,6 +64,7 @@ class DatasourceServicePostgresTest {
     private DatasourceService service;
     private DatasourceSecrets secrets;
     private PgDatasourceConnector connector;
+    private DorisDatasourceConnector doris;
     private Principal owner;
     private Principal member;
 
@@ -75,7 +85,8 @@ class DatasourceServicePostgresTest {
         secrets = new DatasourceSecrets(Base64.getEncoder().encodeToString(
             "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8)));
         connector = mock(PgDatasourceConnector.class);
-        service = new DatasourceService(jdbc, transactions, access, secrets, connector);
+        doris = mock(DorisDatasourceConnector.class);
+        service = new DatasourceService(jdbc, transactions, access, secrets, connector, doris);
         owner = principal(11, tenant, PLATFORM);
         member = principal(22, tenant, PLATFORM);
     }
@@ -418,6 +429,207 @@ class DatasourceServicePostgresTest {
         assertEquals(404, status(() -> service.columns(owner, project, source, "private", "orders")));
     }
 
+    @Test
+    void changeStatusEnablesDisablesAndPreservesFieldsForPgAndDoris() {
+        long project = createProject(owner);
+        String pgId = service.create(owner, sample(null, "行内PG", PASSWORD, "0", project));
+        long pg = Long.parseLong(pgId);
+        byte[] pgSecretBefore = ciphertext(tenant, pgId);
+        String pgConfigBefore = config(tenant, pgId);
+        long pgVersionBefore = version(tenant, pgId);
+
+        Set<String> withoutTest = new HashSet<>(PLATFORM);
+        withoutTest.remove("da:dataSource:test");
+        Principal noTest = principal(11, tenant, withoutTest);
+        assertEquals(403, status(() -> service.changeStatus(noTest, pg, "1")));
+        verifyNoInteractions(connector, doris);
+
+        doThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "数据源连接或元数据读取失败"))
+            .when(connector).test(any(), anyString());
+        assertEquals(502, status(() -> service.changeStatus(owner, pg, "1")));
+        assertEquals("0", service.get(owner, pg).validFlag());
+        assertEquals(pgVersionBefore, version(tenant, pgId));
+        reset(connector);
+
+        service.changeStatus(owner, pg, "1");
+        Datasource pgEnabled = service.get(owner, pg);
+        assertEquals("1", pgEnabled.validFlag());
+        assertEquals(pgVersionBefore + 1, version(tenant, pgId));
+        verify(connector).test(any(), eq(PASSWORD));
+        verifyNoInteractions(doris);
+        assertEquals("行内PG", pgEnabled.datasourceName());
+        assertEquals(pgConfigBefore, config(tenant, pgId));
+        assertArrayEquals(pgSecretBefore, ciphertext(tenant, pgId));
+        assertEquals(List.of(Long.toString(project)), pgEnabled.projectIds());
+
+        reset(connector);
+        service.changeStatus(owner, pg, "1");
+        assertEquals("1", service.get(owner, pg).validFlag());
+        assertEquals(pgVersionBefore + 1, version(tenant, pgId));
+        verifyNoInteractions(connector, doris);
+
+        service.changeStatus(owner, pg, "0");
+        Datasource pgDisabled = service.get(owner, pg);
+        assertEquals("0", pgDisabled.validFlag());
+        assertEquals(pgVersionBefore + 2, version(tenant, pgId));
+        verifyNoInteractions(connector, doris);
+        assertEquals("行内PG", pgDisabled.datasourceName());
+        assertEquals(pgConfigBefore, config(tenant, pgId));
+        assertArrayEquals(pgSecretBefore, ciphertext(tenant, pgId));
+        assertEquals(List.of(Long.toString(project)), pgDisabled.projectIds());
+
+        service.changeStatus(owner, pg, "0");
+        assertEquals(pgVersionBefore + 2, version(tenant, pgId));
+        verifyNoInteractions(connector, doris);
+
+        String dorisId = service.create(owner, dorisSample("行内Doris", PASSWORD, "0", project));
+        long dorisSource = Long.parseLong(dorisId);
+        byte[] dorisSecretBefore = ciphertext(tenant, dorisId);
+        String dorisConfigBefore = config(tenant, dorisId);
+        long dorisVersionBefore = version(tenant, dorisId);
+
+        assertEquals(403, status(() -> service.changeStatus(noTest, dorisSource, "1")));
+        verifyNoInteractions(connector, doris);
+
+        doThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "数据源连接或元数据读取失败"))
+            .when(doris).test(any(), anyString());
+        assertEquals(502, status(() -> service.changeStatus(owner, dorisSource, "1")));
+        assertEquals("0", service.get(owner, dorisSource).validFlag());
+        assertEquals(dorisVersionBefore, version(tenant, dorisId));
+        reset(doris);
+
+        service.changeStatus(owner, dorisSource, "1");
+        Datasource dorisEnabled = service.get(owner, dorisSource);
+        assertEquals("1", dorisEnabled.validFlag());
+        assertEquals(dorisVersionBefore + 1, version(tenant, dorisId));
+        verify(doris).test(any(), eq(PASSWORD));
+        verifyNoInteractions(connector);
+        assertEquals("行内Doris", dorisEnabled.datasourceName());
+        assertEquals(dorisConfigBefore, config(tenant, dorisId));
+        assertArrayEquals(dorisSecretBefore, ciphertext(tenant, dorisId));
+        assertEquals(List.of(Long.toString(project)), dorisEnabled.projectIds());
+
+        reset(doris);
+        service.changeStatus(owner, dorisSource, "0");
+        Datasource dorisDisabled = service.get(owner, dorisSource);
+        assertEquals("0", dorisDisabled.validFlag());
+        assertEquals(dorisVersionBefore + 2, version(tenant, dorisId));
+        verifyNoInteractions(connector, doris);
+        assertEquals("行内Doris", dorisDisabled.datasourceName());
+        assertEquals(dorisConfigBefore, config(tenant, dorisId));
+        assertArrayEquals(dorisSecretBefore, ciphertext(tenant, dorisId));
+        assertEquals(List.of(Long.toString(project)), dorisDisabled.projectIds());
+    }
+
+    @Test
+    void changeStatusEnforcesOwnershipProjectScopeAndTenantIsolation() {
+        String unassignedId = service.create(owner, sample(null, "未分配启停", PASSWORD, "1"));
+        reset(connector);
+        long unassigned = Long.parseLong(unassignedId);
+        String unassignedDorisId = service.create(owner, dorisSample("未分配Doris", PASSWORD, "0"));
+        long unassignedDoris = Long.parseLong(unassignedDorisId);
+        Principal other = principal(22, tenant, PLATFORM);
+        Principal otherTenant = principal(11, tenant + 1, PLATFORM);
+        Principal superAdmin = new Principal(33, tenant, "test-admin", true, Set.of(), "Bearer test",
+            Long.toString(tenant));
+
+        assertEquals(403, status(() -> service.changeStatus(other, unassigned, "0")));
+        assertEquals(403, status(() -> service.changeStatus(other, unassignedDoris, "1")));
+        assertEquals(404, status(() -> service.changeStatus(otherTenant, unassigned, "0")));
+        assertEquals(404, status(() -> service.changeStatus(otherTenant, unassignedDoris, "1")));
+        verifyNoInteractions(connector, doris);
+
+        service.changeStatus(superAdmin, unassigned, "0");
+        assertEquals("0", service.get(owner, unassigned).validFlag());
+        assertEquals(403, status(() -> service.changeStatus(other, unassigned, "1")));
+        verifyNoInteractions(connector, doris);
+
+        long project = createProject(owner);
+        String pgId = service.create(owner, target(sample(null, "项目PG启停", PASSWORD, "0", project),
+            "project-pg.example", 5432, "reader", PASSWORD, "require"));
+        long pg = Long.parseLong(pgId);
+        String dorisId = service.create(owner, target(dorisSample("项目Doris启停", PASSWORD, "0", project),
+            "project-doris.example", 9030, "doris_reader", PASSWORD, "disable"));
+        long dorisSource = Long.parseLong(dorisId);
+
+        assertEquals(404, status(() -> service.changeStatus(member, pg, "1")));
+        assertEquals(404, status(() -> service.changeStatus(member, dorisSource, "1")));
+        assertEquals(404, status(() -> service.changeStatus(otherTenant, pg, "1")));
+        verifyNoInteractions(connector, doris);
+
+        addReader(project);
+        assertEquals(403, status(() -> service.changeStatus(member, pg, "1")));
+        assertEquals(403, status(() -> service.changeStatus(member, dorisSource, "1")));
+        assertEquals("0", service.get(owner, pg).validFlag());
+        assertEquals("0", service.get(owner, dorisSource).validFlag());
+        verifyNoInteractions(connector, doris);
+    }
+
+    @Test
+    void changeStatusRejectsConcurrentVersionChangeAndAdminRevocation() {
+        long project = createProject(owner);
+        String pgId = service.create(owner, sample(null, "并发版本PG", PASSWORD, "0", project));
+        long pg = Long.parseLong(pgId);
+        doAnswer(invocation -> {
+            jdbc.update("UPDATE da_datasource SET version=version+1 WHERE tenant_id=:tenant AND id=:id",
+                new MapSqlParameterSource("tenant", tenant).addValue("id", pg));
+            return null;
+        }).when(connector).test(any(), anyString());
+        assertEquals(409, status(() -> service.changeStatus(owner, pg, "1")));
+        assertEquals("0", service.get(owner, pg).validFlag());
+        reset(connector);
+
+        addMember(project);
+        Principal superAdmin = new Principal(33, tenant, "test-admin", true, Set.of(), "Bearer test",
+            Long.toString(tenant));
+        String adminRoleId = roles.list(owner, project).stream().filter(ProjectRole::system)
+            .findFirst().orElseThrow().id();
+        inTx(() -> roles.assign(superAdmin, project, 22, List.of(adminRoleId)));
+        String nonAdminRole = inTxResult(() -> roles.create(owner, project, new RoleInput(
+            "数据源分配无管理", "source_assign_only", 3, "0", null,
+            List.of("da:dataSource:query", "da:dataSource:assign"))));
+        String dorisId = service.create(owner, dorisSample("并发撤权Doris", PASSWORD, "0", project));
+        long dorisSource = Long.parseLong(dorisId);
+        doAnswer(invocation -> {
+            inTx(() -> roles.assign(superAdmin, project, 22, List.of(nonAdminRole)));
+            return null;
+        }).when(doris).test(any(), anyString());
+        ResponseStatusException revoked = assertThrows(ResponseStatusException.class,
+            () -> service.changeStatus(member, dorisSource, "1"));
+        assertEquals(403, revoked.getStatusCode().value());
+        assertEquals("需要关联项目的管理员权限", revoked.getReason());
+        assertEquals("0", service.get(owner, dorisSource).validFlag());
+    }
+
+    @Test
+    void changeStatusRejectsInvalidValidFlagViaControllerAndService() throws Exception {
+        String id = service.create(owner, sample(null, "非法状态", PASSWORD, "0"));
+        long source = Long.parseLong(id);
+        long versionBefore = version(tenant, id);
+
+        assertEquals(400, status(() -> service.changeStatus(owner, source, "2")));
+        assertEquals(400, status(() -> service.changeStatus(owner, source, "")));
+        assertEquals(400, status(() -> service.changeStatus(owner, source, null)));
+        assertEquals("0", service.get(owner, source).validFlag());
+        assertEquals(versionBefore, version(tenant, id));
+
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new DatasourceController(service))
+            .setControllerAdvice(new ApiExceptionHandler()).build();
+        for (String body : List.of("{\"validFlag\":\"2\"}", "{\"validFlag\":\"\"}", "{}")) {
+            mvc.perform(patch("/wdata/datasources/{id}/status", source)
+                    .requestAttr(IdentityFilter.PRINCIPAL, owner)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("400"))
+                .andExpect(jsonPath("$.msg").value("表单字段无效，请检查后重试"));
+        }
+        assertEquals("0", service.get(owner, source).validFlag());
+        assertEquals(versionBefore, version(tenant, id));
+        verifyNoInteractions(connector, doris);
+    }
+
     private long createProject(Principal principal) {
         return Long.parseLong(inTxResult(() -> projects.create(principal,
             new ProjectInput("数据源测试", Long.toString(principal.userId()), null, "1", null))));
@@ -458,6 +670,12 @@ class DatasourceServicePostgresTest {
             new MapSqlParameterSource("tenant", ownerTenant).addValue("id", Long.parseLong(id)), String.class);
     }
 
+    private long version(long ownerTenant, String id) {
+        Long value = jdbc.queryForObject("SELECT version FROM da_datasource WHERE tenant_id=:tenant AND id=:id",
+            new MapSqlParameterSource("tenant", ownerTenant).addValue("id", Long.parseLong(id)), Long.class);
+        return value == null ? -1L : value;
+    }
+
     private long count(String query) {
         Long count = jdbc.queryForObject(query, new MapSqlParameterSource("tenant", tenant), Long.class);
         return count == null ? 0L : count;
@@ -467,6 +685,12 @@ class DatasourceServicePostgresTest {
         List<String> ids = Arrays.stream(projectIds).mapToObj(Long::toString).toList();
         return new Input(id, name, "PostgreSQL", "db.example", 5432, "test_db", "public", "reader",
             password, "require", "隔离数据源", null, validFlag, ids);
+    }
+
+    private static Input dorisSample(String name, String password, String validFlag, long... projectIds) {
+        List<String> ids = Arrays.stream(projectIds).mapToObj(Long::toString).toList();
+        return new Input(null, name, "Doris", "doris.example", 9030, "demo_db", "demo_db", "doris_reader",
+            password, "disable", "隔离Doris数据源", null, validFlag, ids);
     }
 
     private static Input target(Input original, String host, int port, String username, String password,

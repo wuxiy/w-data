@@ -22,6 +22,7 @@ import {
 import { DataSourceDetail } from './datasource-detail'
 import { DataSourceForm } from './datasource-form'
 import { DataSourceMetadata } from './datasource-metadata'
+import { DataSourceStatus } from './datasource-status'
 
 function inputForTest(source: DataSource): DataSourceInput {
   return {
@@ -50,10 +51,20 @@ export function DataSourceList() {
   const [detailId, setDetailId] = React.useState<string | null>(null)
   const [deleting, setDeleting] = React.useState<DataSource | null>(null)
   const [metadata, setMetadata] = React.useState<DataSource | null>(null)
+  const [pendingStatus, setPendingStatus] = React.useState<Set<string>>(() => new Set())
   const fullscreen = useFullscreenTransition()
   const { hasPermission } = usePermission()
   const canList = hasPermission('da:dataSource:list')
+  const canEdit = hasPermission('da:dataSource:edit')
   const canTest = hasPermission('da:dataSource:test')
+  const updatePendingStatus = React.useCallback((id: string, pending: boolean) => {
+    setPendingStatus(previous => {
+      const next = new Set(previous)
+      if (pending) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }, [])
   const query = { page, size: 10, name: filter || undefined, datasourceType: type || undefined }
   const sources = useQuery({
     queryKey: ['datasources', query],
@@ -181,11 +192,23 @@ export function DataSourceList() {
                     <TableCell>{source.datasourceType}</TableCell>
                     <TableCell>{source.createBy || '—'}</TableCell>
                     <TableCell>{new Date(source.createTime).toLocaleString()}</TableCell>
-                    <TableCell>{source.validFlag === '1' ? '启用' : '停用'}</TableCell>
+                    <TableCell>
+                      <DataSourceStatus
+                        source={source}
+                        canEdit={canEdit}
+                        canTest={canTest}
+                        onPendingChange={updatePendingStatus}
+                      />
+                    </TableCell>
                     <TableCell className="max-w-36 truncate">{source.remark || '—'}</TableCell>
                     <TableCell>
-                      {canTest && hasPermission('da:dataSource:edit') && (
-                        <Button variant="ghost" size="sm" disabled={test.isPending} onClick={() => test.mutate(source)}>
+                      {canTest && canEdit && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={test.isPending || pendingStatus.has(source.id)}
+                          onClick={() => test.mutate(source)}
+                        >
                           {test.isPending && test.variables?.id === source.id ? '测试中…' : '测试连接'}
                         </Button>
                       )}
@@ -199,13 +222,23 @@ export function DataSourceList() {
                           表结构
                         </Button>
                       )}
-                      {hasPermission('da:dataSource:edit') && (
-                        <Button variant="ghost" size="sm" onClick={() => setFormTarget({ source })}>
+                      {canEdit && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={pendingStatus.has(source.id)}
+                          onClick={() => setFormTarget({ source })}
+                        >
                           编辑
                         </Button>
                       )}
                       {hasPermission('da:dataSource:remove') && (
-                        <Button variant="ghost" size="sm" onClick={() => setDeleting(source)}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={pendingStatus.has(source.id)}
+                          onClick={() => setDeleting(source)}
+                        >
                           删除
                         </Button>
                       )}

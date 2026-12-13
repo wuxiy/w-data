@@ -36,6 +36,8 @@ public final class DatasourceModels {
         String description, String remark, String validFlag, List<String> projectIds,
         boolean hasPassword, String createBy, Instant createTime, String updateBy, Instant updateTime) {}
 
+    public record StatusInput(@NotBlank @Pattern(regexp = "[01]") String validFlag) {}
+
     public record Id(String id) {}
     public record Page<T>(List<T> list, long total) {}
 }

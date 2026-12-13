@@ -207,6 +207,35 @@ public class DatasourceService {
         });
     }
 
+    public void changeStatus(Principal principal, long id, String validFlag) {
+        principal.require("da:dataSource:edit");
+        if (!"0".equals(validFlag) && !"1".equals(validFlag)) throw bad("表单字段无效，请检查后重试");
+        SecretSnapshot snapshot = secretSnapshot(principal, id);
+        Source current = snapshot.source();
+        List<Long> assigned = projectIdsFor(principal, id);
+        requireOwnerWhenUnassigned(principal, current, assigned);
+        checkProjects(principal, assigned, false);
+        if (validFlag.equals(current.validFlag())) return;
+        if ("1".equals(validFlag)) {
+            principal.require("da:dataSource:test");
+            connectorFor(current.type()).test(current.connection(), decrypt(principal, snapshot));
+        }
+        transactions.executeWithoutResult(tx -> {
+            List<Long> before = projectIdsFor(principal, id);
+            checkProjects(principal, before, true);
+            Source locked = source(principal, id, true);
+            requireOwnerWhenUnassigned(principal, locked, before);
+            List<Long> after = projectIdsFor(principal, id);
+            if (!before.equals(after) || locked.version() != current.version() || !assigned.equals(after)) {
+                throw conflict("数据源或项目分配已变化，请刷新后重试");
+            }
+            jdbc.update("UPDATE da_datasource SET valid_flag=:valid,update_by=:actor,updater_id=:user,"
+                + "update_time=CURRENT_TIMESTAMP,version=version+1 "
+                + "WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",
+                args(principal).addValue("id", id).addValue("valid", validFlag));
+        });
+    }
+
     public void test(Principal principal, Input input) {
         principal.require("da:dataSource:test");
         validate(input);

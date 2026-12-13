@@ -259,3 +259,223 @@ test('新建 Doris 仅输入一次库名，切换类型不沿用已通过的连�
     validFlag: '0'
   })
 })
+
+test('行内开关取消不发请求，停用与启用确认后立即关闭弹窗并刷新列表', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin)
+  await page.goto('/asset/datasource')
+  const toggle = page.getByRole('switch', { name: '仓库连接状态' })
+  await expect(toggle).toBeChecked()
+  const initialQueries = fixture.queries.length
+
+  await toggle.click()
+  const cancelDialog = page.getByRole('alertdialog')
+  await expect(cancelDialog).toBeVisible()
+  await expect(cancelDialog.getByText('停用数据连接', { exact: true })).toBeVisible()
+  await expect(cancelDialog.getByText('确认要停用数据连接“仓库连接”吗？')).toBeVisible()
+  await expect(page.locator('[role="switch"][aria-label="仓库连接状态"]')).toHaveAttribute('aria-checked', 'true')
+  await cancelDialog.getByRole('button', { name: '取消' }).click()
+  await expect(cancelDialog).toHaveCount(0)
+  await expect(toggle).toBeChecked()
+  expect(fixture.statusChanges).toHaveLength(0)
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0)
+
+  await toggle.click()
+  const disableDialog = page.getByRole('alertdialog')
+  await disableDialog.getByRole('button', { name: '停用', exact: true }).click()
+  await expect(disableDialog).toHaveCount(0)
+  await expect(page.getByText('数据连接已停用')).toBeVisible()
+  await expect(toggle).not.toBeChecked()
+  await expect.poll(() => fixture.queries.length).toBe(initialQueries + 1)
+  expect(fixture.statusChanges[0]).toEqual({
+    method: 'PATCH',
+    path: '/api/wdata/datasources/31/status',
+    body: { validFlag: '0' }
+  })
+
+  await toggle.click()
+  const enableDialog = page.getByRole('alertdialog')
+  await expect(enableDialog.getByText('启用数据连接', { exact: true })).toBeVisible()
+  await expect(enableDialog.getByText('确认要启用数据连接“仓库连接”吗？')).toBeVisible()
+  await enableDialog.getByRole('button', { name: '启用', exact: true }).click()
+  await expect(enableDialog).toHaveCount(0)
+  await expect(page.getByText('数据连接已启用')).toBeVisible()
+  await expect(toggle).toBeChecked()
+  await expect.poll(() => fixture.queries.length).toBe(initialQueries + 2)
+  expect(fixture.statusChanges[1]).toEqual({
+    method: 'PATCH',
+    path: '/api/wdata/datasources/31/status',
+    body: { validFlag: '1' }
+  })
+})
+
+test('停用与启用被业务规则拒绝（403）时回拨开关并显示服务端提示', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { twoRows: true })
+  fixture.setStatusMode({ status: 403, msg: '需要关联项目的管理员权限' })
+  await page.goto('/asset/datasource')
+  const pgToggle = page.getByRole('switch', { name: '仓库连接状态' })
+  const dorisToggle = page.getByRole('switch', { name: '分析连接状态' })
+  await expect(pgToggle).toBeChecked()
+  await expect(dorisToggle).not.toBeChecked()
+  const queriesBeforeDisable = fixture.queries.length
+
+  await pgToggle.click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '停用', exact: true }).click()
+  await expect(page.getByText('需要关联项目的管理员权限')).toBeVisible()
+  await expect(page.getByText('数据连接已停用')).toHaveCount(0)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(pgToggle).toBeChecked()
+  await expect.poll(() => fixture.queries.length).toBe(queriesBeforeDisable + 1)
+
+  fixture.setStatusMode({ status: 403, msg: '未分配的数据源仅允许创建者管理' })
+  const queriesBeforeEnable = fixture.queries.length
+  await dorisToggle.click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '启用', exact: true }).click()
+  await expect(page.getByText('未分配的数据源仅允许创建者管理')).toBeVisible()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByText('数据连接已启用')).toHaveCount(0)
+  await expect(dorisToggle).not.toBeChecked()
+  await expect.poll(() => fixture.queries.length).toBe(queriesBeforeEnable + 1)
+  expect(fixture.statusChanges).toEqual([
+    { method: 'PATCH', path: '/api/wdata/datasources/31/status', body: { validFlag: '0' } },
+    { method: 'PATCH', path: '/api/wdata/datasources/32/status', body: { validFlag: '1' } }
+  ])
+})
+
+test('启用时连接不通（502）弹出警告框并回拨开关', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { initialValidFlag: '0' })
+  fixture.setStatusMode({ status: 502, msg: '数据源连接或元数据读取失败' })
+  await page.goto('/asset/datasource')
+  const toggle = page.getByRole('switch', { name: '仓库连接状态' })
+  await expect(toggle).not.toBeChecked()
+  const queriesBefore = fixture.queries.length
+
+  await toggle.click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '启用', exact: true }).click()
+  const alert = page.getByRole('alertdialog')
+  await expect(alert).toBeVisible()
+  await expect(alert.getByText('数据连接', { exact: true })).toBeVisible()
+  await expect(alert.getByText('数据连接启动失败，请查看数据库连接信息', { exact: true })).toBeVisible()
+  await expect(alert.getByText('数据源连接或元数据读取失败', { exact: true })).toBeVisible()
+  await alert.getByRole('button', { name: '确定', exact: true }).click()
+  await expect(alert).toHaveCount(0)
+  await expect(toggle).not.toBeChecked()
+  await expect.poll(() => fixture.queries.length).toBe(queriesBefore + 1)
+  expect(fixture.statusChanges[0]).toEqual({
+    method: 'PATCH',
+    path: '/api/wdata/datasources/31/status',
+    body: { validFlag: '1' }
+  })
+})
+
+test('状态变更挂起期间仅禁用当前行开关与写操作按钮，放行后恢复', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { twoRows: true })
+  fixture.setStatusMode('hold')
+  await page.goto('/asset/datasource')
+  const pgRow = page.getByRole('row').filter({ hasText: '仓库连接' })
+  const dorisRow = page.getByRole('row').filter({ hasText: '分析连接' })
+  const pgToggle = pgRow.getByRole('switch', { name: '仓库连接状态' })
+  const dorisToggle = dorisRow.getByRole('switch', { name: '分析连接状态' })
+
+  await pgToggle.click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '停用', exact: true }).click()
+  try {
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+    await expect.poll(() => fixture.statusChanges.length).toBe(1)
+    await expect(pgToggle).toBeDisabled()
+    await expect(pgToggle).not.toBeChecked()
+    await expect(pgRow.getByRole('button', { name: '测试连接' })).toBeDisabled()
+    await expect(pgRow.getByRole('button', { name: '编辑' })).toBeDisabled()
+    await expect(pgRow.getByRole('button', { name: '删除' })).toBeDisabled()
+    await expect(pgRow.getByRole('button', { name: '详情' })).toBeEnabled()
+    await expect(pgRow.getByRole('button', { name: '表结构' })).toBeEnabled()
+
+    await expect(dorisToggle).toBeEnabled()
+    await expect(dorisRow.getByRole('button', { name: '测试连接' })).toBeEnabled()
+    await expect(dorisRow.getByRole('button', { name: '编辑' })).toBeEnabled()
+    await expect(dorisRow.getByRole('button', { name: '删除' })).toBeEnabled()
+  } finally {
+    fixture.releaseStatus()
+  }
+
+  await expect(page.getByText('数据连接已停用')).toBeVisible()
+  await expect(pgToggle).toBeEnabled()
+  await expect(pgToggle).not.toBeChecked()
+  await expect(pgRow.getByRole('button', { name: '测试连接' })).toBeEnabled()
+  await expect(pgRow.getByRole('button', { name: '编辑' })).toBeEnabled()
+  await expect(pgRow.getByRole('button', { name: '删除' })).toBeEnabled()
+})
+
+test('无修改权限时行内开关禁用且点击无效', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, {
+    permissions: ['da:dataSource:list', 'da:dataSource:query']
+  })
+  await page.goto('/asset/datasource')
+  const toggle = page.getByRole('switch', { name: '仓库连接状态' })
+  await expect(toggle).toBeVisible()
+  await expect(toggle).toBeDisabled()
+  await expect(toggle).toBeChecked()
+  await toggle.click({ force: true })
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  expect(fixture.statusChanges).toHaveLength(0)
+})
+
+test('有修改权限但无测试权限时点击启用仅提示，停用仍可用', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, {
+    twoRows: true,
+    permissions: ['da:dataSource:list', 'da:dataSource:query', 'da:dataSource:edit']
+  })
+  await page.goto('/asset/datasource')
+  const dorisToggle = page.getByRole('switch', { name: '分析连接状态' })
+  await expect(dorisToggle).not.toBeChecked()
+  await dorisToggle.click()
+  await expect(page.getByText('启用数据连接需要连接测试权限。')).toBeVisible()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(dorisToggle).not.toBeChecked()
+  expect(fixture.statusChanges).toHaveLength(0)
+
+  const pgToggle = page.getByRole('switch', { name: '仓库连接状态' })
+  await expect(pgToggle).toBeChecked()
+  await pgToggle.click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '停用', exact: true }).click()
+  await expect(page.getByText('数据连接已停用')).toBeVisible()
+  await expect(pgToggle).not.toBeChecked()
+  expect(fixture.statusChanges).toEqual([
+    {
+      method: 'PATCH',
+      path: '/api/wdata/datasources/31/status',
+      body: { validFlag: '0' }
+    }
+  ])
+})
+
+test('PostgreSQL 与 Doris 两类数据源共用同一行内启停路径', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { twoRows: true })
+  await page.goto('/asset/datasource')
+  const pgToggle = page.getByRole('switch', { name: '仓库连接状态' })
+  const dorisToggle = page.getByRole('switch', { name: '分析连接状态' })
+  await expect(pgToggle).toBeChecked()
+  await expect(dorisToggle).not.toBeChecked()
+
+  await pgToggle.click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '停用', exact: true }).click()
+  await expect(pgToggle).not.toBeChecked()
+
+  await pgToggle.click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '启用', exact: true }).click()
+  await expect(pgToggle).toBeChecked()
+
+  await dorisToggle.click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '启用', exact: true }).click()
+  await expect(dorisToggle).toBeChecked()
+
+  await dorisToggle.click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '停用', exact: true }).click()
+  await expect(dorisToggle).not.toBeChecked()
+
+  expect(fixture.statusChanges).toEqual([
+    { method: 'PATCH', path: '/api/wdata/datasources/31/status', body: { validFlag: '0' } },
+    { method: 'PATCH', path: '/api/wdata/datasources/31/status', body: { validFlag: '1' } },
+    { method: 'PATCH', path: '/api/wdata/datasources/32/status', body: { validFlag: '1' } },
+    { method: 'PATCH', path: '/api/wdata/datasources/32/status', body: { validFlag: '0' } }
+  ])
+})
