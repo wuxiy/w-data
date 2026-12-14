@@ -65,9 +65,9 @@ public class DatasourceController {
         return Result.ok(null);
     }
 
-    @DeleteMapping("/{id}")
-    public Result<Void> delete(HttpServletRequest request, @PathVariable("id") long id) {
-        service.delete(principal(request), id);
+    @DeleteMapping("/{ids}")
+    public Result<Void> delete(HttpServletRequest request, @PathVariable("ids") String ids) {
+        service.delete(principal(request), ids);
         return Result.ok(null);
     }
 

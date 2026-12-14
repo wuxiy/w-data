@@ -126,6 +126,7 @@ export type FixturePerson = {
 }
 
 export type StatusMode = 'normal' | 'hold' | { status: number; msg: string }
+export type DeleteMode = 'normal' | 'hold' | { status: number; msg: string }
 export type ListMode = 'normal' | 'hold' | 'fail'
 export type PeopleMode = 'normal' | 'fail' | 'forbidden'
 
@@ -176,6 +177,7 @@ export async function installFixture(
   const projectQueries: URLSearchParams[] = []
   const saves: Array<{ method: string; body: Record<string, unknown> }> = []
   const statusChanges: Array<{ method: string; path: string; body: Record<string, unknown> }> = []
+  const deletes: Array<{ method: string; path: string }> = []
   const metadataUrls: string[] = []
   let popupAttempts = 0
   const initialSourceProjects = options.initialProjectIds ?? source.projectIds
@@ -212,6 +214,8 @@ export async function installFixture(
   let releaseDetail: (() => void) | undefined
   let statusMode: StatusMode = 'normal'
   let releaseStatus: (() => void) | undefined
+  let deleteMode: DeleteMode = 'normal'
+  let releaseDelete: (() => void) | undefined
   const permissions = options.permissions ?? ['*:*:*']
   await page.addInitScript(() => {
     sessionStorage.setItem('continew.access-token', 'fixture-only-token')
@@ -330,7 +334,10 @@ export async function installFixture(
         return route.fulfill({ json: { success: true, data: { list: sliced, total: filtered.length } } })
       }
       const total = options.paginated ? (type ? 12 : name ? 24 : 30) : rows.length
-      const list = [{ ...rows[0], datasourceType: (type as 'PostgreSQL' | 'Doris' | null) ?? rows[0].datasourceType }]
+      // 单行模式下删光以后没有可回显的记录，返回空列表。
+      const list = rows[0]
+        ? [{ ...rows[0], datasourceType: (type as 'PostgreSQL' | 'Doris' | null) ?? rows[0].datasourceType }]
+        : []
       return route.fulfill({ json: { success: true, data: { list, total } } })
     }
     if (url.pathname === '/api/wdata/datasources' && request.method() === 'POST') {
@@ -356,6 +363,25 @@ export async function installFixture(
       if (target && (body.validFlag === '0' || body.validFlag === '1')) {
         target.validFlag = body.validFlag
       }
+      return route.fulfill({ json: { success: true, data: null } })
+    }
+    // DELETE：路径里是逗号连接的编号串；正常模式移除这些记录，保持模式挂起到 releaseDelete，失败模式按给定状态码返回。
+    const deleteMatch = /^\/api\/wdata\/datasources\/([^/]+)$/.exec(url.pathname)
+    if (deleteMatch && request.method() === 'DELETE') {
+      deletes.push({ method: request.method(), path: url.pathname })
+      if (deleteMode === 'hold') {
+        await new Promise<void>(resolve => {
+          releaseDelete = resolve
+        })
+      }
+      if (typeof deleteMode === 'object') {
+        return route.fulfill({
+          status: deleteMode.status,
+          json: { success: false, code: String(deleteMode.status), msg: deleteMode.msg }
+        })
+      }
+      const removed = new Set(deleteMatch[1].split(','))
+      rows = rows.filter(item => !removed.has(item.id))
       return route.fulfill({ json: { success: true, data: null } })
     }
     if (url.pathname === '/api/wdata/datasources/31' && request.method() === 'PUT') {
@@ -407,6 +433,7 @@ export async function installFixture(
     queries,
     projectQueries,
     statusChanges,
+    deletes,
     metadataUrls,
     popupAttempts: () => popupAttempts,
     setListMode: (mode: ListMode) => (listMode = mode),
@@ -420,6 +447,8 @@ export async function installFixture(
     detailRequests: () => detailRequests,
     releaseDetail: () => releaseDetail?.(),
     setStatusMode: (mode: StatusMode) => (statusMode = mode),
-    releaseStatus: () => releaseStatus?.()
+    releaseStatus: () => releaseStatus?.(),
+    setDeleteMode: (mode: DeleteMode) => (deleteMode = mode),
+    releaseDelete: () => releaseDelete?.()
   }
 }

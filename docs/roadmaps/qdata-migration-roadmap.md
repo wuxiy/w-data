@@ -50,7 +50,7 @@ audit-rounds: 0
 - [x] WI18 接入 Doris 数据源，在真实隔离 Doris 验证连接、权限与元数据，保持已有 PostgreSQL 行为；其他数据源类型不迁移 (Owner: `docs/design/datasource-management.md`; deps: WI17, WI46)
 - [x] WI47 对齐数据源列表行内启停操作，覆盖 PostgreSQL 与 Doris 的权限、状态反馈和连接验证 (Owner: `docs/design/datasource-management.md`; deps: WI18; Evidence: `docs/logs/2026/12-13-qdata-migration.md`)
 - [x] WI48 对齐数据源列表列显隐、排序及批量选择，以及项目选择的项目名和负责人筛选、查询重置及项目资料展示 (Owner: `docs/design/datasource-management.md`; deps: WI18; Evidence: `docs/logs/2026/12-13-qdata-migration.md`)
-- [ ] WI49 核对并补齐数据源批量删除契约与关联保护，在获得删除行为所需批准后实施并验证 (Owner: `docs/design/datasource-management.md`; deps: WI48)
+- [x] WI49 核对并补齐数据源批量删除契约与关联保护，在获得删除行为所需批准后实施并验证 (Owner: `docs/design/datasource-management.md`; deps: WI48)
 - [x] WI50 对照并补齐数据源列表接口的过滤、排序和分页条件，按 PostgreSQL 与 Doris 的实际数据模型逐项验证 (Owner: `docs/design/datasource-management.md`; deps: WI18)
 - [ ] WI51 核对数据源新增、修改、详情和连接测试的请求响应差异，补齐尚缺的业务语义并验证，不要求复制旧版接口形状 (Owner: `docs/design/datasource-management.md`; deps: WI18)
 - [x] WI19 普通成员经真实后端使用数据源的浏览器全流程验证 (Owner: `docs/design/datasource-management.md`; deps: WI17; Evidence: `docs/logs/2026/12-11-qdata-migration.md`)（所有者 2026-12-07 决定：原范围里的数据源导入导出按有意不同结案，删除数据源前的任务引用检查归 WI21）
@@ -102,7 +102,7 @@ audit-rounds: 0
 
 ## Current Baseline
 
-- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、qData 1.6.9 固定快照的全量分类基线（WI8）、数据源与资产基础域的逐项对照台账与台账校验脚本（WI39）、工作台消息提示的两处修复与默认套件排除模拟用例（WI36、WI37）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）、数据源两个入口项目语义的裁定落实——研发侧入口有意不另建、休眠守卫移除（WI17）、Doris 数据源接入——登记、连接测试、项目分配与按权限发现表列（WI18）、消息 WebSocket 握手凭证改走子协议并关闭 URL 通道（WI3）、两条 w-data 模拟接口浏览器回归对生产包运行并通过稳定性验证（WI6）、普通成员经真实后端使用数据源的浏览器全流程验证（WI19）、qData 固定对照基线更新至 1.6.11 与数据源域台账重建（WI46）、数据源列表行内启停（WI47）、数据源列表的列显隐、创建时间排序与行多选，以及表单项目选择的筛选、查询重置与资料列（WI48）、数据源列表接口的过滤（多值类型、主机、端口、描述、创建时间单点与闭区间、编号集合）、三列单列排序与分页边界对齐及 PostgreSQL 与 Doris 逐项验证（WI50）。注：WI3、WI6、WI8、WI17、WI18、WI19、WI39、WI46、WI47、WI48 与 WI50 经 AGE 闭环（独立评审、独立执行与闭环审计）；其余勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
+- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、qData 1.6.9 固定快照的全量分类基线（WI8）、数据源与资产基础域的逐项对照台账与台账校验脚本（WI39）、工作台消息提示的两处修复与默认套件排除模拟用例（WI36、WI37）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）、数据源两个入口项目语义的裁定落实——研发侧入口有意不另建、休眠守卫移除（WI17）、Doris 数据源接入——登记、连接测试、项目分配与按权限发现表列（WI18）、消息 WebSocket 握手凭证改走子协议并关闭 URL 通道（WI3）、两条 w-data 模拟接口浏览器回归对生产包运行并通过稳定性验证（WI6）、普通成员经真实后端使用数据源的浏览器全流程验证（WI19）、qData 固定对照基线更新至 1.6.11 与数据源域台账重建（WI46）、数据源列表行内启停（WI47）、数据源列表的列显隐、创建时间排序与行多选，以及表单项目选择的筛选、查询重置与资料列（WI48）、数据源列表接口的过滤（多值类型、主机、端口、描述、创建时间单点与闭区间、编号集合）、三列单列排序与分页边界对齐及 PostgreSQL 与 Doris 逐项验证（WI50）、数据源批量删除契约与关联保护——单条与批量共用同一地址、整批成功或整批失败、保持先解除分配才能删除，以及工具栏「批量删除」（WI49）。注：WI3、WI6、WI8、WI17、WI18、WI19、WI39、WI46、WI47、WI48、WI50 与 WI49 经 AGE 闭环（独立评审、独立执行与闭环审计）；其余勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
 - **未接入**：SeaTunnel、AgentScope，以及面向同步与物化的 Doris 写入链路（数据源的登记、连接测试与只读元数据发现支持 PostgreSQL 与 Doris；其他数据源类型与 qData 的数据源研发侧入口有意不迁移、不另建，见 `docs/design/datasource-management.md`）；远程实验环境——所有者指定的测试服务器上没有发现 DS / Zeta 实验遗留，后续是否在该服务器上重新准备由所有者决定（`docs/testing/2026/12-06.md` 的附录）。
 - **已知未修复**：原实验服务器上保留的测试容器与数据卷状态仍未核实——所有者指定的测试服务器不是当时的实验服务器（WI5）、`project` 与 `scheduler` 两包互相直接读写对方领域内的表（WI35）。
 

@@ -68,7 +68,12 @@ export async function saveDataSource(id: string | null, input: DataSourceInput):
 }
 
 export function deleteDataSource(id: string) {
-  return http.del<void>(`/wdata/datasources/${encodeURIComponent(id)}`, datasourceRequest)
+  return deleteDataSources([id])
+}
+
+/** One request for the whole batch: the server deletes every id or none of them. */
+export function deleteDataSources(ids: string[]) {
+  return http.del<void>(`/wdata/datasources/${ids.map(encodeURIComponent).join(',')}`, datasourceRequest)
 }
 
 export function changeDataSourceStatus(id: string, validFlag: '0' | '1') {

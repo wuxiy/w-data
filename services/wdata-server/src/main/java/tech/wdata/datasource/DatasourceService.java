@@ -327,19 +327,7 @@ public class DatasourceService {
     }
 
     public void delete(Principal principal, long id) {
-        principal.require("da:dataSource:remove");
-        transactions.executeWithoutResult(tx -> {
-            List<Long> snapshot = projectIdsFor(principal, id);
-            if (!snapshot.isEmpty()) throw conflict("请先取消数据源的项目分配");
-            Source current = source(principal, id, true);
-            requireOwnerWhenUnassigned(principal, current, snapshot);
-            if (!projectIdsFor(principal, id).isEmpty()) throw conflict("项目分配已变化，请刷新后重试");
-            jdbc.update("DELETE FROM wdata_datasource_secret WHERE tenant_id=:tenant AND datasource_id=:id",
-                args(principal).addValue("id", id));
-            jdbc.update("UPDATE da_datasource SET del_flag='1',update_by=:actor,updater_id=:user,"
-                + "update_time=CURRENT_TIMESTAMP,version=version+1 WHERE tenant_id=:tenant AND id=:id",
-                args(principal).addValue("id", id));
-        });
+        delete(principal, Long.toString(id));
     }
 
     public void changeStatus(Principal principal, long id, String validFlag) {
@@ -631,6 +619,67 @@ public class DatasourceService {
             .addValue("dbuser", input.username()).addValue("ssl", input.sslMode())
             .addValue("description", input.description()).addValue("remark", input.remark()).addValue("valid", input.validFlag());
     }
+
+    /** Deletes every requested source in one transaction or none of them; a single id keeps the single-delete contract. */
+    public void delete(Principal principal, String ids) {
+        principal.require("da:dataSource:remove");
+        List<Long> targets = parseDeleteIds(ids);
+        transactions.executeWithoutResult(tx -> {
+            List<Map<String, Object>> assigned = assignmentsFor(principal, targets);
+            if (!assigned.isEmpty()) throw conflict(unassignMessage(assigned, targets.size()));
+            // Ascending id order keeps concurrent batches from locking the same sources in opposite orders.
+            List<Source> rows = new ArrayList<>();
+            for (long id : targets) rows.add(source(principal, id, true));
+            for (Source row : rows) requireOwnerWhenUnassigned(principal, row, List.of());
+            // applyProjects writes assignments only while holding the source row lock, so re-read after locking.
+            if (!assignmentsFor(principal, targets).isEmpty()) throw conflict("项目分配已变化，请刷新后重试");
+            for (long id : targets) {
+                jdbc.update("DELETE FROM wdata_datasource_secret WHERE tenant_id=:tenant AND datasource_id=:id",
+                    args(principal).addValue("id", id));
+                jdbc.update("UPDATE da_datasource SET del_flag='1',update_by=:actor,updater_id=:user,"
+                    + "update_time=CURRENT_TIMESTAMP,version=version+1 WHERE tenant_id=:tenant AND id=:id",
+                    args(principal).addValue("id", id));
+            }
+        });
+    }
+
+    private static List<Long> parseDeleteIds(String ids) {
+        String[] parts = ids.split(",", -1);
+        if (parts.length > 100) throw bad("数据源编号无效");
+        Set<Long> parsed = new TreeSet<>();
+        for (String part : parts) {
+            if (!POSITIVE_ID_PATTERN.matcher(part).matches()) throw bad("数据源编号无效");
+            try {
+                parsed.add(Long.parseLong(part));
+            } catch (NumberFormatException ex) {
+                throw bad("数据源编号无效");
+            }
+        }
+        return List.copyOf(parsed);
+    }
+
+    /** Valid project assignments of the given sources, ascending by source and project; the name is null for a deleted source. */
+    private List<Map<String, Object>> assignmentsFor(Principal principal, List<Long> ids) {
+        return jdbc.queryForList("SELECT r.datasource_id, r.project_id, d.datasource_name "
+            + "FROM da_datasource_project_rel r LEFT JOIN da_datasource d "
+            + "ON d.tenant_id=r.tenant_id AND d.id=r.datasource_id AND d.del_flag='0' "
+            + "WHERE r.tenant_id=:tenant AND r.datasource_id IN (:ids) AND r.valid_flag='1' "
+            + "ORDER BY r.datasource_id, r.project_id", args(principal).addValue("ids", ids));
+    }
+
+    /** A single id keeps the original message; a batch names this tenant's assigned sources, at most five. */
+    private static String unassignMessage(List<Map<String, Object>> assigned, int requested) {
+        String plain = "请先取消数据源的项目分配";
+        if (requested == 1) return plain;
+        Set<String> names = new LinkedHashSet<>();
+        for (Map<String, Object> row : assigned) {
+            if (row.get("datasource_name") != null) names.add(row.get("datasource_name").toString());
+        }
+        if (names.isEmpty()) return plain;
+        String shown = String.join("、", names.stream().limit(5).toList());
+        return names.size() > 5 ? plain + "：" + shown + "等 " + names.size() + " 个" : plain + "：" + shown;
+    }
+
     private static ResponseStatusException bad(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }
     private static ResponseStatusException conflict(String message) { return new ResponseStatusException(HttpStatus.CONFLICT, message); }
     private static ResponseStatusException notFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "数据源不存在或无权访问"); }

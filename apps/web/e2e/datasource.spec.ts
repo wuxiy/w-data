@@ -1120,3 +1120,187 @@ test('表单项目选择人员查询瞬态失败时重置可重试，人员查�
   await expect(rowA.getByRole('cell').nth(3)).toHaveText('—')
   await expect(rowA.getByRole('cell').nth(4)).toHaveText('—')
 })
+
+test('批量删除按钮：无选中时禁用，选中后可用，选中含状态变更进行中的记录时禁用并在结束后恢复', async ({
+  page,
+  baseURL
+}) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { twoRows: true })
+  fixture.setStatusMode('hold')
+  await page.goto('/asset/datasource')
+  const batch = page.getByRole('button', { name: '批量删除' })
+  const pgBox = page.getByRole('checkbox', { name: '选择 仓库连接' })
+  const dorisBox = page.getByRole('checkbox', { name: '选择 分析连接' })
+  await expect(page.getByText('已选 0 项', { exact: true })).toBeVisible()
+  await expect(batch).toBeDisabled()
+
+  await pgBox.check()
+  await expect(page.getByText('已选 1 项', { exact: true })).toBeVisible()
+  await expect(batch).toBeEnabled()
+
+  await page.getByRole('switch', { name: '分析连接状态' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '启用', exact: true }).click()
+  try {
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+    await expect.poll(() => fixture.statusChanges.length).toBe(1)
+    // 只选中未在变更的记录时保持可用；选中含状态变更进行中的记录时禁用
+    await expect(batch).toBeEnabled()
+    await dorisBox.check()
+    await expect(page.getByText('已选 2 项', { exact: true })).toBeVisible()
+    await expect(batch).toBeDisabled()
+    await dorisBox.uncheck()
+    await expect(batch).toBeEnabled()
+    await dorisBox.check()
+    await expect(batch).toBeDisabled()
+  } finally {
+    fixture.releaseStatus()
+  }
+  await expect(page.getByText('数据连接已启用')).toBeVisible()
+  await expect(page.getByText('已选 2 项', { exact: true })).toBeVisible()
+  await expect(batch).toBeEnabled()
+  expect(fixture.deletes).toHaveLength(0)
+})
+
+test('没有删除权限时不渲染批量删除按钮', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, {
+    twoRows: true,
+    permissions: ['da:dataSource:list', 'da:dataSource:query', 'da:dataSource:edit']
+  })
+  await page.goto('/asset/datasource')
+  await page.getByRole('checkbox', { name: '选择 仓库连接' }).check()
+  await page.getByRole('checkbox', { name: '选择 分析连接' }).check()
+  await expect(page.getByText('已选 2 项', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '批量删除' })).toHaveCount(0)
+  for (const name of ['仓库连接', '分析连接']) {
+    await expect(page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: '删除' })).toHaveCount(0)
+  }
+  await expect(page.getByRole('button', { name: '新增数据连接' })).toHaveCount(0)
+  expect(fixture.deletes).toHaveLength(0)
+})
+
+test('批量删除确认框显示选中数量，取消后不发请求且选中不变', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { twoRows: true })
+  await page.goto('/asset/datasource')
+  await page.getByRole('checkbox', { name: '选择 仓库连接' }).check()
+  await page.getByRole('checkbox', { name: '选择 分析连接' }).check()
+  await page.getByRole('button', { name: '批量删除' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog.getByText('删除数据连接', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('确定删除选中的 2 项数据连接吗？')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '删除', exact: true })).toBeEnabled()
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(fixture.deletes).toHaveLength(0)
+  await expect(page.getByText('删除成功')).toHaveCount(0)
+  await expect(page.getByText('已选 2 项', { exact: true })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: '选择 仓库连接' })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: '选择 分析连接' })).toBeChecked()
+})
+
+test('批量删除请求进行中禁用取消与确认并显示删除中，放行后完成', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { twoRows: true })
+  fixture.setDeleteMode('hold')
+  await page.goto('/asset/datasource')
+  await page.getByRole('checkbox', { name: '选择 仓库连接' }).check()
+  await page.getByRole('checkbox', { name: '选择 分析连接' }).check()
+  await page.getByRole('button', { name: '批量删除' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await dialog.getByRole('button', { name: '删除', exact: true }).click()
+  try {
+    await expect.poll(() => fixture.deletes.length).toBe(1)
+    await expect(dialog.getByRole('button', { name: '删除中' })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: '取消' })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: '删除', exact: true })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeVisible()
+  } finally {
+    fixture.releaseDelete()
+  }
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('删除成功')).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: '仓库连接' })).toHaveCount(0)
+  await expect(page.getByText('已选 0 项', { exact: true })).toBeVisible()
+})
+
+test('批量删除确认后请求逗号连接的编号，成功后行消失并清空选中', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { twoRows: true })
+  await page.goto('/asset/datasource')
+  // 先勾选编号较大的「分析连接」：请求按当前页的显示顺序拼接编号，与勾选先后无关
+  await page.getByRole('checkbox', { name: '选择 分析连接' }).check()
+  await page.getByRole('checkbox', { name: '选择 仓库连接' }).check()
+  await expect(page.getByText('已选 2 项', { exact: true })).toBeVisible()
+  const deleted = page.waitForResponse(
+    response => response.request().method() === 'DELETE' && response.url().endsWith('/api/wdata/datasources/32,31')
+  )
+  await page.getByRole('button', { name: '批量删除' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '删除', exact: true }).click()
+  expect((await deleted).status()).toBe(200)
+  await expect(page.getByText('删除成功')).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: '仓库连接' })).toHaveCount(0)
+  await expect(page.getByRole('row').filter({ hasText: '分析连接' })).toHaveCount(0)
+  await expect(page.getByText('暂无数据连接')).toBeVisible()
+  await expect(page.getByText('已选 0 项', { exact: true })).toBeVisible()
+  expect(fixture.deletes).toEqual([{ method: 'DELETE', path: '/api/wdata/datasources/32,31' }])
+})
+
+test('批量删除被服务端以 409 拒绝时提示服务端消息，对话框保持打开且行与选中不变', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { twoRows: true })
+  fixture.setDeleteMode({ status: 409, msg: '请先取消数据源的项目分配：仓库连接' })
+  await page.goto('/asset/datasource')
+  await page.getByRole('checkbox', { name: '选择 仓库连接' }).check()
+  await page.getByRole('checkbox', { name: '选择 分析连接' }).check()
+  await page.getByRole('button', { name: '批量删除' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await dialog.getByRole('button', { name: '删除', exact: true }).click()
+  await expect(page.getByText('请先取消数据源的项目分配：仓库连接')).toBeVisible()
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('确定删除选中的 2 项数据连接吗？')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '删除', exact: true })).toBeEnabled()
+  await expect(dialog.getByRole('button', { name: '取消' })).toBeEnabled()
+  // 确认框打开时表格被标记为 aria-hidden，按 DOM 定位行与复选框
+  await expect(page.locator('tbody tr').filter({ hasText: '仓库连接' })).toBeVisible()
+  await expect(page.locator('tbody tr').filter({ hasText: '分析连接' })).toBeVisible()
+  await expect(page.locator('[role="checkbox"][aria-label="选择 仓库连接"]')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('[role="checkbox"][aria-label="选择 分析连接"]')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByText('已选 2 项', { exact: true })).toBeVisible()
+  await expect(page.getByText('删除成功')).toHaveCount(0)
+  expect(fixture.deletes).toEqual([{ method: 'DELETE', path: '/api/wdata/datasources/32,31' }])
+})
+
+test('行内删除确认框显示名称，确认后请求单编号地址且不影响其余选中', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { twoRows: true })
+  await page.goto('/asset/datasource')
+  const pgRow = page.getByRole('row').filter({ hasText: '仓库连接' })
+  await page.getByRole('checkbox', { name: '选择 分析连接' }).check()
+  await expect(page.getByText('已选 1 项', { exact: true })).toBeVisible()
+  await pgRow.getByRole('button', { name: '删除' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog.getByText('删除数据连接', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('确定删除数据连接“仓库连接”吗？')).toBeVisible()
+  const deleted = page.waitForResponse(
+    response => response.request().method() === 'DELETE' && response.url().endsWith('/api/wdata/datasources/31')
+  )
+  await dialog.getByRole('button', { name: '删除', exact: true }).click()
+  expect((await deleted).status()).toBe(200)
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('删除成功')).toBeVisible()
+  await expect(pgRow).toHaveCount(0)
+  await expect(page.getByRole('row').filter({ hasText: '分析连接' })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: '选择 分析连接' })).toBeChecked()
+  await expect(page.getByText('已选 1 项', { exact: true })).toBeVisible()
+  expect(fixture.deletes).toEqual([{ method: 'DELETE', path: '/api/wdata/datasources/31' }])
+})
+
+test('行内删除取消后不发请求', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, { twoRows: true })
+  await page.goto('/asset/datasource')
+  const pgRow = page.getByRole('row').filter({ hasText: '仓库连接' })
+  await pgRow.getByRole('button', { name: '删除' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog.getByText('确定删除数据连接“仓库连接”吗？')).toBeVisible()
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(fixture.deletes).toHaveLength(0)
+  await expect(page.getByText('删除成功')).toHaveCount(0)
+  await expect(pgRow).toBeVisible()
+})

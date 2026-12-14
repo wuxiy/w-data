@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
-import { expect, test as base, type Page } from '@playwright/test'
+import { expect, test as base, type BrowserContext, type Page, type Response } from '@playwright/test'
 
 import {
   apiCall,
@@ -35,7 +35,7 @@ const test = base.extend<{ page: Page }, { sharedPage: Page }>({
 test.describe.configure({ mode: 'serial' })
 
 /*
- * WI19 / WI47 / WI48 / WI50：普通成员经真实后端使用数据源的浏览器全流程（17 条，串行、状态前后衔接）。
+ * WI19 / WI47 / WI48 / WI49 / WI50：普通成员经真实后端使用数据源的浏览器全流程（19 条，串行、状态前后衔接）。
  * 必须经仓库根的 scripts/isolated-stack.sh 或 scripts/isolated-doris-stack.sh 运行：
  * 它拉起隔离 Admin（18100）与业务服务（8100），并导出本文件需要的全部环境变量。
  * 准备与清理只经接口、以管理员身份进行；用例不打印令牌、口令与主密钥。
@@ -1259,6 +1259,329 @@ test('17 列表查询契约：多值类型、主机、端口、描述、创建�
         cleanupErrors.push(`WI50 临时数据源 ${id} 清理返回 HTTP ${del.status}`)
       }
     }
+  }
+  expect(cleanupErrors).toEqual([])
+})
+
+// WI49：批量删除与删除界面在真实后端上的两条串行用例。临时记录一律在 try ... finally 里清理，
+// 清理错误只收集、不在 finally 里抛出；直接调用接口只断言状态码，服务端提示只用 getByText。
+// 能解析为 64 位整数的最大编号：顺序号发不到这里，用作「不存在的编号」。
+const ABSENT_ID = '9223372036854775807'
+// 用例 19 另开管理员浏览器页；失败时同样不让页面内容落盘（原因见上方 afterEach 的说明）。
+// 共享的成员页由上方的 afterEach 处理；Playwright 要求夹具参数写成对象解构，这里用不到夹具。
+let adminPage: Page | null = null
+
+test.afterEach(async ({ page: _page }, testInfo) => {
+  if (adminPage) {
+    await discardPageContentOnFailure(adminPage, testInfo)
+    adminPage = null
+  }
+})
+
+async function createTempProject(admin: AdminSession, name: string): Promise<string> {
+  const project = await requireData(
+    BUSINESS_URL!,
+    admin,
+    'POST',
+    '/wdata/projects',
+    { name, managerId: admin.userId, description: 'WI49 删除验证项目', validFlag: '1', remark: null },
+    `创建临时项目 ${name}`
+  )
+  return String((project as { id: number | string }).id)
+}
+
+async function createTempSource(admin: AdminSession, input: Record<string, unknown>, what: string): Promise<string> {
+  const created = await requireData(BUSINESS_URL!, admin, 'POST', '/wdata/datasources', input, what)
+  return String((created as { id: number | string }).id)
+}
+
+/** 先解除分配再删除临时数据源，最后删除临时项目；已经不在的记录按 404 视为已清理。 */
+async function cleanupTempRecords(
+  admin: AdminSession,
+  sourceIds: string[],
+  projectIds: string[],
+  errors: string[]
+): Promise<void> {
+  for (const id of sourceIds) {
+    try {
+      const detail = await apiCall(BUSINESS_URL!, admin, 'GET', `/wdata/datasources/${id}`)
+      const current = detail.envelope?.data as DataSourceRecord | undefined
+      if (detail.status === 200 && detail.envelope?.success === true && current && current.projectIds.length > 0) {
+        const release = await apiCall(BUSINESS_URL!, admin, 'PUT', `/wdata/datasources/${id}`, {
+          datasourceName: current.datasourceName,
+          datasourceType: current.datasourceType,
+          ip: current.ip,
+          port: current.port,
+          database: current.database,
+          schema: current.schema,
+          username: current.username,
+          password: null,
+          sslMode: current.sslMode,
+          description: current.description ?? '',
+          remark: current.remark ?? '',
+          validFlag: current.validFlag,
+          projectIds: []
+        })
+        if (release.status !== 200 || release.envelope?.success !== true) {
+          errors.push(`WI49 临时数据源 ${id} 解除分配返回 HTTP ${release.status}`)
+        }
+      }
+      const removed = await apiCall(BUSINESS_URL!, admin, 'DELETE', `/wdata/datasources/${id}`)
+      if (removed.status !== 200 && removed.status !== 404) {
+        errors.push(`WI49 临时数据源 ${id} 清理返回 HTTP ${removed.status}`)
+      }
+    } catch {
+      errors.push(`WI49 临时数据源 ${id} 清理请求异常`)
+    }
+  }
+  for (const id of projectIds) {
+    try {
+      const removed = await apiCall(BUSINESS_URL!, admin, 'DELETE', `/wdata/projects/${id}`)
+      if (removed.status !== 200 && removed.status !== 404) {
+        errors.push(`WI49 临时项目 ${id} 清理返回 HTTP ${removed.status}`)
+      }
+    } catch {
+      errors.push(`WI49 临时项目 ${id} 清理请求异常`)
+    }
+  }
+}
+
+/** 匹配路径里编号集合（不计顺序）恰好为给定编号的 DELETE 响应。 */
+function deleteOf(...ids: string[]) {
+  const wanted = JSON.stringify([...ids].sort())
+  return (response: Response) => {
+    if (response.request().method() !== 'DELETE') return false
+    const path = new URL(response.url()).pathname
+    if (!path.startsWith('/api/wdata/datasources/')) return false
+    return JSON.stringify(path.split('/').pop()!.split(',').sort()) === wanted
+  }
+}
+
+test('18 批量删除契约：无删除权限的成员被拒且界面无入口，已分配或不存在的编号使整批被拒，未分配的整批删除成功', async ({
+  page
+}) => {
+  const admin = state.admin!
+  const member = await memberSession(page)
+  const tempSourceIds: string[] = []
+  const tempProjectIds: string[] = []
+  const cleanupErrors: string[] = []
+  const assignedName = `${PREFIX}wi49_pg_assigned`
+  const pgFreeName = `${PREFIX}wi49_pg_free`
+  const dorisFreeName = `${PREFIX}wi49_doris_free`
+  try {
+    tempProjectIds.push(await createTempProject(admin, `${PREFIX}wi49_p18`))
+    tempSourceIds.push(
+      await createTempSource(
+        admin,
+        datasourceInput({
+          datasourceName: assignedName,
+          username: 'wi49_pg_assigned',
+          password: randomBytes(12).toString('hex'),
+          description: 'WI49 已分配的临时数据源',
+          validFlag: '0',
+          projectIds: [tempProjectIds[0]]
+        }),
+        '创建已分配的临时 PostgreSQL 数据源'
+      ),
+      await createTempSource(
+        admin,
+        datasourceInput({
+          datasourceName: pgFreeName,
+          username: 'wi49_pg_free',
+          password: randomBytes(12).toString('hex'),
+          description: 'WI49 未分配的临时 PostgreSQL 数据源',
+          validFlag: '0',
+          projectIds: []
+        }),
+        '创建未分配的临时 PostgreSQL 数据源'
+      ),
+      await createTempSource(
+        admin,
+        {
+          datasourceName: dorisFreeName,
+          datasourceType: 'Doris',
+          ip: 'Wi49-Doris.Example',
+          port: 9030,
+          database: 'wi49_doris_db',
+          schema: 'wi49_doris_db',
+          username: 'wi49_doris_user',
+          password: randomBytes(12).toString('hex'),
+          sslMode: 'disable',
+          description: 'WI49 未分配的临时 Doris 数据源',
+          remark: '',
+          validFlag: '0',
+          projectIds: []
+        },
+        '创建未分配的临时 Doris 数据源'
+      )
+    )
+    const [assigned, pgFree, dorisFree] = tempSourceIds
+
+    // 缺 da:dataSource:remove 的成员直接调用批量删除：403
+    const denied = await apiCall(
+      BUSINESS_URL!,
+      member,
+      'DELETE',
+      `/wdata/datasources/${assigned},${pgFree},${dorisFree}`
+    )
+    expect(denied.status).toBe(403)
+
+    // 界面上勾选一行后没有「批量删除」按钮
+    await page.goto('/asset/datasource')
+    await page.getByRole('row').filter({ hasText: assignedName }).getByRole('checkbox').check()
+    await expect(page.getByText('已选 1 项', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: '批量删除' })).toHaveCount(0)
+
+    // 管理员把已分配的那条放进批次：整批 409，逐个读取确认批次里的记录都还在
+    const conflicted = await apiCall(BUSINESS_URL!, admin, 'DELETE', `/wdata/datasources/${assigned},${pgFree}`)
+    expect(conflicted.status).toBe(409)
+    for (const id of [assigned, pgFree]) {
+      expect((await apiCall(BUSINESS_URL!, admin, 'GET', `/wdata/datasources/${id}`)).status).toBe(200)
+    }
+
+    // 批次里混入不存在的编号：整批 404，记录都还在
+    const missing = await apiCall(BUSINESS_URL!, admin, 'DELETE', `/wdata/datasources/${pgFree},${ABSENT_ID}`)
+    expect(missing.status).toBe(404)
+    for (const id of tempSourceIds) {
+      expect((await apiCall(BUSINESS_URL!, admin, 'GET', `/wdata/datasources/${id}`)).status).toBe(200)
+    }
+
+    // 两条未分配的记录整批删除成功，逐个读取为 404
+    const removed = await apiCall(BUSINESS_URL!, admin, 'DELETE', `/wdata/datasources/${dorisFree},${pgFree}`)
+    expect(removed.status).toBe(200)
+    expect(removed.envelope?.success).toBe(true)
+    for (const id of [pgFree, dorisFree]) {
+      expect((await apiCall(BUSINESS_URL!, admin, 'GET', `/wdata/datasources/${id}`)).status).toBe(404)
+    }
+  } finally {
+    await cleanupTempRecords(admin, tempSourceIds, tempProjectIds, cleanupErrors)
+  }
+  expect(cleanupErrors).toEqual([])
+})
+
+test('19 删除界面：有删除权限时批量删除两条成功，行内删除成功，已分配的行内删除被拒并提示服务端消息', async ({
+  browser
+}) => {
+  const apiAdmin = state.admin!
+  const tempSourceIds: string[] = []
+  const tempProjectIds: string[] = []
+  const cleanupErrors: string[] = []
+  const names = {
+    batchA: `${PREFIX}wi49_batch_a`,
+    batchB: `${PREFIX}wi49_batch_b`,
+    inline: `${PREFIX}wi49_inline`,
+    assigned: `${PREFIX}wi49_ui_assigned`
+  }
+  let adminContext: BrowserContext | null = null
+  try {
+    const projectId = await createTempProject(apiAdmin, `${PREFIX}wi49_p19`)
+    tempProjectIds.push(projectId)
+    const tempInput = (datasourceName: string, username: string, description: string, projectIds: string[]) =>
+      datasourceInput({
+        datasourceName,
+        username,
+        password: randomBytes(12).toString('hex'),
+        description,
+        validFlag: '0',
+        projectIds
+      })
+    tempSourceIds.push(
+      await createTempSource(
+        apiAdmin,
+        tempInput(names.batchA, 'wi49_batch_a', 'WI49 批量删除甲', []),
+        '创建批量删除甲'
+      ),
+      await createTempSource(
+        apiAdmin,
+        tempInput(names.batchB, 'wi49_batch_b', 'WI49 批量删除乙', []),
+        '创建批量删除乙'
+      ),
+      await createTempSource(
+        apiAdmin,
+        {
+          datasourceName: names.inline,
+          datasourceType: 'Doris',
+          ip: 'Wi49-Inline.Example',
+          port: 9030,
+          database: 'wi49_inline_db',
+          schema: 'wi49_inline_db',
+          username: 'wi49_inline_user',
+          password: randomBytes(12).toString('hex'),
+          sslMode: 'disable',
+          description: 'WI49 行内删除',
+          remark: '',
+          validFlag: '0',
+          projectIds: []
+        },
+        '创建行内删除的临时 Doris 数据源'
+      ),
+      await createTempSource(
+        apiAdmin,
+        tempInput(names.assigned, 'wi49_ui_assigned', 'WI49 已分配的临时数据源', [projectId]),
+        '创建已分配的临时数据源'
+      )
+    )
+    const [batchA, batchB, inline, assigned] = tempSourceIds
+
+    // 管理员另开一个浏览器上下文登录，不改动成员会话；登录后以浏览器里的会话为准，清理沿用同一会话。
+    adminContext = await browser.newContext({
+      baseURL: 'http://localhost:5173',
+      viewport: { width: 1440, height: 900 }
+    })
+    const page19 = await adminContext.newPage()
+    adminPage = page19
+    await loginViaUiAs(page19, process.env.E2E_USERNAME!, process.env.E2E_PASSWORD!)
+    const admin: AdminSession = { ...(await memberSession(page19)), userId: apiAdmin.userId }
+    state.admin = admin
+
+    await page19.goto('/asset/datasource')
+    const rowOf = (name: string) => page19.getByRole('row').filter({ hasText: name })
+    const dialog = page19.getByRole('alertdialog')
+    for (const name of Object.values(names)) {
+      await expect(rowOf(name)).toBeVisible()
+    }
+
+    // 勾选两条临时数据源，点击「批量删除」
+    await rowOf(names.batchA).getByRole('checkbox').check()
+    await rowOf(names.batchB).getByRole('checkbox').check()
+    await expect(page19.getByText('已选 2 项', { exact: true })).toBeVisible()
+    const batchRequest = page19.waitForResponse(deleteOf(batchA, batchB))
+    await page19.getByRole('button', { name: '批量删除' }).click()
+    await expect(dialog.getByText('确定删除选中的 2 项数据连接吗？')).toBeVisible()
+    await dialog.getByRole('button', { name: '删除', exact: true }).click()
+    expect((await batchRequest).status()).toBe(200)
+    await expect(dialog).toHaveCount(0)
+    await expect(rowOf(names.batchA)).toHaveCount(0)
+    await expect(rowOf(names.batchB)).toHaveCount(0)
+    await expect(page19.getByText('已选 0 项', { exact: true })).toBeVisible()
+
+    // 对第三条临时数据源点击行内「删除」
+    const inlineRequest = page19.waitForResponse(deleteOf(inline))
+    await rowOf(names.inline).getByRole('button', { name: '删除' }).click()
+    await expect(dialog.getByText(`确定删除数据连接“${names.inline}”吗？`)).toBeVisible()
+    await dialog.getByRole('button', { name: '删除', exact: true }).click()
+    expect((await inlineRequest).status()).toBe(200)
+    await expect(dialog).toHaveCount(0)
+    await expect(rowOf(names.inline)).toHaveCount(0)
+
+    // 对已分配的那条点击行内「删除」：服务端拒绝并提示，该行仍在
+    const rejected = page19.waitForResponse(deleteOf(assigned))
+    await rowOf(names.assigned).getByRole('button', { name: '删除' }).click()
+    await expect(dialog.getByText(`确定删除数据连接“${names.assigned}”吗？`)).toBeVisible()
+    await dialog.getByRole('button', { name: '删除', exact: true }).click()
+    expect((await rejected).status()).toBe(409)
+    await expect(page19.getByText('请先取消数据源的项目分配')).toBeVisible()
+    // 确认框保持打开时表格被标记为 aria-hidden，按 DOM 定位该行
+    await expect(page19.locator('tbody tr').filter({ hasText: names.assigned })).toBeVisible()
+
+    // 逐个读取：已删除的为 404，已分配的仍在
+    for (const id of [batchA, batchB, inline]) {
+      expect((await apiCall(BUSINESS_URL!, admin, 'GET', `/wdata/datasources/${id}`)).status).toBe(404)
+    }
+    expect((await apiCall(BUSINESS_URL!, admin, 'GET', `/wdata/datasources/${assigned}`)).status).toBe(200)
+  } finally {
+    await adminContext?.close().catch(() => {})
+    await cleanupTempRecords(state.admin!, tempSourceIds, tempProjectIds, cleanupErrors)
   }
   expect(cleanupErrors).toEqual([])
 })

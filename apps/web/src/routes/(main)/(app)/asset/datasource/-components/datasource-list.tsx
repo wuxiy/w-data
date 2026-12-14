@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import type { PaginationState } from '@tanstack/react-table'
-import { Plus } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 
 import { DataTable } from '@/components/data-table'
 import { DeleteConfirmDialog } from '@/components/delete-confirm-dialog'
@@ -16,7 +16,7 @@ import { useListTable } from '@/hooks/use-list-table'
 import { usePermission } from '@/hooks/use-permission'
 import {
   dataSourceTypes,
-  deleteDataSource,
+  deleteDataSources,
   listDataSources,
   testDataSource,
   type DataSource,
@@ -78,7 +78,7 @@ export function DataSourceList() {
   const [selected, setSelected] = React.useState<ReadonlySet<string>>(() => new Set())
   const [formTarget, setFormTarget] = React.useState<{ source: DataSource | null } | null>(null)
   const [detailId, setDetailId] = React.useState<string | null>(null)
-  const [deleting, setDeleting] = React.useState<DataSource | null>(null)
+  const [deleting, setDeleting] = React.useState<{ sources: DataSource[]; batch: boolean } | null>(null)
   const [metadata, setMetadata] = React.useState<DataSource | null>(null)
   const [pendingStatus, setPendingStatus] = React.useState<Set<string>>(() => new Set())
   const resetPageRef = React.useRef<() => void>(() => {})
@@ -131,7 +131,7 @@ export function DataSourceList() {
   const handleDetail = React.useCallback((source: DataSource) => setDetailId(source.id), [])
   const handleMetadata = React.useCallback((source: DataSource) => setMetadata(source), [])
   const handleEdit = React.useCallback((source: DataSource) => setFormTarget({ source }), [])
-  const handleDelete = React.useCallback((source: DataSource) => setDeleting(source), [])
+  const handleDelete = React.useCallback((source: DataSource) => setDeleting({ sources: [source], batch: false }), [])
 
   const buildQuery = React.useCallback(
     (pagination: PaginationState) => {
@@ -258,6 +258,18 @@ export function DataSourceList() {
       actions={
         <>
           <span className="text-sm text-muted-foreground tabular-nums">已选 {selected.size} 项</span>
+          {canRemove ? (
+            <Button
+              variant="outline"
+              disabled={selected.size === 0 || [...pendingStatus].some(id => selected.has(id))}
+              onClick={() =>
+                setDeleting({ batch: true, sources: (query.data?.list ?? []).filter(item => selected.has(item.id)) })
+              }
+            >
+              <Trash2 />
+              批量删除
+            </Button>
+          ) : null}
           {addButton}
         </>
       }
@@ -341,8 +353,15 @@ export function DataSourceList() {
         open={deleting !== null}
         onClose={() => setDeleting(null)}
         title="删除数据连接"
-        description={`确定删除数据连接“${deleting?.datasourceName ?? ''}”吗？`}
-        action={() => deleteDataSource(deleting!.id)}
+        description={
+          deleting?.batch
+            ? `确定删除选中的 ${deleting.sources.length} 项数据连接吗？`
+            : `确定删除数据连接“${deleting?.sources[0]?.datasourceName ?? ''}”吗？`
+        }
+        action={async () => {
+          await deleteDataSources((deleting?.sources ?? []).map(item => item.id))
+          if (deleting?.batch) setSelected(new Set())
+        }}
         invalidateKeys={[['datasources']]}
       />
     </>
