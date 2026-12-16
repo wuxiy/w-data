@@ -19,6 +19,7 @@ import {
   deleteDataSources,
   listDataSources,
   testDataSource,
+  testFailureReason,
   type DataSource,
   type DataSourceInput,
   type DataSourceListQuery,
@@ -105,7 +106,14 @@ export function DataSourceList() {
   const test = useMutation({
     mutationFn: (source: DataSource) => testDataSource(inputForTest(source), source.id),
     onSuccess: () => toast.add({ title: '连接测试通过', type: 'success' }),
-    onError: () => toast.add({ title: '连接测试未通过，请检查连接信息或网络', type: 'error' })
+    onError: error => {
+      const reason = testFailureReason(error)
+      toast.add({
+        title: '连接测试未通过，请检查连接信息或网络',
+        description: reason ?? undefined,
+        type: 'error'
+      })
+    }
   })
   const runTest = test.mutate
   const isTesting = test.isPending

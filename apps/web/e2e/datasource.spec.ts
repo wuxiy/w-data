@@ -86,6 +86,8 @@ test('编辑保留原密码，改变 SSL 后要求重新输入', async ({ page, 
   await page.goto('/asset/datasource')
   await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '编辑' }).click()
   await expect(page.getByLabel('密码', { exact: true })).toHaveValue('')
+  await expect(page.getByLabel('密码', { exact: true })).toHaveAttribute('placeholder', '留空以保留原密码')
+  await expect(page.getByLabel('数据源类型 *')).toBeDisabled()
   await expect(page.getByLabel('数据库名 *')).toBeDisabled()
   await expect(page.getByLabel('Schema *')).toBeDisabled()
   await page.getByRole('button', { name: '保存', exact: true }).click()
@@ -1303,4 +1305,194 @@ test('行内删除取消后不发请求', async ({ page, baseURL }) => {
   expect(fixture.deletes).toHaveLength(0)
   await expect(page.getByText('删除成功')).toHaveCount(0)
   await expect(pgRow).toBeVisible()
+})
+
+test('新增抽屉依次显示 13 个字段并带默认值', async ({ page, baseURL }) => {
+  await installFixture(page, new URL(baseURL!).origin)
+  await page.goto('/asset/datasource')
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  const form = page.getByRole('dialog', { name: '新增数据连接' })
+  await expect(form.locator('label')).toHaveText([
+    '数据源名称 *',
+    '数据源类型 *',
+    '主机地址 *',
+    '端口 *',
+    '账号 *',
+    '密码 *',
+    '数据库名 *',
+    'Schema *',
+    'SSL 模式',
+    '状态',
+    '描述 *',
+    '所属项目',
+    '备注'
+  ])
+  await expect(form.getByLabel('数据源类型 *')).toHaveValue('PostgreSQL')
+  await expect(form.getByLabel('端口 *')).toHaveValue('5432')
+  await expect(form.getByLabel('Schema *')).toHaveValue('public')
+  await expect(form.getByLabel('SSL 模式')).toHaveValue('disable')
+  await expect(form.getByLabel('SSL 模式').locator('option')).toHaveText([
+    '不启用',
+    '加密连接',
+    '验证服务器证书和主机名'
+  ])
+  await expect(form.getByLabel('状态', { exact: true })).toHaveValue('0')
+})
+
+test('取消关闭抽屉后重开：新增恢复干净默认，编辑回填原值', async ({ page, baseURL }) => {
+  await installFixture(page, new URL(baseURL!).origin)
+  await page.goto('/asset/datasource')
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  await page.getByLabel('数据源名称 *').fill('被取消的新增')
+  await page.getByLabel('主机地址 *').fill('cancel.example')
+  await page.getByLabel('描述 *').fill('取消测试')
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: '新增数据连接' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  const reopened = page.getByRole('dialog', { name: '新增数据连接' })
+  await expect(reopened.getByLabel('数据源名称 *')).toHaveValue('')
+  await expect(reopened.getByLabel('主机地址 *')).toHaveValue('')
+  await expect(reopened.getByLabel('描述 *')).toHaveValue('')
+  await reopened.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(reopened).toHaveCount(0)
+
+  await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '编辑' }).click()
+  const edit = page.getByRole('dialog', { name: '编辑数据连接' })
+  await edit.getByLabel('数据源名称 *').fill('被取消的编辑')
+  await edit.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(edit).toHaveCount(0)
+
+  await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '编辑' }).click()
+  const reEdit = page.getByRole('dialog', { name: '编辑数据连接' })
+  await expect(reEdit.getByLabel('数据源名称 *')).toHaveValue('仓库连接')
+  await expect(reEdit.getByLabel('主机地址 *')).toHaveValue('pg.example')
+  await expect(reEdit.getByLabel('数据库名 *')).toHaveValue('warehouse')
+  await expect(reEdit.getByLabel('账号 *')).toHaveValue('reader')
+})
+
+test('表单与行内测试失败显示服务端原因，成功提示不变', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, {
+    failTest: { status: 502, msg: '数据源连接目标未获允许' }
+  })
+  await page.goto('/asset/datasource')
+
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  await page.getByLabel('数据源名称 *').fill('原因可见')
+  await page.getByLabel('主机地址 *').fill('reason.example')
+  await page.getByLabel('账号 *').fill('reader')
+  await page.getByLabel('密码 *').fill('fixture-password')
+  await page.getByLabel('数据库名 *').fill('warehouse')
+  await page.getByLabel('描述 *').fill('测试失败原因')
+  await page.getByRole('button', { name: '测试连接', exact: true }).click()
+  await expect(page.getByText('连接测试未通过，请检查连接信息或网络。可确认后停用保存。')).toBeVisible()
+  await expect(page.getByText('数据源连接目标未获允许')).toBeVisible()
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: '新增数据连接' })).toHaveCount(0)
+
+  await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '测试连接' }).click()
+  const toast = page.locator('[data-slot="toast"]')
+  await expect(toast.first()).toBeVisible()
+  await expect(toast.first()).toContainText('连接测试未通过，请检查连接信息或网络')
+  await expect(toast.first()).toContainText('数据源连接目标未获允许')
+  await expect(page.getByText('数据连接已停用', { exact: true })).toHaveCount(0)
+
+  fixture.setTestFailure('normal')
+  await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '测试连接' }).click()
+  await expect(page.getByText('连接测试通过')).toBeVisible()
+})
+
+test('保存被拒时显示服务端消息（同名与相同连接）', async ({ page, baseURL }) => {
+  const fixture = await installFixture(page, new URL(baseURL!).origin, {
+    failSave: { status: 409, msg: '已存在同名数据源，请修改名称' }
+  })
+  await page.goto('/asset/datasource')
+  await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '编辑' }).click()
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page.getByText('已存在同名数据源，请修改名称')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '编辑数据连接' })).toBeVisible()
+
+  fixture.setSaveFailure({ status: 409, msg: '已存在相同连接信息的数据源' })
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page.getByText('已存在相同连接信息的数据源')).toBeVisible()
+  await expect(page.getByText('数据连接已更新')).toHaveCount(0)
+})
+
+test('详情抽屉逐行显示 18 行，Doris 不显示 Schema 行且空备注显示破折号', async ({ page, baseURL }) => {
+  await installFixture(page, new URL(baseURL!).origin, {
+    twoRows: true,
+    projects: [
+      { id: '1', name: '项目甲' },
+      { id: '2', name: '项目乙' }
+    ]
+  })
+  await page.goto('/asset/datasource')
+  const detailButton = (name: string) =>
+    page.getByRole('row').filter({ hasText: name }).getByRole('button', { name: '详情' })
+  const rowTexts = (dialogLabel: string) =>
+    page.getByRole('dialog', { name: '数据连接详情' }).locator('dl > div', { hasText: dialogLabel }).locator('dd')
+
+  await detailButton('仓库连接').click()
+  const expected: Array<[string, string | RegExp]> = [
+    ['编号', '31'],
+    ['数据源名称', '仓库连接'],
+    ['数据源类型', 'PostgreSQL'],
+    ['主机地址', 'pg.example'],
+    ['端口', '5432'],
+    ['账号', 'reader'],
+    ['密码', '已设置'],
+    ['数据库名', 'warehouse'],
+    ['Schema', 'public'],
+    ['SSL 模式', '不启用'],
+    ['描述', '测试数据源'],
+    ['所属项目', '项目甲、项目乙'],
+    ['状态', '启用'],
+    ['备注', '测试备注'],
+    ['创建人', 'fixture'],
+    ['创建时间', /\d{4}/],
+    ['更新人', 'fixture'],
+    ['更新时间', /\d{4}/]
+  ]
+  for (const [label, value] of expected) {
+    if (typeof value === 'string') await expect(rowTexts(label)).toHaveText(value)
+    else await expect(rowTexts(label)).toContainText(value)
+  }
+  await expect(page.getByRole('dialog', { name: '数据连接详情' }).locator('dl > div')).toHaveCount(18)
+  await page.getByRole('dialog', { name: '数据连接详情' }).getByRole('button', { name: '关闭' }).click()
+  await expect(page.getByRole('dialog', { name: '数据连接详情' })).toHaveCount(0)
+
+  await detailButton('分析连接').click()
+  await expect(page.getByRole('dialog', { name: '数据连接详情' }).locator('dl > div')).toHaveCount(17)
+  await expect(rowTexts('Schema')).toHaveCount(0)
+  await expect(rowTexts('SSL 模式')).toHaveText('不启用')
+  await expect(rowTexts('状态')).toHaveText('停用')
+  await expect(rowTexts('备注')).toHaveText('—')
+})
+
+test('详情在未设置密码与空描述备注时显示占位', async ({ page, baseURL }) => {
+  await installFixture(page, new URL(baseURL!).origin, {
+    detailRow: { hasPassword: false, description: '', remark: '' }
+  })
+  await page.goto('/asset/datasource')
+  await page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '详情' }).click()
+  const dialog = page.getByRole('dialog', { name: '数据连接详情' })
+  const rowTexts = (label: string) => dialog.locator('dl > div', { hasText: label }).locator('dd')
+  await expect(rowTexts('密码')).toHaveText('未设置')
+  await expect(rowTexts('描述')).toHaveText('—')
+  await expect(rowTexts('备注')).toHaveText('—')
+})
+
+test('没有 da:dataSource:test 时表单与行内都没有测试连接且启用不可选', async ({ page, baseURL }) => {
+  await installFixture(page, new URL(baseURL!).origin, {
+    permissions: ['da:dataSource:list', 'da:dataSource:query', 'da:dataSource:add', 'da:dataSource:edit']
+  })
+  await page.goto('/asset/datasource')
+  await expect(
+    page.getByRole('row').filter({ hasText: '仓库连接' }).getByRole('button', { name: '测试连接' })
+  ).toHaveCount(0)
+  await page.getByRole('button', { name: '新增数据连接' }).click()
+  const form = page.getByRole('dialog', { name: '新增数据连接' })
+  await expect(form.getByRole('button', { name: '测试连接', exact: true })).toHaveCount(0)
+  await expect(form.getByLabel('状态', { exact: true }).locator('option[value="1"]')).toBeDisabled()
+  await expect(form.getByLabel('状态', { exact: true })).toHaveValue('0')
 })

@@ -129,6 +129,7 @@ export type StatusMode = 'normal' | 'hold' | { status: number; msg: string }
 export type DeleteMode = 'normal' | 'hold' | { status: number; msg: string }
 export type ListMode = 'normal' | 'hold' | 'fail'
 export type PeopleMode = 'normal' | 'fail' | 'forbidden'
+export type FailureMode = { status: number; msg: string }
 
 const defaultPeople: FixturePerson[] = [
   { id: '101', username: 'alice', nickname: '张研', phone: '138****0001' },
@@ -157,8 +158,8 @@ export async function installFixture(
   page: Page,
   origin: string,
   options: {
-    failTest?: boolean
-    failSave?: boolean
+    failTest?: boolean | FailureMode
+    failSave?: boolean | FailureMode
     primaryKey?: boolean | null
     paginated?: boolean
     permissions?: string[]
@@ -167,6 +168,7 @@ export async function installFixture(
     initialProjectIds?: string[]
     multiPageCount?: number
     initialListMode?: ListMode
+    detailRow?: Partial<FixtureRow>
     projects?: Array<Partial<FixtureProject> & { id: string; name: string }>
     people?: FixturePerson[]
     peopleMode?: PeopleMode
@@ -180,6 +182,10 @@ export async function installFixture(
   const deletes: Array<{ method: string; path: string }> = []
   const metadataUrls: string[] = []
   let popupAttempts = 0
+  const failureMode = (value: boolean | FailureMode | undefined, fallback: FailureMode): 'normal' | FailureMode =>
+    value === undefined || value === false ? 'normal' : value === true ? fallback : value
+  let testFailure = failureMode(options.failTest, { status: 400, msg: '测试失败' })
+  let saveFailure = failureMode(options.failSave, { status: 500, msg: '保存失败' })
   const initialSourceProjects = options.initialProjectIds ?? source.projectIds
   let rows: FixtureRow[] =
     options.multiPageCount !== undefined
@@ -200,6 +206,7 @@ export async function installFixture(
               projectIds: [...initialSourceProjects]
             }
           ]
+  if (options.detailRow && rows[0]) rows[0] = { ...rows[0], ...options.detailRow }
   const projectRows: FixtureProject[] = (options.projects ?? [{ id: '1', name: '项目甲', managerId: '101' }]).map(
     makeFixtureProject
   )
@@ -305,8 +312,12 @@ export async function installFixture(
       return route.fulfill({ json: { success: true, data: { list: sliced, total: matched.length } } })
     }
     if (url.pathname === '/api/wdata/datasources/test') {
-      if (options.failTest)
-        return route.fulfill({ status: 400, json: { success: false, code: '400', msg: '测试失败' } })
+      if (testFailure !== 'normal') {
+        return route.fulfill({
+          status: testFailure.status,
+          json: { success: false, code: String(testFailure.status), msg: testFailure.msg }
+        })
+      }
       return route.fulfill({ json: { success: true, data: null } })
     }
     if (url.pathname === '/api/wdata/datasources' && request.method() === 'GET') {
@@ -386,18 +397,26 @@ export async function installFixture(
     }
     if (url.pathname === '/api/wdata/datasources/31' && request.method() === 'PUT') {
       saves.push({ method: request.method(), body: request.postDataJSON() })
-      if (options.failSave)
-        return route.fulfill({ status: 500, json: { success: false, code: '500', msg: '保存失败' } })
+      if (saveFailure !== 'normal') {
+        return route.fulfill({
+          status: saveFailure.status,
+          json: { success: false, code: String(saveFailure.status), msg: saveFailure.msg }
+        })
+      }
       detail = { ...detail, projectIds: request.postDataJSON().projectIds }
       rows[0] = detail
       return route.fulfill({ json: { success: true, data: null } })
     }
-    if (url.pathname === '/api/wdata/datasources/31' && request.method() === 'GET') {
+    // 详情按编号返回对应记录（含 Doris 行），使详情抽屉可对任意行断言。
+    const detailMatch = /^\/api\/wdata\/datasources\/(\d+)$/.exec(url.pathname)
+    if (detailMatch && request.method() === 'GET') {
       detailRequests += 1
       if (detailMode === 'hold') await new Promise<void>(resolve => (releaseDetail = resolve))
       if (detailMode === 'fail')
         return route.fulfill({ status: 500, json: { success: false, code: '500', msg: '详情读取失败' } })
-      return route.fulfill({ json: { success: true, data: detail } })
+      const found = rows.find(item => item.id === detailMatch[1])
+      if (!found) return route.fulfill({ status: 404, json: { success: false, code: '404', msg: '数据源不存在' } })
+      return route.fulfill({ json: { success: true, data: found } })
     }
     if (url.pathname.startsWith('/api/wdata/datasources/31/')) {
       metadataUrls.push(url.pathname + url.search)
@@ -449,6 +468,8 @@ export async function installFixture(
     setStatusMode: (mode: StatusMode) => (statusMode = mode),
     releaseStatus: () => releaseStatus?.(),
     setDeleteMode: (mode: DeleteMode) => (deleteMode = mode),
-    releaseDelete: () => releaseDelete?.()
+    releaseDelete: () => releaseDelete?.(),
+    setTestFailure: (mode: 'normal' | FailureMode) => (testFailure = mode),
+    setSaveFailure: (mode: 'normal' | FailureMode) => (saveFailure = mode)
   }
 }

@@ -54,6 +54,20 @@ export type ProjectInput = {
 }
 
 export type Person = { id: string; username: string; nickname: string; phone: string | null }
+
+/**
+ * Platform permissions that allow reading the people directory; mirrors
+ * WdataIdentityController.requireDirectoryPermission. `tests/datasource-directory-permissions.test.ts`
+ * compares the two, so any change here or there fails the test until both move together.
+ */
+export const DIRECTORY_PERMISSIONS = [
+  'att:project:list',
+  'att:project:add',
+  'att:project:edit',
+  'att:projectUserRel:list',
+  'att:projectUserRel:add',
+  'att:project:project:add'
+] as const
 export type ProjectRoleSummary = { id: string; name: string; code: string }
 export type Member = {
   id: string

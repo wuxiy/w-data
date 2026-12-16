@@ -35,7 +35,7 @@ const test = base.extend<{ page: Page }, { sharedPage: Page }>({
 test.describe.configure({ mode: 'serial' })
 
 /*
- * WI19 / WI47 / WI48 / WI49 / WI50：普通成员经真实后端使用数据源的浏览器全流程（19 条，串行、状态前后衔接）。
+ * WI19 / WI47 / WI48 / WI49 / WI50 / WI51：普通成员经真实后端使用数据源的浏览器全流程（21 条，串行、状态前后衔接）。
  * 必须经仓库根的 scripts/isolated-stack.sh 或 scripts/isolated-doris-stack.sh 运行：
  * 它拉起隔离 Admin（18100）与业务服务（8100），并导出本文件需要的全部环境变量。
  * 准备与清理只经接口、以管理员身份进行；用例不打印令牌、口令与主密钥。
@@ -1582,6 +1582,236 @@ test('19 删除界面：有删除权限时批量删除两条成功，行内删�
   } finally {
     await adminContext?.close().catch(() => {})
     await cleanupTempRecords(state.admin!, tempSourceIds, tempProjectIds, cleanupErrors)
+  }
+  expect(cleanupErrors).toEqual([])
+})
+
+// WI51：新增、修改、详情与连接测试的契约对齐（用例 20、21）。临时记录在 try ... finally 里清理，
+// 清理错误只收集、不在 finally 里抛出；直接调用接口只断言状态码，服务端提示只用 getByText 定位并断言可见。
+test('20 重复与提示：同名与相同连接的新增各出现对应服务端消息且无成功保存，直接调用均返回 409', async ({ page }) => {
+  const admin = state.admin!
+  const member = await memberSession(page)
+  const tempSourceIds: string[] = []
+  const cleanupErrors: string[] = []
+  const dupName = `${PREFIX}wi51_conn`
+  try {
+    // 用例 15 已把成员平台角色换成只读 roleB；这里先恢复 roleA，本用例需要新增权限。
+    const restore = await apiCall(ADMIN_URL!, admin, 'PATCH', `/system/user/${state.memberId}/role`, {
+      roleIds: [state.roleA]
+    })
+    expect(restore.status).toBe(200)
+    tempSourceIds.push(
+      await createTempSource(
+        admin,
+        datasourceInput({
+          datasourceName: dupName,
+          ip: 'Wi51-Conn.Example',
+          port: 15432,
+          database: 'wi51_conn_db',
+          schema: 'public',
+          username: 'wi51_conn_user',
+          password: randomBytes(12).toString('hex'),
+          description: 'WI51 重复提示临时数据源',
+          validFlag: '0',
+          projectIds: []
+        }),
+        '创建重复提示临时数据源'
+      )
+    )
+
+    await page.goto('/asset/datasource')
+    // 界面上以同名新增（连接不同）：新连接不在允许名单，自动测试被拒后经「停用并保存」发出保存请求
+    await page.getByRole('button', { name: '新增数据连接' }).click()
+    await page.getByLabel('数据源名称 *').fill(dupName)
+    await page.getByLabel('主机地址 *').fill('Wi51-Other.Example')
+    await page.getByLabel('端口 *').fill('5432')
+    await page.getByLabel('账号 *').fill('wi51_other_user')
+    await page.getByLabel('密码 *').fill('wi51-synthetic-password-1')
+    await page.getByLabel('数据库名 *').fill('wi51_other_db')
+    await page.getByLabel('描述 *').fill('WI51 同名新增')
+    await page.getByRole('button', { name: '保存', exact: true }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: '停用并保存' }).click()
+    await expect(page.getByText('已存在同名数据源，请修改名称')).toBeVisible()
+    await expect(page.getByText('数据连接已创建')).toHaveCount(0)
+    await page.getByRole('button', { name: '取消', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: '新增数据连接' })).toHaveCount(0)
+
+    // 界面上以相同连接新增（主机仅大小写不同、名称不同）
+    await page.getByRole('button', { name: '新增数据连接' }).click()
+    await page.getByLabel('数据源名称 *').fill(`${PREFIX}wi51_conn_attempt`)
+    await page.getByLabel('主机地址 *').fill('wi51-conn.EXAMPLE')
+    await page.getByLabel('端口 *').fill('15432')
+    await page.getByLabel('账号 *').fill('wi51_conn_user')
+    await page.getByLabel('密码 *').fill('wi51-synthetic-password-2')
+    await page.getByLabel('数据库名 *').fill('wi51_conn_db')
+    await page.getByLabel('描述 *').fill('WI51 相同连接新增')
+    await page.getByRole('button', { name: '保存', exact: true }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: '停用并保存' }).click()
+    await expect(page.getByText('已存在相同连接信息的数据源')).toBeVisible()
+    await expect(page.getByText('数据连接已创建')).toHaveCount(0)
+    await page.getByRole('button', { name: '取消', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: '新增数据连接' })).toHaveCount(0)
+
+    // 直接调用接口：同名（连接不同）与相同连接（名称不同）均返回 409
+    const sameName = await apiCall(BUSINESS_URL!, member, 'POST', '/wdata/datasources', {
+      datasourceType: 'PostgreSQL',
+      ip: 'wi51-direct.example',
+      port: 15433,
+      database: 'wi51_direct',
+      schema: 'public',
+      username: 'wi51_direct_user',
+      password: randomBytes(12).toString('hex'),
+      sslMode: 'disable',
+      description: 'WI51 同名直调',
+      remark: '',
+      validFlag: '0',
+      projectIds: [],
+      datasourceName: dupName
+    })
+    expect(sameName.status).toBe(409)
+    const sameConnection = await apiCall(BUSINESS_URL!, member, 'POST', '/wdata/datasources', {
+      datasourceType: 'PostgreSQL',
+      ip: 'WI51-CONN.example',
+      port: 15432,
+      database: 'wi51_conn_db',
+      schema: 'public',
+      username: 'wi51_conn_user',
+      password: randomBytes(12).toString('hex'),
+      sslMode: 'disable',
+      description: 'WI51 相同连接直调',
+      remark: '',
+      validFlag: '0',
+      projectIds: [],
+      datasourceName: `${PREFIX}wi51_conn_direct`
+    })
+    expect(sameConnection.status).toBe(409)
+
+    // 界面两次被拒后临时记录仍只有原始一条
+    const list = await apiCall(
+      BUSINESS_URL!,
+      admin,
+      'GET',
+      `/wdata/datasources?page=1&size=20&name=${encodeURIComponent(dupName)}`
+    )
+    expect(list.status).toBe(200)
+    const rows = (list.envelope?.data as { list?: DataSourceRecord[] } | undefined)?.list ?? []
+    expect(rows.map(item => item.datasourceName)).toEqual([dupName])
+  } finally {
+    await cleanupTempRecords(admin, tempSourceIds, [], cleanupErrors)
+  }
+  expect(cleanupErrors).toEqual([])
+})
+
+test('21 详情与测试原因：详情抽屉逐行显示且连接测试被 502 拒绝时原因可见', async ({ page }) => {
+  const admin = state.admin!
+  const tempSourceIds: string[] = []
+  const cleanupErrors: string[] = []
+  const pgName = `${PREFIX}wi51_pg_detail`
+  const dorisName = `${PREFIX}wi51_doris_detail`
+  const pgHost = process.env.WDATA_E2E_TARGET_HOST!
+  const pgPort = process.env.WDATA_E2E_TARGET_PORT!
+  const pgDatabase = process.env.WDATA_E2E_TARGET_DATABASE!
+  try {
+    // 停用的临时 PostgreSQL 记录：连接指向允许名单内的目标库（行内测试能成功，表单内错误口令触发 502），分配 P1 供成员查看
+    tempSourceIds.push(
+      await createTempSource(
+        admin,
+        datasourceInput({
+          datasourceName: pgName,
+          ip: pgHost,
+          port: Number(pgPort),
+          database: pgDatabase,
+          schema: 'wi51_ui_schema',
+          username: process.env.WDATA_E2E_TARGET_USERNAME!,
+          password: process.env.WDATA_E2E_TARGET_PASSWORD,
+          description: 'WI51 详情验证 PostgreSQL',
+          remark: 'wi51 备注甲',
+          validFlag: '0',
+          projectIds: [state.p2]
+        }),
+        '创建 WI51 详情验证 PostgreSQL 数据源'
+      ),
+      await createTempSource(
+        admin,
+        {
+          datasourceName: dorisName,
+          datasourceType: 'Doris',
+          ip: 'Wi51-Doris-Ui.Example',
+          port: 9030,
+          database: 'wi51_doris_ui',
+          schema: 'wi51_doris_ui',
+          username: 'wi51_doris_detail',
+          password: randomBytes(12).toString('hex'),
+          sslMode: 'disable',
+          description: 'WI51 详情验证 Doris',
+          remark: '',
+          validFlag: '0',
+          projectIds: []
+        },
+        '创建 WI51 详情验证 Doris 数据源'
+      )
+    )
+
+    await page.goto('/asset/datasource')
+    const pgDialog = page.getByRole('dialog', { name: '数据连接详情' })
+    const pgRowTexts = (label: string) => pgDialog.locator('dl > div', { hasText: label }).locator('dd')
+    await page.getByRole('row').filter({ hasText: pgName }).getByRole('button', { name: '详情' }).click()
+    for (const [label, value] of [
+      ['数据源名称', pgName],
+      ['数据源类型', 'PostgreSQL'],
+      ['主机地址', pgHost],
+      ['端口', pgPort],
+      ['账号', process.env.WDATA_E2E_TARGET_USERNAME!],
+      ['密码', '已设置'],
+      ['数据库名', pgDatabase],
+      ['Schema', 'wi51_ui_schema'],
+      ['SSL 模式', '不启用'],
+      ['描述', 'WI51 详情验证 PostgreSQL'],
+      ['所属项目', 'wi19_p2'],
+      ['状态', '停用'],
+      ['备注', 'wi51 备注甲']
+    ] as const) {
+      await expect(pgRowTexts(label)).toHaveText(value)
+    }
+    await pgDialog.getByRole('button', { name: '关闭' }).click()
+    await expect(pgDialog).toHaveCount(0)
+
+    const dorisDialog = page.getByRole('dialog', { name: '数据连接详情' })
+    const dorisRowTexts = (label: string) => dorisDialog.locator('dl > div', { hasText: label }).locator('dd')
+    await page.getByRole('row').filter({ hasText: dorisName }).getByRole('button', { name: '详情' }).click()
+    for (const [label, value] of [
+      ['数据源类型', 'Doris'],
+      ['主机地址', 'wi51-doris-ui.example'],
+      ['端口', '9030'],
+      ['账号', 'wi51_doris_detail'],
+      ['密码', '已设置'],
+      ['数据库名', 'wi51_doris_ui'],
+      ['SSL 模式', '不启用'],
+      ['描述', 'WI51 详情验证 Doris'],
+      ['所属项目', '未分配'],
+      ['状态', '停用'],
+      ['备注', '—']
+    ] as const) {
+      await expect(dorisRowTexts(label)).toHaveText(value)
+    }
+    await expect(dorisRowTexts('Schema')).toHaveCount(0)
+    await dorisDialog.getByRole('button', { name: '关闭' }).click()
+    await expect(dorisDialog).toHaveCount(0)
+
+    // 表单内用错误口令测试：被服务端以 502 拒绝，固定文案之外出现服务端原因
+    await page.getByRole('row').filter({ hasText: pgName }).getByRole('button', { name: '编辑' }).click()
+    await fillPasswordSafely(page.getByLabel('密码', { exact: true }), 'wi51-wrong-password')
+    await page.getByRole('button', { name: '测试连接', exact: true }).click()
+    await expect(page.getByText('连接测试未通过，请检查连接信息或网络。可确认后停用保存。')).toBeVisible()
+    await expect(page.getByText('数据源连接或元数据读取失败')).toBeVisible()
+    await page.getByRole('button', { name: '取消', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: '编辑数据连接' })).toHaveCount(0)
+
+    // 行内测试使用已存口令：成功提示不变
+    await page.getByRole('row').filter({ hasText: pgName }).getByRole('button', { name: '测试连接' }).click()
+    await expect(page.getByText('连接测试通过')).toBeVisible()
+  } finally {
+    await cleanupTempRecords(admin, tempSourceIds, [], cleanupErrors)
   }
   expect(cleanupErrors).toEqual([])
 })

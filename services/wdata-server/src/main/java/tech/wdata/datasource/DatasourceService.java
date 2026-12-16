@@ -257,6 +257,7 @@ public class DatasourceService {
         String password = requirePassword(input.password());
         List<Long> selected = projectIds(input.projectIds());
         checkProjects(principal, selected, false);
+        checkDuplicate(principal, input, null);
         if ("1".equals(input.validFlag())) {
             principal.require("da:dataSource:test");
             connectorFor(input.datasourceType()).test(connection(input), password);
@@ -289,6 +290,7 @@ public class DatasourceService {
         List<Long> selected = projectIds(input.projectIds());
         Prepared prepared = prepareEdit(principal, id, input);
         checkProjects(principal, selected, false);
+        checkDuplicate(principal, input, id);
         if ("1".equals(input.validFlag())) {
             principal.require("da:dataSource:test");
             connectorFor(input.datasourceType()).test(connection(input), prepared.password());
@@ -512,6 +514,34 @@ public class DatasourceService {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "需要关联项目的管理员权限");
             }
         }
+    }
+
+    /**
+     * Pre-checks both duplicate conditions of this tenant's undeleted rows before the write, so the
+     * two causes get distinct messages; a concurrent write between the check and the commit still
+     * fails on the da_datasource_active_connection_uq index.
+     */
+    private void checkDuplicate(Principal principal, Input input, Long excludeId) {
+        String exclude = excludeId == null ? "" : " AND id<>:id";
+        MapSqlParameterSource name = args(principal).addValue("name", input.datasourceName().trim());
+        if (excludeId != null) name.addValue("id", excludeId);
+        Long sameName = jdbc.queryForObject("SELECT count(*) FROM da_datasource WHERE tenant_id=:tenant "
+            + "AND del_flag='0' AND datasource_name=:name" + exclude, name, Long.class);
+        if (sameName != null && sameName > 0) throw conflict("已存在同名数据源，请修改名称");
+        // Each predicate mirrors one key expression of da_datasource_active_connection_uq.
+        MapSqlParameterSource connection = args(principal)
+            .addValue("type", input.datasourceType())
+            .addValue("host", input.ip().toLowerCase(Locale.ROOT))
+            .addValue("port", input.port())
+            .addValue("database", input.database())
+            .addValue("schema", input.schema())
+            .addValue("dbuser", input.username());
+        if (excludeId != null) connection.addValue("id", excludeId);
+        Long sameConnection = jdbc.queryForObject("SELECT count(*) FROM da_datasource WHERE tenant_id=:tenant "
+            + "AND del_flag='0' AND datasource_type=:type AND lower(ip)=:host AND port=:port "
+            + "AND datasource_config->>'dbname'=:database AND datasource_config->>'sid'=:schema "
+            + "AND datasource_config->>'username'=:dbuser" + exclude, connection, Long.class);
+        if (sameConnection != null && sameConnection > 0) throw conflict("已存在相同连接信息的数据源");
     }
 
     private void requireOwnerWhenUnassigned(Principal principal, Source source, List<Long> assigned) {

@@ -1,4 +1,4 @@
-import { http } from '@/lib/http'
+import { http, ApiError } from '@/lib/http'
 import type { Page } from '@/lib/api/project'
 
 const datasourceRequest = { handleForbiddenLocally: true } as const
@@ -7,6 +7,24 @@ export const dataSourceTypes = ['PostgreSQL', 'Doris'] as const
 export type DataSourceType = (typeof dataSourceTypes)[number]
 export type DataSourceSort = 'createTime,desc' | 'createTime,asc'
 export type DataSourceSslMode = 'disable' | 'require' | 'verify-full'
+
+/** Form option labels and the detail drawer share this mapping. */
+export const dataSourceSslModeLabels: Record<DataSourceSslMode, string> = {
+  disable: '不启用',
+  require: '加密连接',
+  'verify-full': '验证服务器证书和主机名'
+}
+
+/**
+ * The server-provided reason of a failed connection test, or null when the request layer generated
+ * its own fallback text (network errors carry no HTTP status).
+ */
+export function testFailureReason(error: unknown): string | null {
+  if (error instanceof ApiError && typeof error.status === 'number' && error.message !== '') {
+    return error.message
+  }
+  return null
+}
 export type DataSourceInput = {
   datasourceName: string
   datasourceType: DataSourceType

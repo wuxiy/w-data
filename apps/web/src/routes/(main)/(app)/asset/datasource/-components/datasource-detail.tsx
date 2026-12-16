@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { EntityDrawer } from '@/components/entity-drawer'
 import { Button } from '@/components/ui/button'
-import { getDataSource } from '@/lib/api/datasource'
+import { dataSourceSslModeLabels, getDataSource } from '@/lib/api/datasource'
 import { DETAIL_STALE_TIME_MS } from '@/lib/query-client'
 import { useDataSourceProjects } from './use-datasource-projects'
 
@@ -27,7 +27,7 @@ export function DataSourceDetail({ id, onClose }: { readonly id: string; readonl
         ['密码', current.hasPassword ? '已设置' : '未设置'],
         ['数据库名', current.database],
         ...(current.datasourceType === 'Doris' ? [] : [['Schema', current.schema]]),
-        ['SSL 模式', current.sslMode],
+        ['SSL 模式', dataSourceSslModeLabels[current.sslMode]],
         ['描述', current.description || '—'],
         ['所属项目', names?.length ? names.join('、') : '未分配'],
         ['状态', current.validFlag === '1' ? '启用' : '停用'],

@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { usePermission } from '@/hooks/use-permission'
 import {
+  DIRECTORY_PERMISSIONS,
   hasProjectPermission,
   listCurrentProjects,
   lookupPeople,
@@ -27,16 +28,6 @@ const DEFAULT_PAGE_SIZE = 10
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50] as const
 const MAX_SELECTED_PROJECTS = 100
 const EMPTY_PROJECTS: Project[] = []
-
-// Matches WdataIdentityController.requireDirectoryPermission whitelist.
-const DIRECTORY_PERMISSIONS = [
-  'att:project:list',
-  'att:project:add',
-  'att:project:edit',
-  'att:projectUserRel:list',
-  'att:projectUserRel:add',
-  'att:project:project:add'
-] as const
 
 const DIRECTORY_REQUEST_OPTIONS = {
   handleForbiddenLocally: true,

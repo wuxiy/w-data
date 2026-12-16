@@ -19,7 +19,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/components/ui/toast'
 import { usePermission } from '@/hooks/use-permission'
 import {
+  dataSourceSslModeLabels,
   dataSourceTypes,
+  testFailureReason,
   type DataSourceType,
   saveDataSource,
   testDataSource,
@@ -73,6 +75,7 @@ export function DataSourceForm({
 }) {
   const [form, setForm] = React.useState(() => initialForm(source))
   const [testState, setTestState] = React.useState<TestState>('untested')
+  const [testReason, setTestReason] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
   const [confirmDisabled, setConfirmDisabled] = React.useState(false)
   const busyRef = React.useRef(false)
@@ -102,6 +105,7 @@ export function DataSourceForm({
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm(current => ({ ...current, [key]: value }))
     setTestState('untested')
+    setTestReason(null)
   }
 
   function changeType(datasourceType: DataSourceType) {
@@ -115,6 +119,7 @@ export function DataSourceForm({
       password: ''
     }))
     setTestState('untested')
+    setTestReason(null)
   }
 
   function payload(forceDisabled = false): DataSourceInput {
@@ -136,9 +141,11 @@ export function DataSourceForm({
     try {
       await testDataSource(payload(), source?.id)
       setTestState('passed')
+      setTestReason(null)
       return true
-    } catch {
+    } catch (error) {
       setTestState('failed')
+      setTestReason(testFailureReason(error))
       return false
     }
   }
@@ -322,9 +329,11 @@ export function DataSourceForm({
                   value={form.sslMode}
                   onChange={e => update('sslMode', e.target.value as DataSourceSslMode)}
                 >
-                  <option value="disable">不启用</option>
-                  <option value="require">加密连接</option>
-                  <option value="verify-full">验证服务器证书和主机名</option>
+                  {Object.entries(dataSourceSslModeLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="space-y-2">
@@ -374,9 +383,16 @@ export function DataSourceForm({
               </p>
             )}
             {testState === 'failed' && (
-              <p role="alert" className="text-sm text-destructive">
-                连接测试未通过，请检查连接信息或网络。可确认后停用保存。
-              </p>
+              <>
+                <p role="alert" className="text-sm text-destructive">
+                  连接测试未通过，请检查连接信息或网络。可确认后停用保存。
+                </p>
+                {testReason && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {testReason}
+                  </p>
+                )}
+              </>
             )}
           </fieldset>
           <div className="flex flex-wrap justify-end gap-2 border-t p-4">
