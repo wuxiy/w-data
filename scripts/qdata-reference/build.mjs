@@ -1424,6 +1424,116 @@ function checkRuleCoverage(problems, expected, actual, label) {
   for (const name of wanted) if (!seen.has(name)) problems.push(`${label}缺少 ${name}`);
 }
 
+// ---------------------------------------------------------------------------
+// 备注里的「路径:行号」引用（M10-WI52）
+// ---------------------------------------------------------------------------
+
+// 备注引用的提取：路径允许字母数字、点、斜杠、下划线、连字符与中文（如 latest初始化.sql），
+// 以扩展名后的半角冒号加行号结尾；引号、空白与常见中英文标点结束路径。文件名本身含空格的
+// 路径（快照里存在如 ruleBase copy.vue 的文件）用「」包裹引用，该分支允许空格。
+const NOTE_REF_RE = /(?:「([^\n:：|，。；「」]+\.[A-Za-z0-9]+)|([^\s`'":：|，。；（）()【】<>]+\.[A-Za-z0-9]+)):(\d{1,7})/g;
+
+function extractNoteRefs(note) {
+  const out = [];
+  const s = String(note ?? '');
+  NOTE_REF_RE.lastIndex = 0;
+  let m;
+  while ((m = NOTE_REF_RE.exec(s))) {
+    out.push({ path: m[1] ?? m[2], line: Number(m[3]) });
+  }
+  return out;
+}
+
+// 备注里引用「路径:行号」的统一格式：路径含空白时用「」包裹。
+function noteRefToken(p, line) {
+  return /[^\S\n]/.test(p) ? `「${p}:${line}」` : `${p}:${line}`;
+}
+
+function noteRefLineProblem(ref, name, entry) {
+  if (!entry) return `引用 ${ref.path}:${ref.line} 的文件不在快照里`;
+  if (!Number.isInteger(ref.line) || ref.line < 1 || ref.line > entry.lineCount) {
+    return `引用 ${ref.path}:${ref.line} 行号越界（共 ${entry.lineCount} 行）`;
+  }
+  const text = entry.line(ref.line);
+  if (!String(text).toLowerCase().includes(name.toLowerCase())) {
+    return `引用 ${ref.path}:${ref.line} 的行不含「${name}」`;
+  }
+  return null;
+}
+
+/** 表备注断言：至少一个引用；每个引用的文件在快照里、行号不越界、被引用行含表名（不区分大小写）。 */
+function checkTableNoteRefs(note, tableName, lookup) {
+  const refs = extractNoteRefs(note);
+  if (!refs.length) return ['备注缺少「路径:行号」引用'];
+  const problems = [];
+  for (const ref of refs) {
+    const p = noteRefLineProblem(ref, tableName, lookup(ref.path));
+    if (p) problems.push(p);
+  }
+  return problems;
+}
+
+// UI 备注引用通道里排除的被审阅工件本身（引用它们是循环论证）。
+const UI_NOTE_EXCLUDED_MANIFESTS = new Set([
+  `${REF_DIR}/qdata-1.6.11-ui-source-classification.csv`,
+  `${REF_DIR}/qdata-1.6.11-ui-source-rules.csv`,
+  `${REF_DIR}/qdata-1.6.11-table-classification.csv`,
+  `${REF_DIR}/qdata-1.6.11-table-rules.csv`,
+]);
+
+// 判断一行内容是否引用了该源码文件：行内含完整路径，或行内的引号说明符（@/ 别名、相对路径、
+// qdata-ui 根相对路径）解析到该文件（等价于 evidence.mjs 与构建脚本的引用解析口径）。
+function lineReferencesSourcePath(lineText, citingPath, sourcePath) {
+  const text = String(lineText ?? '');
+  if (text.includes(sourcePath)) return true;
+  const slash = citingPath.lastIndexOf('/');
+  const dir = slash > 0 ? citingPath.slice(0, slash) : '';
+  const re = /(['"`])((?:@\/|\.{1,2}\/|\/)[^'"`]+)\1/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const spec = m[2];
+    let base;
+    if (spec.startsWith('@/')) base = `qdata-ui/src/${spec.slice(2)}`;
+    else if (spec.startsWith('/')) base = `qdata-ui${spec}`;
+    else base = path.posix.normalize(path.posix.join(dir, spec));
+    const cands = [base];
+    if (!/\.[A-Za-z0-9]+$/.test(base)) {
+      for (const ext of UI_SOURCE_EXTS) cands.push(`${base}.${ext}`);
+      for (const ext of UI_SOURCE_EXTS) cands.push(`${base}/index.${ext}`);
+    }
+    if (cands.includes(sourcePath)) return true;
+  }
+  return false;
+}
+
+/** UI 备注断言：至少一个引用；每个引用的文件在快照里、或是 REF_DIR 下生成的清单（不含被审阅的
+ *  两份分类与两份规则文件），行号不越界，且被引用位置要么在本文件内、要么该行内容引用了本文件。 */
+function checkUiNoteRefs(note, sourcePath, lookup) {
+  const refs = extractNoteRefs(note);
+  if (!refs.length) return ['备注缺少「路径:行号」引用'];
+  const problems = [];
+  for (const ref of refs) {
+    const entry = lookup(ref.path);
+    if (!entry) {
+      problems.push(`引用 ${ref.path}:${ref.line} 既不在快照里也不是 ${REF_DIR} 下的清单`);
+      continue;
+    }
+    if (entry.excluded) {
+      problems.push(`引用 ${ref.path}:${ref.line} 是被审阅的分类/规则工件本身（循环论证）`);
+      continue;
+    }
+    if (!Number.isInteger(ref.line) || ref.line < 1 || ref.line > entry.lineCount) {
+      problems.push(`引用 ${ref.path}:${ref.line} 行号越界（共 ${entry.lineCount} 行）`);
+      continue;
+    }
+    if (ref.path === sourcePath) continue;
+    if (!lineReferencesSourcePath(entry.line(ref.line), ref.path, sourcePath)) {
+      problems.push(`引用 ${ref.path}:${ref.line} 的行与本文件无关`);
+    }
+  }
+  return problems;
+}
+
 async function assertTables(snap, problems, report) {
   const sql = await getSqlData(snap);
   if (sql.createTableAfterData !== 0) {
@@ -1455,7 +1565,30 @@ async function assertTables(snap, problems, report) {
       if (r && !r.note.trim()) problems.push(`表 ${n} 的 backend_reference_count 为 0 但 note 为空`);
     }
   }
+  // 备注引用断言：先收集被引用路径并读取快照行，再逐行核对
+  const perRule = rules.map((r) => ({ r, refs: extractNoteRefs(r.note) }));
+  const citedPaths = new Set(perRule.flatMap((x) => x.refs.map((ref) => ref.path)));
+  const snapLines = new Map();
+  for (const p of citedPaths) {
+    const entry = snap.files.get(p);
+    if (!entry) continue;
+    const lines = (await snap.reader.get(entry.sha)).toString('utf8').split('\n');
+    if (lines.length && lines[lines.length - 1] === '') lines.pop();
+    snapLines.set(p, lines);
+  }
+  const lookupOf = (p) => {
+    const lines = snapLines.get(p);
+    return lines ? { lineCount: lines.length, line: (n) => lines[n - 1] } : null;
+  };
+  let citedCount = 0;
+  for (const { r, refs } of perRule) {
+    citedCount += refs.length;
+    for (const p of checkTableNoteRefs(r.note, r.table_name, lookupOf)) {
+      problems.push(`表 ${r.table_name}：${p}`);
+    }
+  }
   report.push(`规则文件覆盖 ${rules.length} 张表；零后端引用的表 ${zeroRef} 张`);
+  report.push(`表备注引用 ${citedCount} 处、涉及快照文件 ${snapLines.size} 个，逐处核对行号与表名`);
 }
 
 async function assertUiSources(snap, problems, report) {
@@ -1490,7 +1623,47 @@ async function assertUiSources(snap, problems, report) {
     }
     if (r.disposition === '待定' && !r.note.trim()) problems.push(`文件 ${r.source_path} 的 disposition 为「待定」但 note 为空`);
   }
+  // 备注引用断言：先解析每个被引用路径的来源（快照 blob / REF_DIR 清单文件），再逐行核对
+  const perRule = rules.map((r) => ({ r, refs: extractNoteRefs(r.note) }));
+  const citedPaths = new Set(perRule.flatMap((x) => x.refs.map((ref) => ref.path)));
+  const snapLines = new Map();
+  const manifestLines = new Map();
+  for (const p of citedPaths) {
+    const entry = snap.files.get(p);
+    if (entry) {
+      const lines = (await snap.reader.get(entry.sha)).toString('utf8').split('\n');
+      if (lines.length && lines[lines.length - 1] === '') lines.pop();
+      snapLines.set(p, lines);
+      continue;
+    }
+    if (p.startsWith(`${REF_DIR}/`) && fs.existsSync(path.join(REPO_ROOT, p))) {
+      const lines = fs.readFileSync(path.join(REPO_ROOT, p), 'utf8').split('\n');
+      if (lines.length && lines[lines.length - 1] === '') lines.pop();
+      manifestLines.set(p, lines);
+    }
+  }
+  const lookupOf = (p) => {
+    if (snapLines.has(p)) {
+      const lines = snapLines.get(p);
+      return { excluded: false, lineCount: lines.length, line: (n) => lines[n - 1] };
+    }
+    if (manifestLines.has(p)) {
+      const lines = manifestLines.get(p);
+      return { excluded: UI_NOTE_EXCLUDED_MANIFESTS.has(p), lineCount: lines.length, line: (n) => lines[n - 1] };
+    }
+    return null;
+  };
+  let citedCount = 0;
+  let manifestCited = 0;
+  for (const { r, refs } of perRule) {
+    citedCount += refs.length;
+    manifestCited += refs.filter((ref) => manifestLines.has(ref.path)).length;
+    for (const p of checkUiNoteRefs(r.note, r.source_path, lookupOf)) {
+      problems.push(`文件 ${r.source_path}：${p}`);
+    }
+  }
   report.push(`菜单命中文件 ${menuHit}；路由引用文件 ${route}；重合 ${overlap}；并集 ${union}`);
+  report.push(`UI 备注引用 ${citedCount} 处（其中清单通道 ${manifestCited} 处、快照通道 ${citedCount - manifestCited} 处），逐处核对存在性、行号与相关性`);
   report.push(`非注释路由引用未解析 ${facts.unresolvedCodeRefs.length} 处；全部文本路由引用未解析 ${facts.unresolvedRawRefs.length} 处`);
   if (facts.unresolvedRawRefs.length !== 1) {
     problems.push(`解析不到文件的路由引用应为 1 处，实际 ${facts.unresolvedRawRefs.length} 处`);
@@ -1724,4 +1897,5 @@ export {
   getSqlData, getUiFacts, getDepData, getPomData, getLicenseData, backendReferenceCounts,
   readBlobText, stripXmlComments, parseXml, stripJsComments, extractViewImports,
   genLicenseStatsBlock, checkRuleCoverage, SECTION_ROLE, UI_SOURCE_EXTS, REF_DIR, REPO_ROOT,
+  extractNoteRefs, noteRefToken, checkTableNoteRefs, checkUiNoteRefs,
 };

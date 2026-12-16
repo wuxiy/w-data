@@ -18,7 +18,7 @@
 
 ## 正确做法
 
-- 改动任何被台账引用的文件之后、交付之前，先列出指向这些文件的全部锚点（见预防清单的脚本），逐个打开被引用的行，按内容重新定位；代码迁到别的文件时把锚点改到新位置。
+- 改动任何被台账引用的文件之后、交付之前，先运行预防清单里的锚点检查命令列出全部漂移，逐个打开被引用的行，按内容重新定位；代码迁到别的文件时把锚点改到新位置。
 - 被本次触碰的台账行由本次改动负责；未被触碰的行若因本次改动而失效，要么在本次改到正确行号，要么在计划的 `## Deferred But Adjudicated` 里写明承接方与数量，不能只写「校验通过」。
 - 同一次交付内再次改动被引用的文件时，对新写的锚点同样重新定位。
 
@@ -33,30 +33,10 @@
 
 ## 预防清单
 
-- 交付前在仓库根运行下面的脚本：第一个参数是本次交付之前的提交，第二个参数是所涉域的台账目录。它列出未被触碰的台账行里指向被改动文件的锚点总数与逐文件数量。
-
-  ```bash
-  node -e '
-  const fs=require("fs"),cp=require("child_process"),[base,dir]=process.argv.slice(1);
-  const sh=c=>cp.execSync(c,{encoding:"utf8"});
-  const changed=sh(`git diff --name-only ${base}`).split("\n").filter(p=>p&&fs.existsSync(p));
-  const touched=new Set(sh(`git diff -U0 ${base} -- ${dir}`).split("\n").filter(l=>/^[+-]/.test(l)&&!/^(\+\+\+|---)/.test(l)).map(l=>l.slice(1)));
-  let n=0,rows=0;const f={};
-  for(const file of fs.readdirSync(dir).filter(x=>x.endsWith(".csv")))
-    for(const row of fs.readFileSync(`${dir}/${file}`,"utf8").split("\n")){
-      if(!row||touched.has(row))continue;let hit=0;
-      for(const t of row.split(/[\s；;，,、。！？（）“”‘’]+/)){
-        const m=/^([^:\s]+):(\d+)$/.exec(t);
-        if(m&&t.includes("/")&&!m[1].startsWith("/")&&changed.includes(m[1])){n++;hit++;f[m[1]]=(f[m[1]]||0)+1;}}
-      if(hit)rows++;}
-  console.log("anchors",n,"rows",rows);
-  console.log(Object.entries(f).sort((a,b)=>b[1]-a[1]).map(([k,v])=>v+" "+k.split("/").pop()).join(" | "));
-  ' <基线提交> <台账目录>
-  ```
-
-- 脚本输出的是候选集合（指向被改动文件的全部锚点），其中被引用行内容未变的不算漂移；逐个打开核对后，把「候选数、实际漂移数、已重新定位数」写进计划或测试记录。
-- 计划的验证键说明里写明：`ledger` 键只证明台账结构与引用格式，锚点内容另行核对并记录数量。
-- 提升判断：已值得提升为检查脚本。理由有三：同一台账连续两次交付都出现（WI47、WI48），每次都逃过全部现有门槛，只靠事后审计发现；检测完全机械，把上面的脚本加上「被引用行相对基线内容已变或不存在」的判定，即可复现审计的 169 处与逐文件数字；不做成脚本，这一步会继续依赖执行者记得去做。本次只立经验并给出脚本，检查脚本的编写由协调者排期；脚本落地之前按上面的命令手工执行并记录数量。
+- 交付前在仓库根运行 `fnm exec --using=22 node scripts/qdata-reference/anchors.mjs --check --domain <域目录名>`：它检查各台账 `wdata_evidence` 列与备注列（`docs/testing/`、`docs/logs/` 前缀）里的「路径:行号」引用，以「台账行最后一次提交时被引用行的内容」为基线与当前工作区内容比较，比较前两边去首尾空白并把连续空白压成一个；归一化后不同或行号越界即漂移，被引用文件未跟踪、不存在或写入提交里读不到的条目单列为无法核对；有任一条目时退出码 1，并打印按台账与按被引用文件的数量。对未提交（工作区改过）的台账行只查行号越界并单列行数，这些行的内容核对由交付前的人工逐行复核负责。
+- 用 `--print` 半机械地重新定位：逐条列出台账行、引用、写入时的那一行内容与建议行号（原内容在当前文件按同样归一化恰好一处命中时）；把引用改到新位置，多条台账行共用一句概述的改指到描述该行行为的具体段落；重新定位只改台账里的引用，不改被引用的文件。
+- 计划的验证键说明里写明：`ledger` 键里的 `ledger.mjs --check` 只证明台账结构与引用格式，被引用行的内容由同一键里的 `anchors.mjs --check` 核对；两道检查都通过才算锚点核对完成。
+- 提升判断：已落地为检查脚本 `scripts/qdata-reference/anchors.mjs`（测试在 `scripts/qdata-reference/anchors.test.mjs`），接入 `ledger` 验证键，不再依赖执行者记得手工清点；检测、基线取法与归一化规则以脚本头部说明为准。
 
 ## 相关文件
 

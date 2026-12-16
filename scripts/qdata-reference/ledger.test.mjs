@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { Problems, checkRowRules, checkSetEquality, pendingRoadmapItems, checkPageRows, checkEvidenceRefs, checkVerifiedProof } from './ledger.mjs';
+import { Problems, checkRowRules, checkSetEquality, pendingRoadmapItems, checkPageRows, checkEvidenceRefs, checkVerifiedProof, tokenizeCell } from './ledger.mjs';
+import { parseCsv } from './build.mjs';
 
 const roadmap = '- [x] WI7 done\n- [ ] WI18 open\n- [ ] WI46 current\n提及 WI99 不构成工作项\n';
 const open = pendingRoadmapItems(roadmap);
@@ -96,44 +97,84 @@ test('已验证状态需要新版成功记录的具体行，旧记录或测试�
 
 test('正式台账检查拒绝旧版表头或无关目标行冒充菜单证据', { skip: !process.env.QDATA_SNAPSHOT_DIR }, () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wdata-ledger-proof-'));
+  const ledgerDir = 'docs/references/qdata-1.6.11/ledgers/datasource';
+  const runCheck = () => spawnSync(process.execPath, ['scripts/qdata-reference/ledger.mjs', '--check', '--domain', 'datasource'], { env: { ...process.env, LEDGER_ROOT: temp }, encoding: 'utf8' });
+  const ref = (file, text) => fs.readFileSync(file, 'utf8').replace(text, text.replace(/:(\d+)$/, ':1'));
+  // 引用一律从当前台账按内容选取：先取台账单元格里的「路径:行号」token，再整体替换成无关或错位的引用。
   try {
-    fs.cpSync('docs/references/qdata-1.6.11/ledgers/datasource', path.join(temp, 'datasource'), { recursive: true });
-    const file = path.join(temp, 'datasource', 'menus.csv');
-    const original = fs.readFileSync(file, 'utf8');
-    for (const [oldRef, fake] of [
-      ['docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:174', 'docs/references/qdata-1.6.9/qdata-1.6.9-menu-seed.csv:1'],
-      ['integrations/continew-admin/overlay/continew-server/src/main/resources/db/changelog/wdata/datasource-menu.sql:7;apps/web/src/routes/(main)/(app)/asset/datasource/route.tsx:5;services/wdata-server/src/main/java/tech/wdata/datasource/DatasourceService.java:80', 'docs/context/project-context.md:1'],
-    ]) {
-      assert.ok(original.includes(oldRef)); fs.writeFileSync(file, original.replace(oldRef, fake));
-      const result = spawnSync(process.execPath, ['scripts/qdata-reference/ledger.mjs', '--check', '--domain', 'datasource'], { env: { ...process.env, LEDGER_ROOT: temp }, encoding: 'utf8' });
-      assert.equal(result.status, 1, result.stderr);
+    fs.cpSync(ledgerDir, path.join(temp, 'datasource'), { recursive: true });
+    const scope = JSON.parse(fs.readFileSync(path.join(ledgerDir, 'scope.json'), 'utf8'));
+    const rows = (name) => parseCsv(fs.readFileSync(path.join(temp, 'datasource', name), 'utf8'));
+    const col = (table, name) => table[0].indexOf(name);
+    const refs = (cell) => tokenizeCell(cell).filter((t) => /^([^:\s]+):(\d+)$/.test(t) && t.includes('/') && !t.startsWith('/'));
+
+    // menus.csv：任一行来源证据里的当前菜单种子引用换成旧版种子，正式检查必须退出 1。
+    const menusTable = rows('menus.csv');
+    const menusFile = path.join(temp, 'datasource', 'menus.csv');
+    const menusText = fs.readFileSync(menusFile, 'utf8');
+    const seedRef = menusTable.slice(1).map((r) => r[col(menusTable, 'qdata_evidence')]).flatMap(refs).find((t) => t.startsWith(scope.menus.seedCsv + ':'));
+    assert.ok(seedRef, 'menus.csv 来源证据应含当前菜单种子引用');
+    fs.writeFileSync(menusFile, menusText.replace(seedRef, 'docs/references/qdata-1.6.9/qdata-1.6.9-menu-seed.csv:1'));
+    assert.equal(runCheck().status, 1, '旧版种子引用不能充当当前版本锚点');
+    fs.writeFileSync(menusFile, menusText);
+
+    // menus.csv：已映射行里含多个引用的 wdata_evidence 单元格整体替换成无关引用，必须退出 1。
+    const multi = menusTable.slice(1)
+      .filter((r) => ['已映射', '部分映射'].includes(r[col(menusTable, 'status')]))
+      .map((r) => r[col(menusTable, 'wdata_evidence')])
+      .sort((a, b) => refs(b).length - refs(a).length)[0];
+    assert.ok(refs(multi).length >= 2, '应存在含多个引用的菜单目标证据单元格');
+    fs.writeFileSync(menusFile, menusText.replace(multi, 'docs/context/project-context.md:1'));
+    assert.equal(runCheck().status, 1, '无关目标行不能冒充菜单证据');
+    fs.writeFileSync(menusFile, menusText);
+
+    // fields.csv：保留行的目标证据整体替换成无关引用，目标字段不再出现在被引用行，必须退出 1。
+    const fieldsTable = rows('fields.csv');
+    const fieldsFile = path.join(temp, 'datasource', 'fields.csv');
+    const fieldsText = fs.readFileSync(fieldsFile, 'utf8');
+    const keepRow = fieldsTable.slice(1)
+      .filter((r) => ['保留', '经验证映射', '只读历史'].includes(r[col(fieldsTable, 'status')]) && refs(r[col(fieldsTable, 'wdata_evidence')]).length)[0];
+    assert.ok(keepRow, 'fields.csv 应有带目标证据的保留行');
+    fs.writeFileSync(fieldsFile, fieldsText.replace(keepRow[col(fieldsTable, 'wdata_evidence')], 'docs/context/project-context.md:1'));
+    assert.equal(runCheck().status, 1, '无关目标行不能冒充字段证据');
+    fs.writeFileSync(fieldsFile, fieldsText);
+
+    // pages.csv：接口函数证据里的来源锚点行号改成错位值，必须退出 1。
+    const pagesFile = path.join(temp, 'datasource', 'pages.csv');
+    const pagesText = fs.readFileSync(pagesFile, 'utf8');
+    const pagesTable = rows('pages.csv');
+    const apiRef = pagesTable.slice(1).map((r) => r[col(pagesTable, 'qdata_evidence')]).flatMap(refs).find((t) => t.startsWith(scope.apiFile + ':'));
+    assert.ok(apiRef && !apiRef.endsWith(':1'), 'pages.csv 接口函数证据应含接口文件锚点');
+    fs.writeFileSync(pagesFile, ref(pagesFile, apiRef));
+    assert.equal(runCheck().status, 1, '错位的接口函数锚点必须被拒绝');
+    fs.writeFileSync(pagesFile, pagesText);
+
+    // pages.csv：详情字段引用按被引用行的内容定位——找到正落在「['字段', …]」取值上的引用改成错位行号，必须退出 1。
+    const detailLines = fs.readFileSync('apps/web/src/routes/(main)/(app)/asset/datasource/-components/datasource-detail.tsx', 'utf8').split('\n');
+    let stale = null;
+    for (const r of pagesTable.slice(1)) {
+      const label = /详情抽屉“([^”]+)”行/.exec(r[col(pagesTable, 'wdata_behavior')])?.[1];
+      if (!label) continue;
+      const hits = refs(r[col(pagesTable, 'wdata_evidence')]).filter((t) => {
+        const p = t.slice(0, t.lastIndexOf(':'));
+        const n = Number(t.slice(t.lastIndexOf(':') + 1));
+        return fs.existsSync(p) && (detailLines[n - 1] ?? '').includes(`['${label}',`);
+      });
+      if (hits.length) { stale = hits; break; }
     }
-    fs.writeFileSync(file, original);
-    const fields = path.join(temp, 'datasource', 'fields.csv');
-    const fieldText = fs.readFileSync(fields, 'utf8');
-    const fieldRef = 'services/wdata-server/src/main/resources/db/migration/005-datasource.sql:3';
-    assert.ok(fieldText.includes(fieldRef));
-    fs.writeFileSync(fields, fieldText.replace(fieldRef, 'docs/context/project-context.md:1'));
-    const result = spawnSync(process.execPath, ['scripts/qdata-reference/ledger.mjs', '--check', '--domain', 'datasource'], { env: { ...process.env, LEDGER_ROOT: temp }, encoding: 'utf8' });
-    assert.equal(result.status, 1, result.stderr);
-    fs.writeFileSync(fields, fieldText);
-    const pages = path.join(temp, 'datasource', 'pages.csv');
-    const pageText = fs.readFileSync(pages, 'utf8');
-    assert.ok(pageText.includes('已实现待验证'));
-    fs.writeFileSync(pages, pageText.replace('已实现待验证', '已实现并验证'));
-    const unproven = spawnSync(process.execPath, ['scripts/qdata-reference/ledger.mjs', '--check', '--domain', 'datasource'], { env: { ...process.env, LEDGER_ROOT: temp }, encoding: 'utf8' });
-    assert.equal(unproven.status, 1, unproven.stderr);
-    assert.match(unproven.stderr, /已实现并验证.*新版验证通过记录/);
-    const apiRef = 'qdata-ui/src/api/da/dataSource/dataSource.js:28';
-    assert.ok(pageText.includes(apiRef));
-    fs.writeFileSync(pages, pageText.replace(apiRef, 'qdata-ui/src/api/da/dataSource/dataSource.js:1'));
-    const wrongLine = spawnSync(process.execPath, ['scripts/qdata-reference/ledger.mjs', '--check', '--domain', 'datasource'], { env: { ...process.env, LEDGER_ROOT: temp }, encoding: 'utf8' });
-    assert.equal(wrongLine.status, 1, wrongLine.stderr);
-    const detail = 'apps/web/src/routes/(main)/(app)/asset/datasource/-components/datasource-detail.tsx:22';
-    assert.ok(pageText.includes(detail));
-    fs.writeFileSync(pages, pageText.replace(detail, detail.replace(':22', ':15')));
-    const staleDetail = spawnSync(process.execPath, ['scripts/qdata-reference/ledger.mjs', '--check', '--domain', 'datasource'], { env: { ...process.env, LEDGER_ROOT: temp }, encoding: 'utf8' });
+    assert.ok(stale, '应存在按被引用行内容定位的详情字段引用');
+    let pageNext = pagesText;
+    for (const t of stale) pageNext = pageNext.split(t).join(t.replace(/:(\d+)$/, ':1'));
+    fs.writeFileSync(pagesFile, pageNext);
+    const staleDetail = runCheck();
     assert.equal(staleDetail.status, 1, staleDetail.stderr);
     assert.match(staleDetail.stderr, /详情字段.*须在引用的目标证据行出现/);
+    fs.writeFileSync(pagesFile, pagesText);
+    // 同一用例保留原有无验证声明的反例：已实现待验证 改成 已实现并验证 而无通过记录，必须退出 1。
+    const proven = pagesText.replace('已实现待验证', '已实现并验证');
+    fs.writeFileSync(pagesFile, proven);
+    const unproven = runCheck();
+    assert.equal(unproven.status, 1, unproven.stderr);
+    assert.match(unproven.stderr, /已实现并验证.*新版验证通过记录/);
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 });

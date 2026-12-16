@@ -948,4 +948,4 @@ if (isMain) {
   });
 }
 
-export { Problems, checkRowRules, pendingRoadmapItems, checkSetEquality, checkPageRows, checkEvidenceRefs, checkVerifiedProof };
+export { Problems, checkRowRules, pendingRoadmapItems, checkSetEquality, checkPageRows, checkEvidenceRefs, checkVerifiedProof, tokenizeCell };
