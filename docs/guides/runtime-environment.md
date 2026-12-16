@@ -106,6 +106,20 @@ node scripts/verify-datasource-association.mjs
 
 九个检查全部通过 exit=0；任一检查失败 exit=1，脚本此时仍会解除残留关联、删除自己创建的合成数据源与项目，并报告清理结果与残留编号；前置失败（环境变量缺失、登录失败、服务不可达、SQL 通道自检失败——`SELECT 1` 不是 `1`，或 `da_datasource_project_rel` 所在的模式不是恰好一个）exit=2。脚本只新建并删除自己的合成项目与数据源，不碰其他数据；不打印令牌、口令与主密钥，也不输出服务端返回的 `msg`、`code` 与 SQL 通道的标准输出、标准错误——失败时只报告方法与路径、HTTP 状态码或退出码，探针自定义错误以外的异常一律替换成固定文字；结束时登出使令牌失效。
 
+### 在隔离实例上运行调度契约探针
+
+项目与调度关联的行为契约见 `docs/design/project-management.md` 的“DolphinScheduler 项目关联”一节与 `docs/architecture/integration-and-transaction-patterns.md`。探针 `/scripts/verify-project-scheduler-contract.mjs` 只对隔离环境运行，前提与数据源项目关联探针相同（隔离 Admin、指向一次性业务库的业务服务、登录验证码已关闭），业务服务以调度集成关闭（`WDATA_DS_ENABLED=false`）运行。它只在隔离运行器里运行：
+
+```bash
+bash scripts/isolated-doris-stack.sh bash -c 'node scripts/verify-project-scheduler-contract.mjs'
+```
+
+必需环境变量与数据源项目关联探针相同（`WDATA_ADMIN_URL`、`WDATA_BUSINESS_URL`、`E2E_USERNAME`、`E2E_PASSWORD`、`WDATA_PROBE_SQL_COMMAND`），由运行器注入；缺任一 exit=2。这个模式与关联探针共用同一套隔离栈，只运行这一个探针、不运行 Playwright 套件，运行器核对的汇总行是 `4/4 checks passed.`。它使用的业务服务可运行包由 `--backend` 模式的构建产生，须在其之后运行。
+
+四个检查依次是：新建项目后库里恰有一条待关联（`PENDING`）记录，列表与详情的 `schedulerStatus` 都是 `PENDING`，详情的 `schedulerCanRecheck` 为 true；`PENDING` 下调用重新核验被拒（409）；把关联记录经 SQL 改为关联冲突（`FAILED`）后详情显示 `FAILED`，重新核验成功且详情变为结果待确认（`UNKNOWN`）；`UNKNOWN` 下删除项目被拒（409），把关联记录改回 `PENDING` 且项目的 `code` 为空后删除成功。四项全部通过 exit=0 并输出 `4/4 checks passed.`；任一失败 exit=1，脚本此时会把关联记录改回 `PENDING` 并删除自己创建的合成项目。它只新建并删除自己的合成项目，只改动该项目自己的关联记录；登录与 SQL 通道自检是前置条件，不计入四项。
+
+脚本不输出口令与令牌：运行期间的全部输出只留在内存里，结束前先检索其中不含登录口令与会话令牌的字面值，通过才一次性写出，命中则 exit=1 且只输出一条固定的自检失败提示。它只用超级管理员会话；项目管理员与普通成员的权限分支由 `ProjectRolePostgresTest` 的真实库用例覆盖。
+
 ## 业务服务与工作台
 
 ### 业务服务（`wdata-server`）
@@ -162,9 +176,10 @@ bash scripts/test-isolated-doris-stack.sh
 bash scripts/isolated-doris-stack.sh --backend
 bash scripts/isolated-doris-stack.sh bash -c 'node scripts/verify-datasource-association.mjs && cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'
 bash scripts/isolated-doris-stack.sh bash -c 'cd apps/web && pnpm exec playwright test -c playwright.doris.config.ts'
+bash scripts/isolated-doris-stack.sh bash -c 'node scripts/verify-project-scheduler-contract.mjs'
 ```
 
-第一条命令用独立构建运行应用实际的 Liquibase 入口，检验空库、旧库升级、故障注入和恢复。后端模式在隔离库顺序应用 SQL 以准备 JUnit 环境，执行 Maven 验证并单独运行 Doris 真实测试。浏览器两条命令串行执行，使用后端构建产物与独立 Admin。所有测试结束后核对清理结果。若提示清理失败或残留锁，须核对本次运行标识、进程与容器归属，不要清理其他实例。
+第一条命令用独立构建运行应用实际的 Liquibase 入口，检验空库、旧库升级、故障注入和恢复。后端模式在隔离库顺序应用 SQL 以准备 JUnit 环境，执行 Maven 验证并单独运行 Doris 真实测试。浏览器两条命令串行执行，使用后端构建产物与独立 Admin。最后一条是调度契约探针，与关联探针共用同一套隔离栈，只运行这一个探针、不运行 Playwright 套件（见下文“在隔离实例上运行调度契约探针”）。运行器只放行这几种命令：未列入的参数在动 Docker 之前被拒绝。所有测试结束后核对清理结果。若提示清理失败或残留锁，须核对本次运行标识、进程与容器归属，不要清理其他实例。
 
 ## DolphinScheduler 项目关联配置
 

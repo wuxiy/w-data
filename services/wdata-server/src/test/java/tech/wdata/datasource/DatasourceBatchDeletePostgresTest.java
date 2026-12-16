@@ -41,11 +41,13 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import tech.wdata.datasource.DatasourceModels.Input;
+import tech.wdata.linkage.SchedulerProjectLinks;
 import tech.wdata.project.ApiExceptionHandler;
 import tech.wdata.project.ProjectAccess;
 import tech.wdata.project.ProjectModels.ProjectInput;
 import tech.wdata.project.ProjectRoleService;
 import tech.wdata.project.ProjectService;
+import tech.wdata.scheduler.JdbcSchedulerProjectLinks;
 import tech.wdata.security.IdentityClient;
 import tech.wdata.security.IdentityClient.Person;
 import tech.wdata.security.IdentityClient.Principal;
@@ -83,11 +85,12 @@ class DatasourceBatchDeletePostgresTest {
             System.getenv("WDATA_TEST_DB_PASSWORD"));
         jdbc = new PausingJdbc(db);
         transactions = new TransactionTemplate(new DataSourceTransactionManager(db));
-        ProjectAccess access = new ProjectAccess(jdbc);
+        SchedulerProjectLinks links = new JdbcSchedulerProjectLinks(jdbc);
+        ProjectAccess access = new ProjectAccess(jdbc, links);
         IdentityClient identity = mock(IdentityClient.class);
         when(identity.getUser(any(), anyLong())).thenAnswer(call -> new Person(
             Long.toString(call.getArgument(1)), "test-user", "测试用户", null));
-        projects = new ProjectService(jdbc, identity, access, new ProjectRoleService(jdbc, access));
+        projects = new ProjectService(jdbc, identity, access, new ProjectRoleService(jdbc, access), links);
         DatasourceSecrets secrets = new DatasourceSecrets(Base64.getEncoder().encodeToString(
             "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8)));
         service = new DatasourceService(jdbc, transactions, access, secrets, mock(PgDatasourceConnector.class),

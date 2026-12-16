@@ -21,6 +21,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
+import tech.wdata.project.JdbcProjectLinkTargets;
 import tech.wdata.project.ProjectAccess;
 import tech.wdata.project.ProjectRoleService;
 import tech.wdata.project.ProjectService;
@@ -46,10 +47,11 @@ class SchedulerProjectPostgresTest {
         jdbc = new NamedParameterJdbcTemplate(ds);
         tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
         gateway = new FakeGateway();
-        sync = new SchedulerProjectSynchronizer(jdbc, tx, gateway);
-        ProjectAccess access = new ProjectAccess(jdbc);
+        JdbcSchedulerProjectLinks links = new JdbcSchedulerProjectLinks(jdbc);
+        ProjectAccess access = new ProjectAccess(jdbc, links);
+        sync = new SchedulerProjectSynchronizer(links, new JdbcProjectLinkTargets(jdbc), tx, gateway);
         projects = new ProjectService(jdbc, mock(IdentityClient.class), access,
-            new ProjectRoleService(jdbc, access));
+            new ProjectRoleService(jdbc, access), links);
         admin = new Principal(11, tenant, "test", true, Set.of(), "Bearer test", Long.toString(tenant));
     }
 
@@ -88,7 +90,8 @@ class SchedulerProjectPostgresTest {
         assertEquals("UNKNOWN", state(project));
         assertEquals(1, gateway.creates);
 
-        SchedulerProjectSynchronizer restarted = new SchedulerProjectSynchronizer(jdbc, tx, gateway);
+        SchedulerProjectSynchronizer restarted = new SchedulerProjectSynchronizer(
+            new JdbcSchedulerProjectLinks(jdbc), new JdbcProjectLinkTargets(jdbc), tx, gateway);
         restarted.reconcile(attempt);
         assertEquals("LINKED", state(project));
         assertEquals("123456789012345", code(project));
@@ -198,6 +201,70 @@ class SchedulerProjectPostgresTest {
         assertNull(code(project));
     }
 
+    @Test
+    void claimSkipsTheOlderCandidateWhoseProjectRowAnotherTransactionHolds() throws Exception {
+        long older = project();
+        long newer = project();
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        var pool = Executors.newSingleThreadExecutor();
+        try {
+            var holder = pool.submit(() -> tx.executeWithoutResult(s -> {
+                jdbc.queryForList("SELECT id FROM att_project WHERE tenant_id=:tenant AND id=:project FOR UPDATE",
+                    args().addValue("project", older), Long.class);
+                locked.countDown();
+                try {
+                    if (!release.await(10, TimeUnit.SECONDS)) throw new AssertionError("release timeout");
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(ex);
+                }
+            }));
+            assertTrue(locked.await(10, TimeUnit.SECONDS));
+            Attempt attempt = sync.claimPending();
+            assertNotNull(attempt);
+            assertEquals(newer, attempt.projectId());
+            assertEquals("PENDING", state(older));
+            assertEquals("UNKNOWN", state(newer));
+            release.countDown();
+            holder.get(10, TimeUnit.SECONDS);
+            assertEquals(older, sync.claimPending().projectId());
+            assertEquals("UNKNOWN", state(older));
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void remoteCodeConflictFailsWithoutWritingTheCodeAndALocalCodeConflictKeepsTheLocalCode() {
+        long first = project();
+        Attempt owner = sync.claimPending();
+        gateway.projects.add(new RemoteProject("456", owner.name(), owner.marker()));
+        sync.reconcile(owner);
+        assertEquals("LINKED", state(first));
+
+        long duplicate = project();
+        Attempt collision = sync.claimPending();
+        gateway.projects.clear();
+        gateway.projects.add(new RemoteProject("456", collision.name(), collision.marker()));
+        sync.reconcile(collision);
+        assertEquals("FAILED", state(duplicate));
+        assertEquals("REMOTE_CODE_CONFLICT", reason(duplicate));
+        assertNull(code(duplicate));
+
+        long legacy = project();
+        jdbc.update("UPDATE att_project SET code='999' WHERE tenant_id=:tenant AND id=:project",
+            args().addValue("project", legacy));
+        Attempt mismatch = sync.claimPending();
+        gateway.projects.clear();
+        gateway.projects.add(new RemoteProject("457", mismatch.name(), mismatch.marker()));
+        sync.reconcile(mismatch);
+        assertEquals("FAILED", state(legacy));
+        assertEquals("LOCAL_CODE_CONFLICT", reason(legacy));
+        assertEquals("999", code(legacy));
+    }
+
     private long project() {
         Long id = jdbc.queryForObject("INSERT INTO att_project(tenant_id,name,manager_id) "
             + "VALUES(:tenant,'调度测试',11) RETURNING id", args(), Long.class);
@@ -209,6 +276,11 @@ class SchedulerProjectPostgresTest {
 
     private String state(long project) {
         return jdbc.queryForObject("SELECT status FROM wdata_scheduler_project WHERE tenant_id=:tenant "
+            + "AND project_id=:project", args().addValue("project", project), String.class);
+    }
+
+    private String reason(long project) {
+        return jdbc.queryForObject("SELECT reason FROM wdata_scheduler_project WHERE tenant_id=:tenant "
             + "AND project_id=:project", args().addValue("project", project), String.class);
     }
 

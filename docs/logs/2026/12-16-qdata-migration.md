@@ -1,5 +1,16 @@
 # Development Log - 2026-12-16 - qdata-migration
 
+### 2026-12-16（所有者决定：M3-WI35、M3-WI15 与 M1-WI4）
+
+- User decision: 所有者 2026-12-16 批准 M3-WI35 的契约设计（原话「WI35：批准」）——关联表 `wdata_scheduler_project` 归 `tech.wdata.scheduler` 所有，跨包经中立契约包 `tech.wdata.linkage` 传递，两个领域包互不 import，对外接口形状与数据库形状不变；设计见 `docs/plans/qdata-migration/2026-12-07-0200-project-scheduler-decoupling-plan.md` 的「契约」一节。
+- User decision: 所有者 2026-12-16 为 M3-WI35 的外部集成证据选择方案 b（原话「证据选 b」）——以「`DolphinSchedulerProjectGateway` 零改动，加 PostgreSQL 集成测试里的状态机回归」作为该受保护区域在本工作项的证据，`backend-ds-it` 键移出计划并登记为带重开事件的残余项。这是所有者对本工作项这一项证据要求的明确放宽，不外推到其他工作项。
+- User decision: 所有者 2026-12-16 决定为另一处同类偏离立项（原话「第三处立工作项」）——`ProjectService.delete` 的删除保护直接统计数据源域的表 `da_datasource_project_rel`；路线图新增 M3-WI53。它属于数据删除区域，规划与实施前仍待所有者批准开始。
+- User decision: 所有者 2026-12-16 决定 M3-WI15 的多节点身份缓存一致性验证并入 M1-WI4（原话「WI15：多节点并入 WI4，①②现在做」）；WI15 收窄为并发撤销多名管理员、ContiNew 用户停用后的最后管理员保护两项验证并现在执行。
+- User decision: 所有者 2026-12-16 就 WI15 的用户停用验证补充决定（原话「缺口确认后直接修」）——协调者说明按代码可以预判「管理员计数不核对 ContiNew 用户状态」会使最后一名有效管理员的保护在负责人被停用后不成立；所有者决定实测确认该缺口后在 WI15 内直接修复，不另立工作项。这改变了权限判定行为，属于受保护区域「项目角色与权限」：设计写进 `docs/plans/qdata-migration/2026-12-16-2311-project-admin-protection-verification-plan.md`，经独立评审后实施，证据按策略表要求提供（owner doc、后端权限回归、真实 Admin 会话验证）。
+- AI decision: WI53 取全文件最大编号加一（52 → 53），放在 M3 块 WI35 之后；不写 `deps:`——它复用 WI35 建立的契约包属于排序判断，按所有者 2026-12-05 删除 `WI13` 的 `deps: WI35` 时的同一口径只以位置表达顺序。
+- AI decision: M3-WI35 单独交付，不与 M3-WI15 同批——所有者 2026-12-15 的批次指示只点了 WI51 与 WI52；WI15 的修复要改变 `ProjectRoleService` 的构造函数，会与 WI35 改动同一批测试文件，而交付工具要求一笔提交的路径清单互不相交，同批无法划分，所以 WI35 先按常规流程交付，WI15 在其后单独交付。路线图 WI21 与 WI35 两行互相写明真实 DS 契约测试的移交义务（WI35 选方案 b 后该测试待接入实例时重开）。
+- Verification: 路线图新增 WI53 并改写 WI4、WI15、WI21、WI35 四行之后——`fnm exec --using=22 node tools/plan-status.mjs --roadmap docs/roadmaps/qdata-migration-roadmap.md` 为 23/53；`check-doc-timeliness.mjs` 63 docs 无发现；`check-doc-references.mjs` 默认根 75 active docs，另以 `AGE_ALLOW_LINE_REFS=1` 点名两份计划与路线图均 exit=0；临时索引下 `check-docs-garbled.mjs --blocking` 扫描 151 个文档文件、0 疑似；真实索引为空。
+
 ### 2026-12-16（M10-WI52）
 
 - AI decision: 锚点漂移基线取「台账行最后一次提交时被引用行的内容」，不另存指纹文件——无需维护额外同步文件且直接覆盖已有台账行；比较前只把连续空白压成一个（纯格式化不误报），内容不同即判漂移、不设相似度豁免；重新定位时把共用概述的证据改指到描述该行行为的具体段落，降低文件改动带来的连带漂移成本（详见 `docs/plans/qdata-migration/2026-12-15-2350-classification-review-plan.md` 与 `docs/lessons/04-ledger-code-anchors-drift-when-cited-files-change.md`）。

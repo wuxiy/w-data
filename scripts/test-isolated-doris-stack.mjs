@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { Stack } from './isolated-doris-stack.mjs'
+import { Stack, plan, expectedSummary } from './isolated-doris-stack.mjs'
 
 function fixture() {
   const stack = new Stack()
@@ -158,3 +158,80 @@ test('verify that a correctly executed child with positive counts is accepted', 
   await f.stack.cleanup()
   assert.deepEqual([...f.saved.keys()], [f.foreign])
 })
+
+// None of the cases below calls `run()`: its body takes the host lock, probes port 5173 and copies the
+// runnable jars, none of which a stand-in can replace. The two cases above that do call `run()` only
+// exercise refusals that happen before any of those side effects.
+
+const schedulerContract = 'node scripts/verify-project-scheduler-contract.mjs'
+const commandLines = {
+  backend: ['--backend'],
+  probe: ['bash', '-c', 'node scripts/verify-datasource-association.mjs'],
+  probeAndPermissions: ['bash', '-c', 'node scripts/verify-datasource-association.mjs'
+    + ' && cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'],
+  doris: ['bash', '-c', 'cd apps/web && pnpm exec playwright test -c playwright.doris.config.ts'],
+  schedulerContract: ['bash', '-c', schedulerContract]
+}
+
+test('plan admits the scheduler contract probe on its own, without a Playwright suite', () => {
+  assert.deepEqual(plan(commandLines.schedulerContract),
+    { backend: false, probe: 'scripts/verify-project-scheduler-contract.mjs', playwright: null })
+})
+
+test('expectedSummary is bound to the two registered probes and refuses any other script', () => {
+  const association = expectedSummary('scripts/verify-datasource-association.mjs')
+  const contract = expectedSummary('scripts/verify-project-scheduler-contract.mjs')
+  assert.ok(association.test('9/9 checks passed.'))
+  assert.ok(!association.test('4/4 checks passed.'))
+  assert.ok(contract.test('4/4 checks passed.'))
+  assert.ok(!contract.test('3/4 checks passed.'))
+  assert.ok(!contract.test('4/4 checks passed'))
+  for (const script of ['scripts/verify-unknown.mjs', 'verify', 'scripts/verify-datasource-association.mjs && true']) {
+    assert.throws(() => expectedSummary(script), Error, script)
+  }
+})
+
+for (const args of [
+  ['bash', '-c', schedulerContract + ' && true'],
+  ['node', 'scripts/verify-project-scheduler-contract.mjs'],
+  ['bash', schedulerContract],
+  ['bash', '-c', schedulerContract + ' '],
+  ['bash', '-c', schedulerContract + ' && cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts']
+]) {
+  test('plan refuses arguments that only resemble the scheduler contract mode ' + JSON.stringify(args), () => {
+    assert.equal(plan(args), null)
+  })
+}
+
+test('tests accepts the scheduler contract summary alone and rejects wrong or missing output', async () => {
+  const f = fixture()
+  const expected = expectedSummary('scripts/verify-project-scheduler-contract.mjs')
+  await f.stack.tests(process.execPath, ['-e', 'console.log("4/4 checks passed.")'], '.', {}, expected)
+  for (const line of ['3/4 checks passed.', '9/9 checks passed.', '4/4 checks passed', '1 skipped\n4/4 checks passed.']) {
+    await assert.rejects(f.stack.tests(process.execPath, ['-e', 'console.log(' + JSON.stringify(line) + ')'],
+      '.', {}, expected), line)
+  }
+  await assert.rejects(f.stack.tests(process.execPath, ['-e', 'process.exit(0)'], '.', {}, expected))
+  await f.stack.cleanup()
+  assert.deepEqual([...f.saved.keys()], [f.foreign])
+})
+
+const childrenOf = {
+  backend: [['mvn', ['verify'], 'services/wdata-server'],
+    ['mvn', ['-Dtest=DorisDatasourceConnectorLiveTest', 'test'], 'services/wdata-server']],
+  probe: [['node', ['scripts/verify-datasource-association.mjs'], '.']],
+  probeAndPermissions: [['node', ['scripts/verify-datasource-association.mjs'], '.'],
+    ['pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.permissions.config.ts'], 'apps/web']],
+  doris: [['pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.doris.config.ts'], 'apps/web']],
+  schedulerContract: [['node', ['scripts/verify-project-scheduler-contract.mjs'], '.']]
+}
+for (const [name, children] of Object.entries(childrenOf)) {
+  test('dispatch runs exactly the children of the ' + name + ' mode', async () => {
+    const stack = new Stack()
+    const calls = []
+    const env = { synthetic: 'marker' }
+    stack.tests = async (...args) => { calls.push(args) }
+    await stack.dispatch(plan(commandLines[name]), env)
+    assert.deepEqual(calls, children.map(([command, args, cwd]) => [command, args, cwd, env]))
+  })
+}

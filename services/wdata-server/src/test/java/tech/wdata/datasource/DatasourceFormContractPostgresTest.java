@@ -31,12 +31,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import tech.wdata.datasource.DatasourceModels.Datasource;
 import tech.wdata.datasource.DatasourceModels.Input;
+import tech.wdata.linkage.SchedulerProjectLinks;
 import tech.wdata.project.ApiExceptionHandler;
 import tech.wdata.project.ProjectAccess;
 import tech.wdata.project.ProjectModels.ProjectInput;
 import tech.wdata.project.ProjectModels.RoleInput;
 import tech.wdata.project.ProjectRoleService;
 import tech.wdata.project.ProjectService;
+import tech.wdata.scheduler.JdbcSchedulerProjectLinks;
 import tech.wdata.security.IdentityClient.Principal;
 import tech.wdata.security.IdentityFilter;
 
@@ -73,9 +75,10 @@ class DatasourceFormContractPostgresTest {
             System.getenv("WDATA_TEST_DB_PASSWORD"));
         jdbc = new NamedParameterJdbcTemplate(ds);
         transactions = new TransactionTemplate(new DataSourceTransactionManager(ds));
-        ProjectAccess access = new ProjectAccess(jdbc);
+        SchedulerProjectLinks links = new JdbcSchedulerProjectLinks(jdbc);
+        ProjectAccess access = new ProjectAccess(jdbc, links);
         roles = new ProjectRoleService(jdbc, access);
-        projects = new ProjectService(jdbc, mock(tech.wdata.security.IdentityClient.class), access, roles);
+        projects = new ProjectService(jdbc, mock(tech.wdata.security.IdentityClient.class), access, roles, links);
         DatasourceSecrets secrets = new DatasourceSecrets(Base64.getEncoder().encodeToString(
             "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8)));
         connector = mock(PgDatasourceConnector.class);

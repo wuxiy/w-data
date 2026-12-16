@@ -15,6 +15,7 @@ import tech.wdata.project.ProjectModels.Page;
 import tech.wdata.project.ProjectModels.Project;
 import tech.wdata.project.ProjectModels.ProjectInput;
 import tech.wdata.project.ProjectModels.RoleRef;
+import tech.wdata.linkage.SchedulerProjectLinks;
 import tech.wdata.security.IdentityClient;
 import tech.wdata.security.IdentityClient.Principal;
 
@@ -24,13 +25,15 @@ public class ProjectService {
     private final IdentityClient identity;
     private final ProjectAccess access;
     private final ProjectRoleService roles;
+    private final SchedulerProjectLinks links;
 
     public ProjectService(NamedParameterJdbcTemplate jdbc, IdentityClient identity,
-        ProjectAccess access, ProjectRoleService roles) {
+        ProjectAccess access, ProjectRoleService roles, SchedulerProjectLinks links) {
         this.jdbc = jdbc;
         this.identity = identity;
         this.access = access;
         this.roles = roles;
+        this.links = links;
     }
 
     public Page<Project> list(Principal principal, String name, Long managerId, int page, int size,
@@ -97,8 +100,7 @@ public class ProjectService {
         }
         insertMember(principal, id, managerId);
         roles.initialize(principal, id, managerId);
-        jdbc.update("INSERT INTO wdata_scheduler_project (tenant_id,project_id) VALUES (:tenant,:id)",
-            args(principal).addValue("id", id));
+        links.open(principal.tenantId(), id);
         return id.toString();
     }
 
@@ -128,8 +130,7 @@ public class ProjectService {
     public void delete(Principal principal, long id) {
         principal.require("att:project:remove");
         Project project = access.require(principal, id, "att:project:remove", true);
-        List<String> schedulerStates = jdbc.queryForList("SELECT status FROM wdata_scheduler_project "
-            + "WHERE tenant_id=:tenant AND project_id=:id", args(principal).addValue("id", id), String.class);
+        List<String> schedulerStates = links.statuses(principal.tenantId(), id);
         if (project.code() != null || schedulerStates.size() != 1 || !"PENDING".equals(schedulerStates.get(0))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "调度项目已关联或结果待确认，暂不能删除");
         }
@@ -169,9 +170,7 @@ public class ProjectService {
         if (!access.isProjectAdmin(principal, id)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "只有项目管理员可重新核验调度项目");
         }
-        int changed = jdbc.update("UPDATE wdata_scheduler_project SET status='UNKNOWN',reason=NULL,"
-            + "checked_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND project_id=:id "
-            + "AND status IN ('UNKNOWN','FAILED')", args(principal).addValue("id", id));
+        int changed = links.requestRecheck(principal.tenantId(), id);
         if (changed == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "当前关联状态无需重新核验");
         }

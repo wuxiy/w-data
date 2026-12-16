@@ -26,9 +26,11 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
+import tech.wdata.linkage.SchedulerProjectLinks;
 import tech.wdata.project.ProjectModels.Project;
 import tech.wdata.project.ProjectModels.ProjectInput;
 import tech.wdata.project.ProjectModels.RoleInput;
+import tech.wdata.scheduler.JdbcSchedulerProjectLinks;
 import tech.wdata.security.IdentityClient;
 import tech.wdata.security.IdentityClient.Person;
 import tech.wdata.security.IdentityClient.Principal;
@@ -58,9 +60,10 @@ class ProjectCurrentFilterPostgresTest {
             long id = invocation.getArgument(1);
             return new Person(Long.toString(id), "user-" + id, "测试用户" + id, null);
         });
-        ProjectAccess access = new ProjectAccess(jdbc);
+        SchedulerProjectLinks links = new JdbcSchedulerProjectLinks(jdbc);
+        ProjectAccess access = new ProjectAccess(jdbc, links);
         roles = new ProjectRoleService(jdbc, access);
-        projects = new ProjectService(jdbc, identity, access, roles);
+        projects = new ProjectService(jdbc, identity, access, roles, links);
         mvc = MockMvcBuilders.standaloneSetup(new ProjectController(projects, roles))
             .setControllerAdvice(new ApiExceptionHandler()).build();
         admin = new Principal(11, tenant, "test-admin", true, Set.of(), "Bearer test", Long.toString(tenant));

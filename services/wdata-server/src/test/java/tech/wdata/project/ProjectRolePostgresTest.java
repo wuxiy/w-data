@@ -15,6 +15,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,8 +29,10 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
+import tech.wdata.linkage.SchedulerProjectLinks;
 import tech.wdata.project.ProjectModels.ProjectInput;
 import tech.wdata.project.ProjectModels.RoleInput;
+import tech.wdata.scheduler.JdbcSchedulerProjectLinks;
 import tech.wdata.security.IdentityClient;
 import tech.wdata.security.IdentityClient.Person;
 import tech.wdata.security.IdentityClient.Principal;
@@ -62,9 +65,10 @@ class ProjectRolePostgresTest {
         identity = mock(IdentityClient.class);
         when(identity.getUser(any(), anyLong())).thenAnswer(call -> new Person(
             Long.toString(call.getArgument(1)), "user", "测试用户", null));
-        access = new ProjectAccess(jdbc);
+        SchedulerProjectLinks links = new JdbcSchedulerProjectLinks(jdbc);
+        access = new ProjectAccess(jdbc, links);
         roles = new ProjectRoleService(jdbc, access);
-        projects = new ProjectService(jdbc, identity, access, roles);
+        projects = new ProjectService(jdbc, identity, access, roles, links);
         owner = principal(11, tenant, platform);
         member = principal(22, tenant, platform);
     }
@@ -177,12 +181,28 @@ class ProjectRolePostgresTest {
     void roleInitializationFailureRollsBackProjectAndMembership() {
         ProjectRoleService failing = mock(ProjectRoleService.class);
         doThrow(new IllegalStateException("synthetic failure")).when(failing).initialize(any(), anyLong(), anyLong());
-        ProjectService broken = new ProjectService(jdbc, identity, access, failing);
+        ProjectService broken = new ProjectService(jdbc, identity, access, failing,
+            new JdbcSchedulerProjectLinks(jdbc));
         assertThrows(IllegalStateException.class, () -> inTx(() -> broken.create(owner,
             new ProjectInput("回滚测试", "11", null, "1", null))));
         Long count = jdbc.queryForObject("SELECT count(*) FROM att_project WHERE tenant_id=:t",
             new MapSqlParameterSource("t", tenant), Long.class);
         assertEquals(0L, count);
+    }
+
+    @Test
+    void rollbackAfterTheLinkRowIsOpenedDiscardsTheProjectAndTheLinkRow() {
+        AtomicReference<String> created = new AtomicReference<>();
+        tx.executeWithoutResult(status -> {
+            created.set(projects.create(owner, new ProjectInput("回滚证明", "11", null, "1", null)));
+            status.setRollbackOnly();
+        });
+        MapSqlParameterSource args = new MapSqlParameterSource("t", tenant)
+            .addValue("id", Long.parseLong(created.get()));
+        assertEquals(0L, jdbc.queryForObject("SELECT count(*) FROM att_project WHERE tenant_id=:t AND id=:id",
+            args, Long.class));
+        assertEquals(0L, jdbc.queryForObject("SELECT count(*) FROM wdata_scheduler_project "
+            + "WHERE tenant_id=:t AND project_id=:id", args, Long.class));
     }
 
     @Test

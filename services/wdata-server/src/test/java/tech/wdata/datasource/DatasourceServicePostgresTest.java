@@ -39,6 +39,7 @@ import tech.wdata.datasource.DatasourceModels.Input;
 import tech.wdata.datasource.DatasourceModels.ListQuery;
 import tech.wdata.datasource.PgDatasourceConnector.ColumnInfo;
 import tech.wdata.datasource.PgDatasourceConnector.TableInfo;
+import tech.wdata.linkage.SchedulerProjectLinks;
 import tech.wdata.project.ApiExceptionHandler;
 import tech.wdata.project.ProjectAccess;
 import tech.wdata.project.ProjectModels.ProjectInput;
@@ -46,6 +47,7 @@ import tech.wdata.project.ProjectModels.ProjectRole;
 import tech.wdata.project.ProjectModels.RoleInput;
 import tech.wdata.project.ProjectRoleService;
 import tech.wdata.project.ProjectService;
+import tech.wdata.scheduler.JdbcSchedulerProjectLinks;
 import tech.wdata.security.IdentityClient;
 import tech.wdata.security.IdentityClient.Person;
 import tech.wdata.security.IdentityClient.Principal;
@@ -81,12 +83,13 @@ class DatasourceServicePostgresTest {
             System.getenv("WDATA_TEST_DB_PASSWORD"));
         jdbc = new NamedParameterJdbcTemplate(ds);
         transactions = new TransactionTemplate(new DataSourceTransactionManager(ds));
-        ProjectAccess access = new ProjectAccess(jdbc);
+        SchedulerProjectLinks links = new JdbcSchedulerProjectLinks(jdbc);
+        ProjectAccess access = new ProjectAccess(jdbc, links);
         IdentityClient identity = mock(IdentityClient.class);
         when(identity.getUser(any(), anyLong())).thenAnswer(call -> new Person(
             Long.toString(call.getArgument(1)), "test-user", "测试用户", null));
         roles = new ProjectRoleService(jdbc, access);
-        projects = new ProjectService(jdbc, identity, access, roles);
+        projects = new ProjectService(jdbc, identity, access, roles, links);
         secrets = new DatasourceSecrets(Base64.getEncoder().encodeToString(
             "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8)));
         connector = mock(PgDatasourceConnector.class);
@@ -109,7 +112,8 @@ class DatasourceServicePostgresTest {
     @Test
     void dorisTimeoutDoesNotPersistOrEnableSource() {
         DorisDatasourceConnector failure = mock(DorisDatasourceConnector.class);
-        DatasourceService tested = new DatasourceService(jdbc, transactions, new ProjectAccess(jdbc), secrets,
+        DatasourceService tested = new DatasourceService(jdbc, transactions,
+            new ProjectAccess(jdbc, new JdbcSchedulerProjectLinks(jdbc)), secrets,
             connector, failure);
         doThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "数据源连接或元数据读取失败"))
             .when(failure).test(any(), anyString());
@@ -178,7 +182,8 @@ class DatasourceServicePostgresTest {
 
     @Test
     void missingEncryptionKeyRollsBackTheSourceInsert() {
-        DatasourceService noKey = new DatasourceService(jdbc, transactions, new ProjectAccess(jdbc),
+        DatasourceService noKey = new DatasourceService(jdbc, transactions,
+            new ProjectAccess(jdbc, new JdbcSchedulerProjectLinks(jdbc)),
             new DatasourceSecrets(""), connector);
         assertEquals(503, status(() -> noKey.create(owner, sample(null, "无密钥", PASSWORD, "0"))));
         assertEquals(0L, count("SELECT count(*) FROM da_datasource WHERE tenant_id=:tenant"));

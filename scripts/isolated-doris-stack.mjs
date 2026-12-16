@@ -7,12 +7,46 @@ import { resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
+// WI18 disposable stack. `plan` is the single allow-list of what may run here: `--backend`, the
+// datasource association probe (alone or with the permissions Playwright suite), the Doris Playwright
+// suite, and the project scheduler contract probe (alone, without Playwright). Everything else is
+// refused before Docker is touched, and `expectedSummary` is the only source of a probe's summary line.
+
 const loopback = '127.0.0.1'
 const hex = (n = 16) => randomBytes(n).toString('hex')
 const label = 'wdata.wi18-stack'
 const probe = 'node scripts/verify-datasource-association.mjs'
 const permissions = 'cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'
 const doris = 'cd apps/web && pnpm exec playwright test -c playwright.doris.config.ts'
+const schedulerContract = 'node scripts/verify-project-scheduler-contract.mjs'
+
+const modes = [
+  { args: ['--backend'], backend: true },
+  { args: ['bash', '-c', probe], probe: 'scripts/verify-datasource-association.mjs' },
+  { args: ['bash', '-c', probe + ' && ' + permissions], probe: 'scripts/verify-datasource-association.mjs',
+    playwright: 'playwright.permissions.config.ts' },
+  { args: ['bash', '-c', doris], playwright: 'playwright.doris.config.ts' },
+  { args: ['bash', '-c', schedulerContract], probe: 'scripts/verify-project-scheduler-contract.mjs' }
+]
+
+/** Resolves one admitted command line to what it runs; null for anything not listed above. */
+export function plan(args) {
+  const mode = modes.find(candidate => candidate.args.length === args.length
+    && candidate.args.every((value, index) => value === args[index]))
+  return mode ? { backend: Boolean(mode.backend), probe: mode.probe ?? null, playwright: mode.playwright ?? null } : null
+}
+
+const summaries = {
+  'scripts/verify-datasource-association.mjs': /^9\/9 checks passed\.$/m,
+  'scripts/verify-project-scheduler-contract.mjs': /^4\/4 checks passed\.$/m
+}
+
+/** The summary line a probe must print; an unregistered script throws instead of matching anything. */
+export function expectedSummary(script) {
+  const expected = summaries[script]
+  if (!expected) throw new Error('isolated stack: no expected summary for ' + script)
+  return expected
+}
 
 function ensure(condition) {
   if (!condition) throw new Error('isolated stack prerequisite failed')
@@ -238,9 +272,9 @@ GRANT SELECT_PRIV ON wi18_doris.doris_summary TO 'wi18_reader';
   }
 
   async run(args) {
-    const mode = args.join(' ')
-    const backend = mode === '--backend'
-    ensure(backend || mode === probe || mode === 'bash -c ' + probe + ' && ' + permissions || mode === 'bash -c ' + doris)
+    const mode = plan(args)
+    ensure(mode)
+    const backend = mode.backend
     ensure(!Object.keys(process.env).some(key => /^(WDATA_(TEST_|ADMIN_URL|BUSINESS_URL|PROBE_SQL_COMMAND|DORIS_STACK_ID|E2E_(DORIS_|TARGET_|DIAGNOSTICS))|E2E_MEMBER_)/.test(key)))
     this.progress('host lock')
     const lock = backend ? '/private/tmp/wdata-wi18-backend.lock' : '/private/tmp/wdata-wi19-isolated-stack.lock'
@@ -307,8 +341,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA fixture TO wi18_ro;
       })
       this.progress('tests')
       this.checkTargets(db, env)
-      await this.tests('mvn', ['verify'], 'services/wdata-server', env)
-      await this.tests('mvn', ['-Dtest=DorisDatasourceConnectorLiveTest', 'test'], 'services/wdata-server', env)
+      await this.dispatch(mode, env)
       this.checkTargets(db, env)
       return
     }
@@ -344,14 +377,23 @@ GRANT SELECT ON ALL TABLES IN SCHEMA fixture TO wi18_ro;
     this.checkApplicationTargets(db, env, adminUrl, businessUrl)
     console.log('WI18 PostgreSQL, Redis, Doris 4.1.5, Admin and business service ready')
     // Execute known commands only. A successful shell exit without test results cannot pass.
-    if (mode.includes(probe)) await this.tests('node', ['scripts/verify-datasource-association.mjs'], '.', env)
-    if (mode !== probe) await this.tests('pnpm', ['exec', 'playwright', 'test', '-c',
-      mode.includes(doris) ? 'playwright.doris.config.ts' : 'playwright.permissions.config.ts'], 'apps/web', env)
+    await this.dispatch(mode, env)
     this.checkTargets(db, env)
     ensure(this.children.slice(0, 2).every(c => c.exitCode === null && !c.signalCode))
   }
 
-  async tests(command, args, cwd, env) {
+  /** Runs exactly the children a mode describes, through `this.tests`; nothing else happens here. */
+  async dispatch(mode, env) {
+    if (mode.backend) {
+      await this.tests('mvn', ['verify'], 'services/wdata-server', env)
+      await this.tests('mvn', ['-Dtest=DorisDatasourceConnectorLiveTest', 'test'], 'services/wdata-server', env)
+      return
+    }
+    if (mode.probe) await this.tests('node', [mode.probe], '.', env)
+    if (mode.playwright) await this.tests('pnpm', ['exec', 'playwright', 'test', '-c', mode.playwright], 'apps/web', env)
+  }
+
+  async tests(command, args, cwd, env, summary) {
     ensure(!this.signal)
     const child = spawn(command, args, { cwd, env: { ...process.env, ...env, FORCE_COLOR: '0' }, stdio: ['ignore', 'pipe', 'pipe'] })
     this.children.push(child)
@@ -363,7 +405,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA fixture TO wi18_ro;
       child.on('error', () => { clearInterval(timer); reject(new Error('launch failed')) })
       child.on('close', code => { clearInterval(timer); if (code === 0) resolve(); else reject(new Error('test failed')) })
     }).catch(error => {
-      const details = output.match(/(?:datasource-(?:doris|permissions)\.spec\.ts|member-api\.ts|DorisDatasourceConnectorLiveTest\.java):\d+(?::\d+)?|HTTP [1-5]\d{2}|WI18_STEP=\d+|Tests run: \d+, Failures: \d+, Errors: \d+, Skipped: \d+/g)
+      const details = output.match(/(?:datasource-(?:doris|permissions)\.spec\.ts|member-api\.ts|verify-project-scheduler-contract\.mjs|DorisDatasourceConnectorLiveTest\.java):\d+(?::\d+)?|HTTP [1-5]\d{2}|WI18_STEP=\d+|Tests run: \d+, Failures: \d+, Errors: \d+, Skipped: \d+/g)
       console.error('WI18 diagnostic', [...new Set(details ?? [])].slice(-30))
       throw error
     })
@@ -381,7 +423,9 @@ GRANT SELECT ON ALL TABLES IN SCHEMA fixture TO wi18_ro;
       } else ensure(total.endsWith('Skipped: 0'))
       return
     }
-    const result = output.match(command === 'node' ? /^9\/9 checks passed\.$/m : /^\s*[1-9]\d* passed \([0-9.hms ]+\)$/m)
+    // A probe's expected line comes from `summary` when given, otherwise from its registered script name.
+    const expected = summary ?? (command === 'node' ? expectedSummary(args[0]) : /^\s*[1-9]\d* passed \([0-9.hms ]+\)$/m)
+    const result = output.match(expected)
     ensure(result && !/^\s*\d+ (skipped|flaky|did not run)/m.test(output))
     console.log(command, result[0].trim())
   }

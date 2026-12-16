@@ -17,7 +17,7 @@ audit-rounds: 0
 - [x] WI1 PostgreSQL 适配补丁与身份、菜单覆盖层从固定 Admin 提交重放 (Owner: `docs/design/continew-foundation.md`; Evidence: `docs/logs/2026/12-02.md`)
 - [x] WI2 基础管理菜单接入及只读接口、权限拒绝、页面可达回归 (Owner: `docs/design/continew-foundation.md`; Evidence: `docs/logs/2026/12-02.md`)
 - [x] WI3 修复消息 WebSocket 在 URL 中携带访问令牌的问题，并验证握手认证与断线恢复 (Owner: `docs/design/continew-foundation.md`; Evidence: `docs/logs/2026/12-05-qdata-migration.md`)
-- [ ] WI4 多节点缓存、真实邮件 / 短信 / 文件存储及全部表单的部署验证（所有者决定：预留，现阶段不接入） (Owner: `docs/design/continew-foundation.md`)
+- [ ] WI4 多节点缓存、真实邮件 / 短信 / 文件存储及全部表单的部署验证，含多节点身份缓存一致性与多节点下的撤销联动（所有者决定：预留，现阶段不接入；多节点部分由 M3-WI15 并入） (Owner: `docs/design/continew-foundation.md`)
 - [ ] WI5 核实原实验服务器上保留的测试容器与数据卷状态（SSH 超时后未确认；所有者 2026-12-06 指定的测试服务器上没有发现实验遗留，且与实验记录所述的服务器不是同一台，原实验服务器待所有者指认）
 - [x] WI6 消除 Playwright 回归的间歇性失败（project-role-form 复选框点击超时；datasource 保存按钮被 toast 关闭按钮拦截） (Evidence: `docs/logs/2026/12-06-qdata-migration.md`)
 - [x] WI36 工作台消息提示的两处小问题：错误 toast 覆盖右侧抽屉页脚的操作按钮约 5 秒；登录公告弹窗的未读数请求未声明 silent，后端不可达时弹出错误 toast (Owner: `docs/design/app-overview.md`; Evidence: `docs/logs/2026/12-07-qdata-migration.md`)
@@ -37,10 +37,11 @@ audit-rounds: 0
 - [x] WI10 项目、成员、项目切换纵向切片及 PostgreSQL 持久化 (Owner: `docs/design/project-management.md`; Evidence: `docs/logs/2026/12-02.md`)
 - [x] WI11 项目角色、成员授权与最后管理员保护 (Owner: `docs/design/project-management.md`; Evidence: `docs/logs/2026/12-03.md`)
 - [x] WI12 DS 项目关联：先落库登记、未知结果只查询对账、删除保护 (Owner: `docs/design/project-management.md`; Evidence: `docs/logs/2026/12-03.md`)
-- [ ] WI35 解耦 `project` 与 `scheduler`：两个包不再直接读写对方领域内的表，项目模型中的调度关联状态（`schedulerStatus`、`schedulerCanRecheck`）改经明确契约暴露 (Owner: `docs/architecture/module-boundaries.md`)
+- [x] WI35 解耦 `project` 与 `scheduler`：两个包不再直接读写对方领域内的表，项目模型中的调度关联状态（`schedulerStatus`、`schedulerCanRecheck`）改经明确契约暴露 (Owner: `docs/architecture/module-boundaries.md`; Evidence: `docs/logs/2026/12-17-qdata-migration.md`)（所有者 2026-12-16 批准契约设计，外部集成证据取「适配器零改动加 PostgreSQL 状态机回归」；真实 DS 契约测试待接入实例后重开）
+- [ ] WI53 解耦 `project` 对数据源域表的直接读取：项目删除保护不再直接统计 `da_datasource_project_rel`，改经明确契约 (Owner: `docs/architecture/module-boundaries.md`)（所有者 2026-12-16 决定立项；属数据删除区域，规划与实施前待所有者批准）
 - [ ] WI13 DS 已关联项目的远端删除、历史 code 认领与重新核验闭环 (Owner: `docs/design/project-management.md`)
 - [ ] WI14 普通成员真实身份浏览器全流程及 qData 参考环境逐角色 UX 对照 (deps: WI9)
-- [ ] WI15 并发撤销多名管理员、ContiNew 用户停用、多节点身份缓存一致性验证
+- [ ] WI15 并发撤销多名管理员的验证，以及 ContiNew 用户停用后最后管理员保护的验证与修复 (Owner: `docs/design/project-management.md`)（所有者 2026-12-16 决定：多节点身份缓存一致性验证并入 M1-WI4，本项现在执行，缺口经实测确认后直接修复）
 
 ### M4 — P2 数据源
 
@@ -59,7 +60,7 @@ audit-rounds: 0
 
 - [ ] WI40 数据研发与集成域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态，含旧引擎选项、节点与调度配置的来源清单 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
 - [ ] WI20 锁定 DolphinScheduler / SeaTunnel / Doris / PostgreSQL 的实施版本与制品校验，并确定接入的源库、批 / CDC 表与敏感数据范围（人工决策；对应 `docs/architecture/system-architecture.md` §10 第 2、4 条）
-- [ ] WI21 保留任务配置流程，完成一个由 DS 调度的 PostgreSQL → SeaTunnel → Doris 批任务并展示状态和日志，含删除数据源前的任务引用检查 (Owner: `docs/architecture/system-architecture.md`; deps: WI18, WI20)（任务引用检查原属 WI19，所有者 2026-12-07 决定随任务功能实现）
+- [ ] WI21 保留任务配置流程，完成一个由 DS 调度的 PostgreSQL → SeaTunnel → Doris 批任务并展示状态和日志，含删除数据源前的任务引用检查 (Owner: `docs/architecture/system-architecture.md`; deps: WI18, WI20)（任务引用检查原属 WI19，所有者 2026-12-07 决定随任务功能实现；含 M3-WI35 解耦后待补的真实 DS 契约测试）
 - [ ] WI22 手动 / 定时、结果对账、失败 / 停止、重复与未知状态、真实 DS / Zeta 重启与日志验证 (deps: WI21)
 - [ ] WI23 正式实现跨尝试目标单写准入、Worker 身份与迟到提交防护 (Owner: `docs/architecture/system-architecture.md`; deps: WI21)
 - [ ] WI24 CDC 持续同步与恢复：checkpoint、复制槽、2PC、丢槽处理与对账 (Owner: `docs/architecture/system-architecture.md`; deps: WI22)
@@ -102,9 +103,9 @@ audit-rounds: 0
 
 ## Current Baseline
 
-- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、qData 1.6.9 固定快照的全量分类基线（WI8）、数据源与资产基础域的逐项对照台账与台账校验脚本（WI39）、工作台消息提示的两处修复与默认套件排除模拟用例（WI36、WI37）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）、数据源两个入口项目语义的裁定落实——研发侧入口有意不另建、休眠守卫移除（WI17）、Doris 数据源接入——登记、连接测试、项目分配与按权限发现表列（WI18）、消息 WebSocket 握手凭证改走子协议并关闭 URL 通道（WI3）、两条 w-data 模拟接口浏览器回归对生产包运行并通过稳定性验证（WI6）、普通成员经真实后端使用数据源的浏览器全流程验证（WI19）、qData 固定对照基线更新至 1.6.11 与数据源域台账重建（WI46）、数据源列表行内启停（WI47）、数据源列表的列显隐、创建时间排序与行多选，以及表单项目选择的筛选、查询重置与资料列（WI48）、数据源列表接口的过滤（多值类型、主机、端口、描述、创建时间单点与闭区间、编号集合）、三列单列排序与分页边界对齐及 PostgreSQL 与 Doris 逐项验证（WI50）、数据源批量删除契约与关联保护——单条与批量共用同一地址、整批成功或整批失败、保持先解除分配才能删除，以及工具栏「批量删除」（WI49）、数据源新增、修改、详情与连接测试的契约对齐——本租户同名与同连接分原因提示、连接测试失败原因可见、详情抽屉 SSL 中文标签、权限白名单耦合校验与既有测试缺口补齐（WI51）、跨域版本差异记录与 185 张表及 730 个前端文件的候选分类逐项审阅、台账锚点检查脚本与数据源台账锚点重新定位（WI52）。注：WI3、WI6、WI8、WI17、WI18、WI19、WI39、WI46、WI47、WI48、WI50、WI49、WI51 与 WI52 经 AGE 闭环（独立评审、独立执行与闭环审计）；其余勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
+- **已实现**：ContiNew 基础管理底座（WI1、WI2）、qData 1.6.9 固定基线清单（WI7）、qData 1.6.9 固定快照的全量分类基线（WI8）、数据源与资产基础域的逐项对照台账与台账校验脚本（WI39）、工作台消息提示的两处修复与默认套件排除模拟用例（WI36、WI37）、项目 / 成员 / 项目切换（WI10）、项目角色与成员授权及最后管理员保护（WI11）、DS 项目关联与未知结果只查询对账（WI12）、PostgreSQL 数据源首条切片（WI16）、数据源两个入口项目语义的裁定落实——研发侧入口有意不另建、休眠守卫移除（WI17）、Doris 数据源接入——登记、连接测试、项目分配与按权限发现表列（WI18）、消息 WebSocket 握手凭证改走子协议并关闭 URL 通道（WI3）、两条 w-data 模拟接口浏览器回归对生产包运行并通过稳定性验证（WI6）、普通成员经真实后端使用数据源的浏览器全流程验证（WI19）、qData 固定对照基线更新至 1.6.11 与数据源域台账重建（WI46）、数据源列表行内启停（WI47）、数据源列表的列显隐、创建时间排序与行多选，以及表单项目选择的筛选、查询重置与资料列（WI48）、数据源列表接口的过滤（多值类型、主机、端口、描述、创建时间单点与闭区间、编号集合）、三列单列排序与分页边界对齐及 PostgreSQL 与 Doris 逐项验证（WI50）、数据源批量删除契约与关联保护——单条与批量共用同一地址、整批成功或整批失败、保持先解除分配才能删除，以及工具栏「批量删除」（WI49）、数据源新增、修改、详情与连接测试的契约对齐——本租户同名与同连接分原因提示、连接测试失败原因可见、详情抽屉 SSL 中文标签、权限白名单耦合校验与既有测试缺口补齐（WI51）、跨域版本差异记录与 185 张表及 730 个前端文件的候选分类逐项审阅、台账锚点检查脚本与数据源台账锚点重新定位（WI52）、`project` 与 `scheduler` 解耦——调度关联表归调度器所有、跨包的数据与加锁经中立契约包 `tech.wdata.linkage` 传递、两个领域包互不 import、主代码包边界守卫，接口与数据库形状不变（WI35）。注：WI3、WI6、WI8、WI17、WI18、WI19、WI39、WI46、WI47、WI48、WI50、WI49、WI51、WI52 与 WI35 经 AGE 闭环（独立评审、独立执行与闭环审计）；其余勾选项依据 `docs/logs/2026/` 的验证记录与 Git 提交，未经 AGE 闭环审计。
 - **未接入**：SeaTunnel、AgentScope，以及面向同步与物化的 Doris 写入链路（数据源的登记、连接测试与只读元数据发现支持 PostgreSQL 与 Doris；其他数据源类型与 qData 的数据源研发侧入口有意不迁移、不另建，见 `docs/design/datasource-management.md`）；远程实验环境——所有者指定的测试服务器上没有发现 DS / Zeta 实验遗留，后续是否在该服务器上重新准备由所有者决定（`docs/testing/2026/12-06.md` 的附录）。
-- **已知未修复**：原实验服务器上保留的测试容器与数据卷状态仍未核实——所有者指定的测试服务器不是当时的实验服务器（WI5）、`project` 与 `scheduler` 两包互相直接读写对方领域内的表（WI35）。
+- **已知未修复**：原实验服务器上保留的测试容器与数据卷状态仍未核实——所有者指定的测试服务器不是当时的实验服务器（WI5），以及 `project` 的项目删除保护直接统计数据源域的表（WI53）。
 
 ## Dependency Graph
 

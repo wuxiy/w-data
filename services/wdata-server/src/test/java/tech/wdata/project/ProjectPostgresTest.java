@@ -17,7 +17,9 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.web.server.ResponseStatusException;
+import tech.wdata.linkage.SchedulerProjectLinks;
 import tech.wdata.project.ProjectModels.ProjectInput;
+import tech.wdata.scheduler.JdbcSchedulerProjectLinks;
 import tech.wdata.security.IdentityClient;
 import tech.wdata.security.IdentityClient.Person;
 import tech.wdata.security.IdentityClient.Principal;
@@ -41,8 +43,9 @@ class ProjectPostgresTest {
             long id = invocation.getArgument(1);
             return new Person(Long.toString(id), "user", "User", null);
         });
-        ProjectAccess access = new ProjectAccess(jdbc);
-        service = new ProjectService(jdbc, identity, access, new ProjectRoleService(jdbc, access));
+        SchedulerProjectLinks links = new JdbcSchedulerProjectLinks(jdbc);
+        ProjectAccess access = new ProjectAccess(jdbc, links);
+        service = new ProjectService(jdbc, identity, access, new ProjectRoleService(jdbc, access), links);
         Set<String> permissions = Set.of("att:project:add", "att:project:list", "att:project:query",
             "att:project:edit", "att:project:remove", "att:projectUserRel:list",
             "att:project:project:add", "att:projectUserRel:remove");

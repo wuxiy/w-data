@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.support.TransactionTemplate;
+import tech.wdata.project.JdbcProjectLinkTargets;
 import tech.wdata.scheduler.SchedulerProjectGateway.RemoteProject;
 import tech.wdata.scheduler.SchedulerProjectSynchronizer.Attempt;
 
@@ -41,7 +42,8 @@ class SchedulerProjectDolphinTest {
     @Test
     void workerCreatesAndConfirmsARealProject() {
         long project = project();
-        var sync = new SchedulerProjectSynchronizer(jdbc, transactions, gateway);
+        var sync = new SchedulerProjectSynchronizer(new JdbcSchedulerProjectLinks(jdbc),
+            new JdbcProjectLinkTargets(jdbc), transactions, gateway);
         sync.runOnce();
         assertEquals("LINKED", status(project));
         String code = jdbc.queryForObject("SELECT code FROM att_project WHERE tenant_id=:tenant AND id=:project",
@@ -69,12 +71,14 @@ class SchedulerProjectDolphinTest {
             public List<RemoteProject> find(String name) { return gateway.find(name); }
         }
         DropResponse drop = new DropResponse();
-        var beforeRestart = new SchedulerProjectSynchronizer(jdbc, transactions, drop);
+        var beforeRestart = new SchedulerProjectSynchronizer(new JdbcSchedulerProjectLinks(jdbc),
+            new JdbcProjectLinkTargets(jdbc), transactions, drop);
         Attempt attempt = beforeRestart.claimPending();
         assertNotNull(attempt);
         beforeRestart.create(attempt);
         assertEquals("UNKNOWN", status(project));
-        var afterRestart = new SchedulerProjectSynchronizer(jdbc, transactions, drop);
+        var afterRestart = new SchedulerProjectSynchronizer(new JdbcSchedulerProjectLinks(jdbc),
+            new JdbcProjectLinkTargets(jdbc), transactions, drop);
         afterRestart.reconcile(attempt);
         assertEquals("LINKED", status(project));
         assertEquals(1, drop.creates);

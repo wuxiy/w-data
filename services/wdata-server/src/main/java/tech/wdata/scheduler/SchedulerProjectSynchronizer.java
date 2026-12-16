@@ -1,16 +1,17 @@
 package tech.wdata.scheduler;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
+import tech.wdata.linkage.ProjectLinkTargets;
+import tech.wdata.linkage.ProjectLinkTargets.Held;
 import tech.wdata.scheduler.SchedulerProjectGateway.RemoteProject;
 
 /** Owns the durable boundary around remote project creation and reconciliation. */
@@ -18,13 +19,15 @@ import tech.wdata.scheduler.SchedulerProjectGateway.RemoteProject;
 @ConditionalOnProperty(name = "wdata.scheduler.enabled", havingValue = "true")
 public class SchedulerProjectSynchronizer {
     private static final Logger LOG = LoggerFactory.getLogger(SchedulerProjectSynchronizer.class);
-    private final NamedParameterJdbcTemplate jdbc;
+    private final JdbcSchedulerProjectLinks links;
+    private final ProjectLinkTargets targets;
     private final TransactionTemplate transactions;
     private final SchedulerProjectGateway gateway;
 
-    public SchedulerProjectSynchronizer(NamedParameterJdbcTemplate jdbc, TransactionTemplate transactions,
-        SchedulerProjectGateway gateway) {
-        this.jdbc = jdbc;
+    public SchedulerProjectSynchronizer(JdbcSchedulerProjectLinks links, ProjectLinkTargets targets,
+        TransactionTemplate transactions, SchedulerProjectGateway gateway) {
+        this.links = links;
+        this.targets = targets;
         this.transactions = transactions;
         this.gateway = gateway;
     }
@@ -55,38 +58,22 @@ public class SchedulerProjectSynchronizer {
 
     Attempt claimPending() {
         return transactions.execute(tx -> {
-            List<Attempt> rows = jdbc.query("SELECT p.tenant_id,p.id,b.remote_key FROM att_project p "
-                + "JOIN wdata_scheduler_project b ON b.tenant_id=p.tenant_id AND b.project_id=p.id "
-                + "WHERE p.del_flag='0' AND b.status='PENDING' ORDER BY b.created_at,p.id "
-                + "LIMIT 1 FOR UPDATE OF p SKIP LOCKED", new MapSqlParameterSource(),
-                (rs, n) -> new Attempt(rs.getLong("tenant_id"), rs.getLong("id"),
-                    rs.getObject("remote_key", UUID.class), UUID.randomUUID()));
-            if (rows.isEmpty()) return null;
-            Attempt attempt = rows.get(0);
-            int changed = jdbc.update("UPDATE wdata_scheduler_project SET status='UNKNOWN',"
-                + "target_id=:target,attempt_id=:attempt,attempted_at=CURRENT_TIMESTAMP,"
-                + "updated_at=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND project_id=:project "
-                + "AND status='PENDING'", parameters(attempt));
-            return changed == 1 ? attempt : null;
+            // Lock order stays project row first, association row second; one claim per round at most.
+            for (Attempt candidate : links.pending()) {
+                if (targets.tryLockActiveCode(candidate.tenantId(), candidate.projectId()).isEmpty()) continue;
+                if (links.markUnknown(candidate, gateway.targetId()) == 1) return candidate;
+            }
+            return null;
         });
     }
 
     private Attempt claimUnknown() {
         return transactions.execute(tx -> {
-            List<Attempt> rows = jdbc.query("SELECT b.tenant_id,b.project_id,b.remote_key,b.attempt_id "
-                + "FROM wdata_scheduler_project b JOIN att_project p ON p.tenant_id=b.tenant_id "
-                + "AND p.id=b.project_id WHERE b.status='UNKNOWN' AND b.target_id=:target "
-                + "AND p.del_flag='0' AND (b.checked_at IS NULL OR b.checked_at < "
-                + "CURRENT_TIMESTAMP - INTERVAL '30 seconds') ORDER BY b.checked_at NULLS FIRST,b.created_at "
-                + "LIMIT 1 FOR UPDATE OF b SKIP LOCKED", new MapSqlParameterSource("target", gateway.targetId()),
-                (rs, n) -> new Attempt(rs.getLong("tenant_id"), rs.getLong("project_id"),
-                    rs.getObject("remote_key", UUID.class), rs.getObject("attempt_id", UUID.class)));
-            if (rows.isEmpty()) return null;
-            Attempt attempt = rows.get(0);
-            jdbc.update("UPDATE wdata_scheduler_project SET checked_at=CURRENT_TIMESTAMP "
-                + "WHERE tenant_id=:tenant AND project_id=:project AND status='UNKNOWN' "
-                + "AND target_id=:target AND attempt_id=:attempt", parameters(attempt));
-            return attempt;
+            for (Attempt candidate : links.unknown(gateway.targetId())) {
+                if (!targets.isActive(candidate.tenantId(), candidate.projectId())) continue;
+                if (links.touch(candidate, gateway.targetId())) return candidate;
+            }
+            return null;
         });
     }
 
@@ -135,23 +122,15 @@ public class SchedulerProjectSynchronizer {
     private void link(Attempt attempt, String remoteCode) {
         try {
             transactions.executeWithoutResult(tx -> {
-                List<String> codes = jdbc.query("SELECT code FROM att_project WHERE tenant_id=:tenant "
-                    + "AND id=:project AND del_flag='0' FOR UPDATE", parameters(attempt),
-                    (rs, n) -> rs.getString("code"));
-                if (codes.isEmpty()) return;
-                String current = codes.get(0);
+                Optional<Held> held = targets.lockActiveCode(attempt.tenantId(), attempt.projectId());
+                if (held.isEmpty()) return;
+                String current = held.get().code();
                 if (current != null && !current.equals(remoteCode)) {
                     reason(attempt, "FAILED", "LOCAL_CODE_CONFLICT");
                     return;
                 }
-                int changed = jdbc.update("UPDATE wdata_scheduler_project SET status='LINKED',remote_code=:code,"
-                    + "reason=NULL,checked_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP "
-                    + "WHERE tenant_id=:tenant AND project_id=:project AND status='UNKNOWN' "
-                    + "AND target_id=:target AND attempt_id=:attempt",
-                    parameters(attempt).addValue("code", Long.parseLong(remoteCode)));
-                if (changed == 1) {
-                    jdbc.update("UPDATE att_project SET code=:code WHERE tenant_id=:tenant AND id=:project "
-                        + "AND del_flag='0'", parameters(attempt).addValue("code", remoteCode));
+                if (links.link(attempt, remoteCode, gateway.targetId()) == 1) {
+                    targets.assignCode(attempt.tenantId(), attempt.projectId(), remoteCode);
                 }
             });
         } catch (DataIntegrityViolationException ex) {
@@ -160,10 +139,7 @@ public class SchedulerProjectSynchronizer {
     }
 
     private void reason(Attempt attempt, String status, String reason) {
-        jdbc.update("UPDATE wdata_scheduler_project SET status=:status,reason=:reason,"
-            + "checked_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE tenant_id=:tenant "
-            + "AND project_id=:project AND status='UNKNOWN' AND target_id=:target AND attempt_id=:attempt",
-            parameters(attempt).addValue("status", status).addValue("reason", reason));
+        links.reason(attempt, status, reason, gateway.targetId());
     }
 
     private boolean matches(Attempt attempt, RemoteProject remote) {
@@ -174,10 +150,5 @@ public class SchedulerProjectSynchronizer {
         } catch (NumberFormatException | NullPointerException ex) {
             return false;
         }
-    }
-
-    private MapSqlParameterSource parameters(Attempt attempt) {
-        return new MapSqlParameterSource("tenant", attempt.tenantId()).addValue("project", attempt.projectId())
-            .addValue("attempt", attempt.attemptId()).addValue("target", gateway.targetId());
     }
 }

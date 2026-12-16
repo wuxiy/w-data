@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
+import tech.wdata.linkage.SchedulerProjectLinks;
 import tech.wdata.project.ProjectModels.Project;
 import tech.wdata.security.IdentityClient.Principal;
 
@@ -25,9 +26,11 @@ public class ProjectAccess {
         rs.getString("code"), rs.getString("create_by"), rs.getTimestamp("create_time").toInstant(),
         rs.getString("update_by"), rs.getTimestamp("update_time").toInstant(), List.of(), null, false);
     private final NamedParameterJdbcTemplate jdbc;
+    private final SchedulerProjectLinks links;
 
-    public ProjectAccess(NamedParameterJdbcTemplate jdbc) {
+    public ProjectAccess(NamedParameterJdbcTemplate jdbc, SchedulerProjectLinks links) {
         this.jdbc = jdbc;
+        this.links = links;
     }
 
     public Project require(Principal principal, long id, String permission, boolean lock) {
@@ -81,12 +84,7 @@ public class ProjectAccess {
         List<Long> ids = projects.stream().map(p -> Long.parseLong(p.id())).toList();
         Map<Long, Set<String>> byProject = new HashMap<>();
         Set<Long> administrators = new HashSet<>();
-        Map<Long, String> schedulerStatus = new HashMap<>();
-        jdbc.query("SELECT project_id,status FROM wdata_scheduler_project "
-            + "WHERE tenant_id=:tenant AND project_id IN (:ids)",
-            args(principal, ids.get(0)).addValue("ids", ids), rs -> {
-                schedulerStatus.put(rs.getLong("project_id"), rs.getString("status"));
-            });
+        Map<Long, String> schedulerStatus = links.statusesOf(principal.tenantId(), ids);
         if (principal.superAdmin()) {
             Set<String> all = new HashSet<>(jdbc.queryForList("SELECT code FROM wdata_project_permission",
                 new MapSqlParameterSource(), String.class));

@@ -12,30 +12,34 @@
 
 ## Implemented Domain Packages
 
-依据 `/services/wdata-server/src/main/java/tech/wdata/` 下各包的 import 与 SQL 描述。包间 import 只有三条边：`datasource` → `project`、`datasource` → `security`、`project` → `security`；`scheduler` 与 `security` 不 import 任何业务包。
+依据 `/services/wdata-server/src/main/java/tech/wdata/` 下各包的 import 与 SQL 描述。包间 import 只有五条边：`datasource` → `project`、`datasource` → `security`、`project` → `security`、`project` → `linkage`、`scheduler` → `linkage`；`linkage` 不 import 任何业务包，`project` 与 `scheduler` 彼此不 import，`scheduler` 与 `security` 不 import 任何业务包。
 
 | Package | Responsibility | Allowed Dependencies | Forbidden Dependencies | Owner Docs |
 | --- | --- | --- | --- | --- |
+| `tech.wdata.linkage` | `project` 与 `scheduler` 之间的中立契约：`SchedulerProjectLinks`（项目侧访问调度关联行的唯一入口）与 `ProjectLinkTargets`（调度器侧访问项目行的唯一入口），只有接口与记录 | `java.util` | 不依赖 Spring、JDBC、`project`、`datasource`、`scheduler`、`security` | `docs/architecture/module-boundaries.md`、`docs/architecture/integration-and-transaction-patterns.md` |
 | `tech.wdata.security` | 每请求身份校验（`IdentityFilter`）与 Admin 身份客户端（`IdentityClient`）：核验 Bearer 令牌、`X-Tenant-Id` 与平台权限，产出 `Principal` | Spring Web 与 HTTP 客户端 | 不依赖 `project`、`datasource`、`scheduler` | `docs/design/project-management.md`、`docs/design/continew-foundation.md` |
-| `tech.wdata.project` | 项目、成员与项目角色权限（`ProjectController`、`ProjectService`、`ProjectAccess`、`ProjectRoleService`）；同时承载跨包共享的响应封装 `ProjectModels.Result` 与全局异常处理 `ApiExceptionHandler` | `tech.wdata.security` | 不依赖 `scheduler`、`datasource`；不承载 DS 的 HTTP 或 API 细节 | `docs/design/project-management.md`、`docs/architecture/api-response-conventions.md` |
+| `tech.wdata.project` | 项目、成员与项目角色权限（`ProjectController`、`ProjectService`、`ProjectAccess`、`ProjectRoleService`）；实现项目侧契约 `JdbcProjectLinkTargets`；同时承载跨包共享的响应封装 `ProjectModels.Result` 与全局异常处理 `ApiExceptionHandler` | `tech.wdata.security`、`tech.wdata.linkage` | 不依赖 `scheduler`、`datasource`；不读写 `wdata_scheduler_project`；不承载 DS 的 HTTP 或 API 细节 | `docs/design/project-management.md`、`docs/architecture/api-response-conventions.md` |
 | `tech.wdata.datasource` | PostgreSQL 与 Doris 数据源管理、凭据加密（`DatasourceSecrets`）、连接测试与受授权的元数据发现（`PgDatasourceConnector`、`DorisDatasourceConnector`、`DatasourceService`、`DatasourceController`） | `tech.wdata.project`（复用 `ProjectAccess` 与 `ProjectModels.Result`）、`tech.wdata.security` | 不依赖 `tech.wdata.scheduler` | `docs/design/datasource-management.md` |
-| `tech.wdata.scheduler` | DolphinScheduler 项目客户端（`DolphinSchedulerProjectGateway`）、远端操作接口 `SchedulerProjectGateway` 与异步创建 / 对账同步器（`SchedulerProjectSynchronizer`）；两个 Bean 只在 `wdata.scheduler.enabled=true` 时装配 | Spring JDBC、事务与 HTTP 客户端 | 不依赖 `project`、`datasource`、`security`；不向页面暴露 DS 协议细节 | `docs/design/project-management.md`、`docs/architecture/integration-and-transaction-patterns.md` |
+| `tech.wdata.scheduler` | DolphinScheduler 项目客户端（`DolphinSchedulerProjectGateway`）、远端操作接口 `SchedulerProjectGateway`、关联表存储（`JdbcSchedulerProjectLinks`，含全部 `wdata_scheduler_project` 的 SQL）与异步创建 / 对账同步器（`SchedulerProjectSynchronizer`）；`JdbcSchedulerProjectLinks` 始终装配，`DolphinSchedulerProjectGateway` 与 `SchedulerProjectSynchronizer` 两个 Bean 只在 `wdata.scheduler.enabled=true` 时装配 | Spring JDBC、事务与 HTTP 客户端、`tech.wdata.linkage` | 不依赖 `project`、`datasource`、`security`；不读写 `att_project`；不向页面暴露 DS 协议细节 | `docs/design/project-management.md`、`docs/architecture/integration-and-transaction-patterns.md` |
 
-### 调度关联的跨包事实
+### 调度关联的跨包契约
 
 以下是源码与迁移 SQL 中的现状，与 import 无关：
 
-- `wdata_scheduler_project` 是本地“项目与 DS 远端项目”的关联表（`/services/wdata-server/src/main/resources/db/migration/003-scheduler-projects.sql`），状态取值为 `PENDING`、`UNKNOWN`、`LINKED`、`FAILED`、`LEGACY`。
-- `tech.wdata.project` 直接读写该表：`ProjectService.create` 在创建项目的同一事务中插入一条默认 `PENDING` 的记录；`ProjectService.requestSchedulerRecheck` 把 `UNKNOWN` 或 `FAILED` 改回 `UNKNOWN` 以触发只查询复核；`ProjectService.delete` 读取其状态做删除保护；`ProjectAccess.withPermissions` 读取其 `status` 填充 `Project.schedulerStatus`。
-- `tech.wdata.scheduler` 读写项目侧的表：`SchedulerProjectSynchronizer` 以 `att_project` 为认领与对账的关联条件，并在 `link` 成功时回写 `att_project.code`。
+- `wdata_scheduler_project` 是本地“项目与 DS 远端项目”的关联表（`/services/wdata-server/src/main/resources/db/migration/003-scheduler-projects.sql`），状态取值为 `PENDING`、`UNKNOWN`、`LINKED`、`FAILED`、`LEGACY`。它只由 `tech.wdata.scheduler` 读写：`JdbcSchedulerProjectLinks` 是唯一含该表 SQL 的类。
+- 项目侧只经 `SchedulerProjectLinks` 访问关联行：`ProjectService.create` 在创建项目的同一事务中调用 `open` 写入一条默认 `PENDING` 的记录；`ProjectService.requestSchedulerRecheck` 调用 `requestRecheck` 把 `UNKNOWN` 或 `FAILED` 改回 `UNKNOWN` 以触发只查询复核；`ProjectService.delete` 调用 `statuses` 读取其状态做删除保护；`ProjectAccess.withPermissions` 调用 `statusesOf` 填充 `Project.schedulerStatus`。
+- 调度器侧只经 `ProjectLinkTargets`（由 `tech.wdata.project` 的 `JdbcProjectLinkTargets` 实现）访问项目行：`SchedulerProjectSynchronizer.claimPending` 对每个候选调用 `tryLockActiveCode`（`FOR UPDATE SKIP LOCKED`），`claimUnknown` 调用 `isActive`，`link` 调用 `lockActiveCode`（`FOR UPDATE`）与 `assignCode`（回写 `att_project.code`）。`att_project` 只由 `tech.wdata.project` 读写。
 - `ProjectModels.Project` 记录携带 `schedulerStatus`（取自关联表 `status`）与 `schedulerCanRecheck`（由 `ProjectAccess.withPermissions` 计算：调用者是该项目管理员且持有 `att:project:edit`）。前端 `apps/web/src/lib/api/project.ts` 以 `SchedulerProjectStatus` 类型与状态文案消费这两个字段。
+- 这些边界由 `ModuleBoundaryTest` 守卫：它读取已编译的主代码类，对表名与包名同时匹配点分与斜杠两种形式；只检查主代码，测试代码对另一领域表的直接访问不在禁用范围内。
 
-### 登记在册的偏离：调度关联状态与目标规则的关系
+### 登记在册的偏离
 
 - 现行目标规则（`docs/architecture/system-architecture.md` §4）：模块“不相互直接修改私有表或把 DS/SeaTunnel API 的细节传到页面”，DS 适配与远端调用独立封装。
-- 与规则一致的部分：DS 客户端与远端调用全部封装在 `tech.wdata.scheduler`；`project` 包与页面不接触 DS 的地址、令牌或协议类型。
-- 存在张力的部分：项目实体与页面携带调度关联状态字段（`schedulerStatus`、`schedulerCanRecheck`），且 `project` 与 `scheduler` 互相直接读写对方领域内的表（见上节）。项目实体没有携带 DS 客户端或 DS API 细节；但“关联状态字段是否属于规则要禁止的渗入”“关联表是否属于模块私有表”是下述工作项要消除的偏离。
-- 处置：本偏离由 `docs/roadmaps/qdata-migration-roadmap.md` 的 M3-WI35 承接解耦（排在 WI13 之前）。在该工作项完成之前，涉及这两个包或 `wdata_scheduler_project` 的改动按 `docs/context/ai-autonomy-policy.md` 的受保护区域处理；本节对现状的描述在解耦落地并由其交付计划更新之前保持有效。AI 不自行改代码。
+- 与规则一致的部分：DS 客户端与远端调用全部封装在 `tech.wdata.scheduler`；`project` 包与页面不接触 DS 的地址、令牌或协议类型；`project` 与 `scheduler` 不直接读写对方领域内的表，跨包的数据与加锁经 `tech.wdata.linkage` 的两个契约传递。
+- 仍在册的两处偏离：
+  - 项目实体与页面携带调度关联状态字段（`schedulerStatus`、`schedulerCanRecheck`）。项目实体没有携带 DS 客户端或 DS API 细节；“关联状态字段是否属于规则要禁止的渗入”“关联表是否属于模块私有表”没有定论。这两个字段是页面显示关联状态与“重新核验”入口的唯一来源，按现状保留。
+  - `ProjectService.delete` 的删除保护直接统计数据源域的表 `da_datasource_project_rel`（有效的数据源分配），而本文件规定 `project` 不依赖 `datasource`。这处偏离由 `docs/roadmaps/qdata-migration-roadmap.md` 的 M3-WI53 承接；它属于数据删除区域，规划与实施前待所有者批准。
+- 涉及这两个契约或 `wdata_scheduler_project` 的改动按 `docs/context/ai-autonomy-policy.md` 的受保护区域处理（项目角色与权限、数据删除、外部集成）。
 
 ## Target Domain Modules
 
@@ -51,7 +55,7 @@
 
 - 前端单元测试：`apps/web/tests`（Vitest）。
 - 前端浏览器回归：`apps/web/e2e`（Playwright）；项目与数据源回归分别由 `apps/web/playwright.project.config.ts` 与 `apps/web/playwright.datasource.config.ts` 配置，真实 Doris 数据源回归由 `apps/web/playwright.doris.config.ts` 配置，真实后端的消息 WebSocket 回归（需要隔离 Admin 在运行）由 `apps/web/playwright.websocket.config.ts` 配置。
-- 后端单测与隔离集成测试：`/services/wdata-server/src/test`（JUnit Jupiter，按 `project`、`datasource`、`scheduler`、`security` 四个包对应组织）。
+- 后端单测与隔离集成测试：`/services/wdata-server/src/test`（JUnit Jupiter，按 `project`、`datasource`、`scheduler`、`security` 四个包对应组织；`ModuleBoundaryTest` 在 `tech.wdata` 包下守卫上述主代码边界）。
 - Admin 覆盖层测试：`/integrations/continew-admin/overlay/continew-server/src/test`（JUnit Jupiter）；重放后位于 Admin 的 continew-server 模块内，随 Admin 的 `verify` 构建运行。
 
 ## Rule
