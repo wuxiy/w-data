@@ -62,7 +62,7 @@ class ProjectCurrentFilterPostgresTest {
         });
         SchedulerProjectLinks links = new JdbcSchedulerProjectLinks(jdbc);
         ProjectAccess access = new ProjectAccess(jdbc, links);
-        roles = new ProjectRoleService(jdbc, access);
+        roles = new ProjectRoleService(jdbc, access, identity);
         projects = new ProjectService(jdbc, identity, access, roles, links);
         mvc = MockMvcBuilders.standaloneSetup(new ProjectController(projects, roles))
             .setControllerAdvice(new ApiExceptionHandler()).build();

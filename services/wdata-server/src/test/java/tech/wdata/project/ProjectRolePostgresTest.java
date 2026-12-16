@@ -67,7 +67,7 @@ class ProjectRolePostgresTest {
             Long.toString(call.getArgument(1)), "user", "测试用户", null));
         SchedulerProjectLinks links = new JdbcSchedulerProjectLinks(jdbc);
         access = new ProjectAccess(jdbc, links);
-        roles = new ProjectRoleService(jdbc, access);
+        roles = new ProjectRoleService(jdbc, access, identity);
         projects = new ProjectService(jdbc, identity, access, roles, links);
         owner = principal(11, tenant, platform);
         member = principal(22, tenant, platform);

@@ -35,7 +35,7 @@ const test = base.extend<{ page: Page }, { sharedPage: Page }>({
 test.describe.configure({ mode: 'serial' })
 
 /*
- * WI19 / WI47 / WI48 / WI49 / WI50 / WI51：普通成员经真实后端使用数据源的浏览器全流程（21 条，串行、状态前后衔接）。
+ * WI19 / WI47 / WI48 / WI49 / WI50 / WI51 / WI15：普通成员经真实后端使用数据源的浏览器全流程（26 条，串行、状态前后衔接）。
  * 必须经仓库根的 scripts/isolated-stack.sh 或 scripts/isolated-doris-stack.sh 运行：
  * 它拉起隔离 Admin（18100）与业务服务（8100），并导出本文件需要的全部环境变量。
  * 准备与清理只经接口、以管理员身份进行；用例不打印令牌、口令与主密钥。
@@ -1812,6 +1812,668 @@ test('21 详情与测试原因：详情抽屉逐行显示且连接测试被 502 
     await expect(page.getByText('连接测试通过')).toBeVisible()
   } finally {
     await cleanupTempRecords(admin, tempSourceIds, [], cleanupErrors)
+  }
+  expect(cleanupErrors).toEqual([])
+})
+
+// WI15：用户停用后的会话失效与最后管理员保护（用例 22、23）。新建用户的口令在用例内运行时生成、
+// 只存在于内存里；新建用户不填手机号与邮箱；停用与恢复启用只回填 username、nickname、gender、
+// deptId、roleIds、description 并改写 status，不回填 Admin 返回的脱敏手机号与邮箱，不传密码。
+async function userSession(username: string, password: string): Promise<AdminSession> {
+  const { clientId, publicKey } = readPublicClientConfig()
+  const res = await apiCall(ADMIN_URL!, null, 'POST', '/auth/login', {
+    clientId,
+    authType: 'ACCOUNT',
+    username,
+    password: encryptPassword(publicKey, password)
+  })
+  const data = res.envelope?.data as { accessToken?: string; tenantId?: number | string } | undefined
+  if (res.status !== 200 || res.envelope?.success !== true || typeof data?.accessToken !== 'string') {
+    throw responseFailure('用户登录失败', res.status)
+  }
+  const session: AdminSession = {
+    token: data.accessToken,
+    tenantId: data.tenantId == null ? '0' : String(data.tenantId),
+    userId: ''
+  }
+  const me = await requireData(ADMIN_URL!, session, 'GET', '/wdata-identity/me', undefined, '读取当前用户')
+  session.userId = String((me as { id: number | string }).id)
+  return session
+}
+
+async function createPlainUser(
+  admin: AdminSession,
+  username: string,
+  password: string,
+  roleIds: string[]
+): Promise<string> {
+  const { publicKey } = readPublicClientConfig()
+  const tree = await requireData(ADMIN_URL!, admin, 'GET', '/system/dept/tree', undefined, '读取部门树')
+  const first = (tree as Array<{ id: number | string } | undefined>)[0]
+  if (!first) throw new Error('部门树为空，无法确定新建用户的所属部门')
+  const created = await requireData(
+    ADMIN_URL!,
+    admin,
+    'POST',
+    '/system/user',
+    {
+      username,
+      nickname: 'wi15套件用户',
+      password: encryptPassword(publicKey, password),
+      gender: 1,
+      deptId: first.id,
+      roleIds
+    },
+    '创建合成用户'
+  )
+  return String((created as { id: number | string }).id)
+}
+
+async function disableUser(admin: AdminSession, userId: string, enabled: boolean): Promise<void> {
+  const current = await requireData(ADMIN_URL!, admin, 'GET', `/system/user/${userId}`, undefined, '读取用户')
+  const user = current as {
+    username: string
+    nickname: string
+    gender: number
+    deptId: number | string
+    roleIds: Array<number | string>
+    description: string | null
+  }
+  await requireData(
+    ADMIN_URL!,
+    admin,
+    'PUT',
+    `/system/user/${userId}`,
+    {
+      username: user.username,
+      nickname: user.nickname,
+      gender: user.gender,
+      deptId: user.deptId,
+      roleIds: user.roleIds,
+      description: user.description,
+      status: enabled ? 1 : 2
+    },
+    enabled ? '启用用户' : '停用用户'
+  )
+}
+
+test('22 用户停用后的会话：同一令牌立即被业务接口与身份接口拒绝', async () => {
+  const admin = state.admin!
+  const username = `${PREFIX}wi15m22`
+  const password = randomBytes(12).toString('hex')
+  const cleanupErrors: string[] = []
+  let userId = ''
+  let projectId = ''
+  try {
+    userId = await createPlainUser(admin, username, password, [state.roleA])
+    projectId = await createProject(admin, `${PREFIX}wi15_p22`, userId)
+    const session = await userSession(username, password)
+    expect((await apiCall(BUSINESS_URL!, session, 'GET', `/wdata/projects/${projectId}`)).status).toBe(200)
+    await disableUser(admin, userId, false)
+    const denied = await apiCall(BUSINESS_URL!, session, 'GET', `/wdata/projects/${projectId}`)
+    // 状态码以实测为准（按代码推断是 401），实测值写进执行记录与测试记录。
+    expect(denied.status).toBe(401)
+    expect(denied.envelope?.code).toBe('IDENTITY_DENIED')
+    const meDenied = await apiCall(ADMIN_URL!, session, 'GET', '/wdata-identity/me')
+    expect(meDenied.status !== 200 || meDenied.envelope?.success !== true).toBe(true)
+    console.log(
+      `用例22实测：业务接口 HTTP ${denied.status}（code=${String(denied.envelope?.code)}），身份接口 HTTP ${meDenied.status}`
+    )
+  } finally {
+    if (projectId) {
+      try {
+        const removed = await apiCall(BUSINESS_URL!, admin, 'DELETE', `/wdata/projects/${projectId}`)
+        if (removed.status !== 200) cleanupErrors.push(`用例22删除项目返回 HTTP ${removed.status}`)
+      } catch {
+        cleanupErrors.push('用例22删除项目请求异常')
+      }
+    }
+    if (userId) {
+      try {
+        // 删除用户的接口不检查用户状态，不必先恢复启用。
+        const removed = await apiCall(ADMIN_URL!, admin, 'DELETE', '/system/user', { ids: [userId] })
+        if (removed.status !== 200 || removed.envelope?.success !== true) {
+          cleanupErrors.push(`用例22删除用户返回 HTTP ${removed.status}`)
+        }
+      } catch {
+        cleanupErrors.push('用例22删除用户请求异常')
+      }
+    }
+  }
+  expect(cleanupErrors).toEqual([])
+})
+
+test('23 负责人被停用后，另一名管理员不能卸任（WI15 修复后形态）', async () => {
+  const admin = state.admin!
+  const username = `${PREFIX}wi15m23`
+  const password = randomBytes(12).toString('hex')
+  const cleanupErrors: string[] = []
+  let userId = ''
+  let projectId = ''
+  try {
+    userId = await createPlainUser(admin, username, password, [state.roleA])
+    projectId = await createProject(admin, `${PREFIX}wi15_p23`, userId)
+    await requireData(
+      BUSINESS_URL!,
+      admin,
+      'POST',
+      `/wdata/projects/${projectId}/members`,
+      { userId: state.memberId },
+      '用例23添加套件成员'
+    )
+    const roles = (await requireData(
+      BUSINESS_URL!,
+      admin,
+      'GET',
+      `/wdata/projects/${projectId}/roles`,
+      undefined,
+      '用例23读取项目角色'
+    )) as Array<{ id: number | string; code: string }>
+    const gly = roles.find(role => role.code === 'gly')
+    if (!gly) throw new Error('用例23的项目角色里没有 gly')
+    const glyId = String(gly.id)
+    await requireData(
+      BUSINESS_URL!,
+      admin,
+      'PUT',
+      `/wdata/projects/${projectId}/members/${state.memberId}/roles`,
+      { roleIds: [glyId] },
+      '用例23授予套件成员 gly'
+    )
+    await disableUser(admin, userId, false)
+    // 修复后：判定只计入 ContiNew 中仍启用的管理员，负责人 M 已停用时撤销另一名管理员被 409 拒绝。
+    const revoked = await apiCall(
+      BUSINESS_URL!,
+      admin,
+      'PUT',
+      `/wdata/projects/${projectId}/members/${state.memberId}/roles`,
+      { roleIds: [] }
+    )
+    expect(revoked.status).toBe(409)
+    expect(revoked.envelope?.msg).toBe('至少保留一名项目管理员')
+    const membersWhileDisabled = (await requireData(
+      BUSINESS_URL!,
+      admin,
+      'GET',
+      `/wdata/projects/${projectId}/members`,
+      undefined,
+      '用例23读取项目成员'
+    )) as Array<{ userId: string; roles: Array<{ code: string }> }>
+    const memberRow = membersWhileDisabled.find(member => member.userId === state.memberId)
+    expect(memberRow?.roles.some(role => role.code === 'gly')).toBe(true)
+    await disableUser(admin, userId, true)
+    await requireData(
+      BUSINESS_URL!,
+      admin,
+      'PUT',
+      `/wdata/projects/${projectId}/members/${state.memberId}/roles`,
+      { roleIds: [] },
+      '用例23恢复 M 后卸任成员'
+    )
+  } finally {
+    // 清理第一步：把 M 恢复为启用（幂等），之后才能移除仍持有 gly 的成员并删除项目。
+    try {
+      if (userId) await disableUser(admin, userId, true)
+    } catch {
+      cleanupErrors.push('用例23恢复用户启用失败')
+    }
+    try {
+      if (projectId && state.memberId) {
+        const removed = await apiCall(
+          BUSINESS_URL!,
+          admin,
+          'DELETE',
+          `/wdata/projects/${projectId}/members/${state.memberId}`
+        )
+        if (removed.status !== 200 && removed.status !== 404) {
+          cleanupErrors.push(`用例23移除成员返回 HTTP ${removed.status}`)
+        }
+      }
+    } catch {
+      cleanupErrors.push('用例23移除成员请求异常')
+    }
+    try {
+      if (projectId) {
+        const removed = await apiCall(BUSINESS_URL!, admin, 'DELETE', `/wdata/projects/${projectId}`)
+        if (removed.status !== 200) cleanupErrors.push(`用例23删除项目返回 HTTP ${removed.status}`)
+      }
+    } catch {
+      cleanupErrors.push('用例23删除项目请求异常')
+    }
+    try {
+      if (userId) {
+        const removed = await apiCall(ADMIN_URL!, admin, 'DELETE', '/system/user', { ids: [userId] })
+        if (removed.status !== 200 || removed.envelope?.success !== true) {
+          cleanupErrors.push(`用例23删除用户返回 HTTP ${removed.status}`)
+        }
+      }
+    } catch {
+      cleanupErrors.push('用例23删除用户请求异常')
+    }
+  }
+  expect(cleanupErrors).toEqual([])
+})
+
+// WI15 用例 25 的平台角色 R：四个目录（基础管理、项目管理、数据资产、数据连接）+ …003 至 …016
+//（项目与成员、项目角色的全部 14 个权限码）+ …020（数据源查询）+ …025（数据源分配）。
+// …003（att:project:list）满足身份查询的目录权限前置条件；14 个项目权限码齐全是卸任能走到
+// 最后的前提——非超级管理员卸任时 assign 以被撤角色的全部权限调用 requireDelegable，
+// 平台权限缺任何一个都会得到 403「不能授予本人不具备的权限」。
+const ROLE_R_MENUS = [
+  '900000000000000001',
+  '900000000000000002',
+  '900000000000000017',
+  '900000000000000018',
+  '900000000000000003',
+  '900000000000000004',
+  '900000000000000005',
+  '900000000000000006',
+  '900000000000000007',
+  '900000000000000008',
+  '900000000000000009',
+  '900000000000000010',
+  '900000000000000011',
+  '900000000000000012',
+  '900000000000000013',
+  '900000000000000014',
+  '900000000000000015',
+  '900000000000000016',
+  '900000000000000020',
+  '900000000000000025'
+]
+// WI15 用例 26 的平台角色 S：两个目录 + 移除成员（…010）、分配成员角色（…011）、项目角色列表（…012），
+// 六个目录权限码里的任何一个都不含。
+const ROLE_S_MENUS = [
+  '900000000000000001',
+  '900000000000000002',
+  '900000000000000010',
+  '900000000000000011',
+  '900000000000000012'
+]
+
+/** 在用例内创建平台角色（不调用 createPlatformRole：它会把新角色的编号写进 state.roleA/roleB）。 */
+async function createAdHocPlatformRole(
+  admin: AdminSession,
+  name: string,
+  code: string,
+  menuIds: string[]
+): Promise<string> {
+  const created = await requireData(
+    ADMIN_URL!,
+    admin,
+    'POST',
+    '/system/role',
+    { name, code, sort: 91, description: 'WI15 权限套件', dataScope: 1 },
+    `创建平台角色 ${name}`
+  )
+  const id = String((created as { id: number | string }).id)
+  await requireData(
+    ADMIN_URL!,
+    admin,
+    'PUT',
+    `/system/role/${id}/permission`,
+    { roleId: id, menuIds, menuCheckStrictly: false },
+    `授予角色 ${name} 菜单`
+  )
+  return id
+}
+
+/** 读取项目里 code 为 gly 的角色编号。 */
+async function glyRoleId(admin: AdminSession, projectId: string, label: string): Promise<string> {
+  const roles = (await requireData(
+    BUSINESS_URL!,
+    admin,
+    'GET',
+    `/wdata/projects/${projectId}/roles`,
+    undefined,
+    `${label}读取项目角色`
+  )) as Array<{ id: number | string; code: string }>
+  const gly = roles.find(role => role.code === 'gly')
+  if (!gly) throw new Error(`${label}的项目角色里没有 gly`)
+  return String(gly.id)
+}
+
+/** 断言给定用户在项目成员列表里仍持有 gly。 */
+async function expectHoldsGly(admin: AdminSession, projectId: string, userId: string, label: string): Promise<void> {
+  const members = (await requireData(
+    BUSINESS_URL!,
+    admin,
+    'GET',
+    `/wdata/projects/${projectId}/members`,
+    undefined,
+    `${label}读取项目成员`
+  )) as Array<{ userId: string; roles: Array<{ code: string }> }>
+  const row = members.find(member => member.userId === userId)
+  expect(row?.roles.some(role => role.code === 'gly')).toBe(true)
+}
+
+test('24 被停用的管理员可以被撤销', async () => {
+  const admin = state.admin!
+  const managerName = `${PREFIX}wi15m24`
+  const managerPassword = randomBytes(12).toString('hex')
+  const adminName = `${PREFIX}wi15a24`
+  const adminPassword = randomBytes(12).toString('hex')
+  const cleanupErrors: string[] = []
+  let managerId = ''
+  let adminUserId = ''
+  let projectId = ''
+  try {
+    managerId = await createPlainUser(admin, managerName, managerPassword, [state.roleA])
+    adminUserId = await createPlainUser(admin, adminName, adminPassword, [state.roleA])
+    projectId = await createProject(admin, `${PREFIX}wi15_p24`, managerId)
+    await requireData(
+      BUSINESS_URL!,
+      admin,
+      'POST',
+      `/wdata/projects/${projectId}/members`,
+      { userId: adminUserId },
+      '用例24添加成员 A'
+    )
+    const glyId = await glyRoleId(admin, projectId, '用例24')
+    await requireData(
+      BUSINESS_URL!,
+      admin,
+      'PUT',
+      `/wdata/projects/${projectId}/members/${adminUserId}/roles`,
+      { roleIds: [glyId] },
+      '用例24授予 A gly'
+    )
+    await disableUser(admin, adminUserId, false)
+    // A 已停用、不再是有效管理员：撤销 A 的管理员角色放行，M 仍持有 gly。
+    const revoked = await apiCall(
+      BUSINESS_URL!,
+      admin,
+      'PUT',
+      `/wdata/projects/${projectId}/members/${adminUserId}/roles`,
+      { roleIds: [] }
+    )
+    expect(revoked.status).toBe(200)
+    await expectHoldsGly(admin, projectId, managerId, '用例24')
+  } finally {
+    try {
+      if (projectId && adminUserId) {
+        const removed = await apiCall(
+          BUSINESS_URL!,
+          admin,
+          'DELETE',
+          `/wdata/projects/${projectId}/members/${adminUserId}`
+        )
+        if (removed.status !== 200 && removed.status !== 404) {
+          cleanupErrors.push(`用例24移除 A 返回 HTTP ${removed.status}`)
+        }
+      }
+    } catch {
+      cleanupErrors.push('用例24移除 A 请求异常')
+    }
+    try {
+      if (projectId) {
+        const removed = await apiCall(BUSINESS_URL!, admin, 'DELETE', `/wdata/projects/${projectId}`)
+        if (removed.status !== 200) cleanupErrors.push(`用例24删除项目返回 HTTP ${removed.status}`)
+      }
+    } catch {
+      cleanupErrors.push('用例24删除项目请求异常')
+    }
+    try {
+      const ids = [adminUserId, managerId].filter(Boolean)
+      if (ids.length > 0) {
+        const removed = await apiCall(ADMIN_URL!, admin, 'DELETE', '/system/user', { ids })
+        if (removed.status !== 200 || removed.envelope?.success !== true) {
+          cleanupErrors.push(`用例24删除用户返回 HTTP ${removed.status}`)
+        }
+      }
+    } catch {
+      cleanupErrors.push('用例24删除用户请求异常')
+    }
+  }
+  expect(cleanupErrors).toEqual([])
+})
+
+test('25 非超级管理员的项目管理员作为操作者：负责人被停用时卸任被拒，恢复后放行', async () => {
+  const admin = state.admin!
+  const operatorName = `${PREFIX}wi15a25`
+  const operatorPassword = randomBytes(12).toString('hex')
+  const managerName = `${PREFIX}wi15m25`
+  const managerPassword = randomBytes(12).toString('hex')
+  const cleanupErrors: string[] = []
+  let operatorId = ''
+  let managerId = ''
+  let projectId = ''
+  let roleId = ''
+  try {
+    roleId = await createAdHocPlatformRole(admin, 'WI15项目管理员', 'wi15_proj_admin', ROLE_R_MENUS)
+    operatorId = await createPlainUser(admin, operatorName, operatorPassword, [roleId])
+    managerId = await createPlainUser(admin, managerName, managerPassword, [state.roleA])
+    projectId = await createProject(admin, `${PREFIX}wi15_p25`, managerId)
+    await requireData(
+      BUSINESS_URL!,
+      admin,
+      'POST',
+      `/wdata/projects/${projectId}/members`,
+      { userId: operatorId },
+      '用例25添加成员 A'
+    )
+    const glyId = await glyRoleId(admin, projectId, '用例25')
+    await requireData(
+      BUSINESS_URL!,
+      admin,
+      'PUT',
+      `/wdata/projects/${projectId}/members/${operatorId}/roles`,
+      { roleIds: [glyId] },
+      '用例25授予 A gly'
+    )
+    await disableUser(admin, managerId, false)
+    // A 持有 …003（目录权限）与全部 14 个项目权限码；负责人 M 停用后其他管理员都无效，卸任 409。
+    const operator = await userSession(operatorName, operatorPassword)
+    const denied = await apiCall(
+      BUSINESS_URL!,
+      operator,
+      'PUT',
+      `/wdata/projects/${projectId}/members/${operatorId}/roles`,
+      { roleIds: [] }
+    )
+    expect(denied.status).toBe(409)
+    expect(denied.envelope?.msg).toBe('至少保留一名项目管理员')
+    await disableUser(admin, managerId, true)
+    await requireData(
+      BUSINESS_URL!,
+      operator,
+      'PUT',
+      `/wdata/projects/${projectId}/members/${operatorId}/roles`,
+      { roleIds: [] },
+      '用例25恢复 M 后 A 卸任'
+    )
+  } finally {
+    // 清理第一步：把 M 恢复为启用（幂等）——否则移除仍持有 gly 的成员会被修复后的规则挡住。
+    try {
+      if (managerId) await disableUser(admin, managerId, true)
+    } catch {
+      cleanupErrors.push('用例25恢复用户启用失败')
+    }
+    try {
+      if (projectId && operatorId) {
+        const removed = await apiCall(
+          BUSINESS_URL!,
+          admin,
+          'DELETE',
+          `/wdata/projects/${projectId}/members/${operatorId}`
+        )
+        if (removed.status !== 200 && removed.status !== 404) {
+          cleanupErrors.push(`用例25移除 A 返回 HTTP ${removed.status}`)
+        }
+      }
+    } catch {
+      cleanupErrors.push('用例25移除 A 请求异常')
+    }
+    try {
+      if (projectId) {
+        const removed = await apiCall(BUSINESS_URL!, admin, 'DELETE', `/wdata/projects/${projectId}`)
+        if (removed.status !== 200) cleanupErrors.push(`用例25删除项目返回 HTTP ${removed.status}`)
+      }
+    } catch {
+      cleanupErrors.push('用例25删除项目请求异常')
+    }
+    try {
+      const ids = [operatorId, managerId].filter(Boolean)
+      if (ids.length > 0) {
+        const removed = await apiCall(ADMIN_URL!, admin, 'DELETE', '/system/user', { ids })
+        if (removed.status !== 200 || removed.envelope?.success !== true) {
+          cleanupErrors.push(`用例25删除用户返回 HTTP ${removed.status}`)
+        }
+      }
+    } catch {
+      cleanupErrors.push('用例25删除用户请求异常')
+    }
+    try {
+      if (roleId) {
+        const removed = await apiCall(ADMIN_URL!, admin, 'DELETE', '/system/role', { ids: [roleId] })
+        if (removed.status !== 200 || removed.envelope?.success !== true) {
+          cleanupErrors.push(`用例25删除角色返回 HTTP ${removed.status}`)
+        }
+      }
+    } catch {
+      cleanupErrors.push('用例25删除角色请求异常')
+    }
+  }
+  expect(cleanupErrors).toEqual([])
+})
+
+test('26 没有人员目录权限的操作者被本地拒绝，且直调身份查询接口读不到用户', async () => {
+  const admin = state.admin!
+  const operatorName = `${PREFIX}wi15b26`
+  const operatorPassword = randomBytes(12).toString('hex')
+  const managerName = `${PREFIX}wi15m26`
+  const managerPassword = randomBytes(12).toString('hex')
+  const memberName = `${PREFIX}wi15a26`
+  const memberPassword = randomBytes(12).toString('hex')
+  const cleanupErrors: string[] = []
+  let operatorId = ''
+  let managerId = ''
+  let memberId = ''
+  let projectId = ''
+  let roleId = ''
+  try {
+    roleId = await createAdHocPlatformRole(admin, 'WI15无目录权限', 'wi15_no_dir', ROLE_S_MENUS)
+    operatorId = await createPlainUser(admin, operatorName, operatorPassword, [roleId])
+    managerId = await createPlainUser(admin, managerName, managerPassword, [state.roleA])
+    memberId = await createPlainUser(admin, memberName, memberPassword, [state.roleA])
+    projectId = await createProject(admin, `${PREFIX}wi15_p26`, managerId)
+    await requireData(
+      BUSINESS_URL!,
+      admin,
+      'POST',
+      `/wdata/projects/${projectId}/members`,
+      { userId: memberId },
+      '用例26添加成员 A'
+    )
+    await requireData(
+      BUSINESS_URL!,
+      admin,
+      'POST',
+      `/wdata/projects/${projectId}/members`,
+      { userId: operatorId },
+      '用例26添加成员 B'
+    )
+    const glyId = await glyRoleId(admin, projectId, '用例26')
+    for (const userId of [memberId, operatorId]) {
+      await requireData(
+        BUSINESS_URL!,
+        admin,
+        'PUT',
+        `/wdata/projects/${projectId}/members/${userId}/roles`,
+        { roleIds: [glyId] },
+        '用例26授予成员 gly'
+      )
+    }
+    const operator = await userSession(operatorName, operatorPassword)
+    // B 卸任：其他管理员列表非空，但 B 没有六个目录权限码里的任何一个，被业务服务本地 403 拒绝。
+    const deniedResign = await apiCall(
+      BUSINESS_URL!,
+      operator,
+      'PUT',
+      `/wdata/projects/${projectId}/members/${operatorId}/roles`,
+      { roleIds: [] }
+    )
+    expect(deniedResign.status).toBe(403)
+    expect(deniedResign.envelope?.msg).toBe('当前账号没有人员目录权限，不能撤销或移除项目管理员')
+    await expectHoldsGly(admin, projectId, operatorId, '用例26')
+    // B 移除 A：同一个 403，A 仍持有 gly。
+    const deniedRemove = await apiCall(
+      BUSINESS_URL!,
+      operator,
+      'DELETE',
+      `/wdata/projects/${projectId}/members/${memberId}`
+    )
+    expect(deniedRemove.status).toBe(403)
+    expect(deniedRemove.envelope?.msg).toBe('当前账号没有人员目录权限，不能撤销或移除项目管理员')
+    await expectHoldsGly(admin, projectId, memberId, '用例26')
+    // B 直调 Admin 的身份查询接口：目录权限不足时 Admin 的全局响应把覆盖层抛出的 403 转成 HTTP 200 加
+    // 失败信封（不是 403），业务侧因此会把它映射成 400「用户不存在或已停用」——这是业务服务在本地先做
+    // 目录权限校验的理由。实测形态在这里钉成断言：套件通过就是真实栈上的取证。
+    const lookup = await apiCall(ADMIN_URL!, operator, 'GET', `/wdata-identity/users/${managerId}`)
+    expect(lookup.status).toBe(200)
+    expect(lookup.envelope?.success).toBe(false)
+    expect(lookup.envelope?.msg).toBe('服务器异常，请联系管理员')
+    expect(lookup.envelope?.data).toBeFalsy()
+  } finally {
+    try {
+      if (projectId && memberId) {
+        const removed = await apiCall(
+          BUSINESS_URL!,
+          admin,
+          'DELETE',
+          `/wdata/projects/${projectId}/members/${memberId}`
+        )
+        if (removed.status !== 200 && removed.status !== 404) {
+          cleanupErrors.push(`用例26移除 A 返回 HTTP ${removed.status}`)
+        }
+      }
+    } catch {
+      cleanupErrors.push('用例26移除 A 请求异常')
+    }
+    try {
+      if (projectId && operatorId) {
+        const removed = await apiCall(
+          BUSINESS_URL!,
+          admin,
+          'DELETE',
+          `/wdata/projects/${projectId}/members/${operatorId}`
+        )
+        if (removed.status !== 200 && removed.status !== 404) {
+          cleanupErrors.push(`用例26移除 B 返回 HTTP ${removed.status}`)
+        }
+      }
+    } catch {
+      cleanupErrors.push('用例26移除 B 请求异常')
+    }
+    try {
+      if (projectId) {
+        const removed = await apiCall(BUSINESS_URL!, admin, 'DELETE', `/wdata/projects/${projectId}`)
+        if (removed.status !== 200) cleanupErrors.push(`用例26删除项目返回 HTTP ${removed.status}`)
+      }
+    } catch {
+      cleanupErrors.push('用例26删除项目请求异常')
+    }
+    try {
+      const ids = [operatorId, managerId, memberId].filter(Boolean)
+      if (ids.length > 0) {
+        const removed = await apiCall(ADMIN_URL!, admin, 'DELETE', '/system/user', { ids })
+        if (removed.status !== 200 || removed.envelope?.success !== true) {
+          cleanupErrors.push(`用例26删除用户返回 HTTP ${removed.status}`)
+        }
+      }
+    } catch {
+      cleanupErrors.push('用例26删除用户请求异常')
+    }
+    try {
+      if (roleId) {
+        const removed = await apiCall(ADMIN_URL!, admin, 'DELETE', '/system/role', { ids: [roleId] })
+        if (removed.status !== 200 || removed.envelope?.success !== true) {
+          cleanupErrors.push(`用例26删除角色返回 HTTP ${removed.status}`)
+        }
+      }
+    } catch {
+      cleanupErrors.push('用例26删除角色请求异常')
+    }
   }
   expect(cleanupErrors).toEqual([])
 })

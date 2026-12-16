@@ -18,16 +18,26 @@ import tech.wdata.project.ProjectModels.Project;
 import tech.wdata.project.ProjectModels.ProjectPermission;
 import tech.wdata.project.ProjectModels.ProjectRole;
 import tech.wdata.project.ProjectModels.RoleInput;
+import tech.wdata.security.IdentityClient;
 import tech.wdata.security.IdentityClient.Principal;
 
 @Service
 public class ProjectRoleService {
+    /**
+     * Admin 覆盖层身份查询的目录权限名单（WdataIdentityController.requireDirectoryPermission），
+     * 与前端 apps/web/src/lib/api/project.ts 的 DIRECTORY_PERMISSIONS 镜像同一份名单，
+     * 由 DirectoryPermissionMirrorTest 守住三处一致。
+     */
+    static final List<String> DIRECTORY_PERMISSION_CODES = List.of("att:project:list", "att:project:add",
+        "att:project:edit", "att:projectUserRel:list", "att:projectUserRel:add", "att:project:project:add");
     private final NamedParameterJdbcTemplate jdbc;
     private final ProjectAccess access;
+    private final IdentityClient identity;
 
-    public ProjectRoleService(NamedParameterJdbcTemplate jdbc, ProjectAccess access) {
+    public ProjectRoleService(NamedParameterJdbcTemplate jdbc, ProjectAccess access, IdentityClient identity) {
         this.jdbc = jdbc;
         this.access = access;
+        this.identity = identity;
     }
 
     /** Called within the new project's transaction. */
@@ -191,9 +201,7 @@ public class ProjectRoleService {
             if (project.managerId().equals(Long.toString(userId))) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "项目负责人必须保留管理员角色");
             }
-            if (adminCount(principal, projectId) <= 1) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "至少保留一名项目管理员");
-            }
+            requireOtherActiveAdmin(principal, projectId, userId);
         }
         Set<String> changedPermissions = new HashSet<>();
         all.stream().filter(r -> oldIds.contains(Long.parseLong(r.id())) || roleIds.contains(Long.parseLong(r.id())))
@@ -218,9 +226,7 @@ public class ProjectRoleService {
             if (!access.isProjectAdmin(principal, projectId)) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "只有项目管理员可移除管理员");
             }
-            if (adminCount(principal, projectId) <= 1) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "至少保留一名项目管理员");
-            }
+            requireOtherActiveAdmin(principal, projectId, userId);
         }
         Set<String> permissions = new HashSet<>();
         old.forEach(r -> permissions.addAll(r.permissions()));
@@ -285,15 +291,48 @@ public class ProjectRoleService {
         return count == null ? 0 : count;
     }
 
-    private long adminCount(Principal principal, long projectId) {
-        Long count = jdbc.queryForObject("SELECT count(*) FROM wdata_project_member_role mr "
+    /**
+     * 「至少保留一名项目管理员」按 ContiNew 中仍启用的管理员判定。其他管理员（去掉被操作者）列表为空时
+     * 直接 409，不查询身份服务；列表不为空时先校验操作者的本地目录权限，再逐个向身份服务核对——
+     * 得到 400（用户不存在或已停用）的管理员不计入，其余异常原样抛出，请求失败且不写入任何数据
+     * （失败闭合），至少计入一名才放行。判定发生在持有项目行锁之后，并发卸任的后到者看到的是
+     * 先到者提交后的状态。
+     */
+    private void requireOtherActiveAdmin(Principal principal, long projectId, long operatedUserId) {
+        List<Long> others = jdbc.queryForList("SELECT DISTINCT m.user_id FROM wdata_project_member_role mr "
             + "JOIN wdata_project_role r ON r.tenant_id=mr.tenant_id AND r.project_id=mr.project_id "
             + "AND r.id=mr.role_id AND r.code='gly' AND r.status='0' "
             + "JOIN att_project_user_rel m ON m.tenant_id=mr.tenant_id AND m.project_id=mr.project_id "
-            + "AND m.id=mr.member_id AND m.valid_flag='1' AND m.del_flag='0' "
+            + "AND m.id=mr.member_id AND m.valid_flag='1' AND m.del_flag='0' AND m.user_id<>:operated "
             + "WHERE mr.tenant_id=:tenant AND mr.project_id=:project",
-            args(principal, projectId), Long.class);
-        return count == null ? 0 : count;
+            args(principal, projectId).addValue("operated", operatedUserId), Long.class);
+        if (others.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "至少保留一名项目管理员");
+        }
+        if (!hasDirectoryPermission(principal)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "当前账号没有人员目录权限，不能撤销或移除项目管理员");
+        }
+        long active = 0;
+        for (Long userId : others) {
+            try {
+                identity.getUser(principal, userId);
+                active++;
+            } catch (ResponseStatusException ex) {
+                if (ex.getStatusCode().value() != HttpStatus.BAD_REQUEST.value()) {
+                    throw ex;
+                }
+            }
+        }
+        if (active == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "至少保留一名项目管理员");
+        }
+    }
+
+    /** 与覆盖层 requireDirectoryPermission 相同的判定；操作者权限集是请求进入时取得的快照。 */
+    static boolean hasDirectoryPermission(Principal principal) {
+        return principal.superAdmin() || principal.permissions().contains("*:*:*")
+            || principal.permissions().stream().anyMatch(DIRECTORY_PERMISSION_CODES::contains);
     }
 
     private boolean memberHasAdmin(Principal principal, long projectId, long userId) {

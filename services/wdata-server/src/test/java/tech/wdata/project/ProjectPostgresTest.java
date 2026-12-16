@@ -45,7 +45,7 @@ class ProjectPostgresTest {
         });
         SchedulerProjectLinks links = new JdbcSchedulerProjectLinks(jdbc);
         ProjectAccess access = new ProjectAccess(jdbc, links);
-        service = new ProjectService(jdbc, identity, access, new ProjectRoleService(jdbc, access), links);
+        service = new ProjectService(jdbc, identity, access, new ProjectRoleService(jdbc, access, identity), links);
         Set<String> permissions = Set.of("att:project:add", "att:project:list", "att:project:query",
             "att:project:edit", "att:project:remove", "att:projectUserRel:list",
             "att:project:project:add", "att:projectUserRel:remove");

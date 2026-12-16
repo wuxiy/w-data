@@ -40,7 +40,7 @@ Doris 契约与范围以 `docs/design/datasource-management.md` 为准。连接�
 
 ## Transaction And Credential Boundaries
 
-- **远程调用在数据库事务之外。** `SchedulerProjectSynchronizer` 只在认领（`claimPending`、`claimUnknown`）与最终绑定（`link`）时开启短事务，对 DS 的 HTTP 调用都发生在 `TransactionTemplate` 之外；`link` 里把关联行改为 `LINKED` 与回写 `att_project.code` 是同一个短事务里的两步：项目行锁由 `lockActiveCode` 在事务开头取得，回写只发生在关联行改为 `LINKED` 恰好 1 行之后。`DatasourceService` 同样在事务外执行连接测试（`connector.test`）与元数据读取，并在读取之后用 `recheckMetadata` 复核项目权限、数据源关联与配置版本，版本变化时返回 `409`。
+- **远程调用在数据库事务之外。** `SchedulerProjectSynchronizer` 只在认领（`claimPending`、`claimUnknown`）与最终绑定（`link`）时开启短事务，对 DS 的 HTTP 调用都发生在 `TransactionTemplate` 之外；`link` 里把关联行改为 `LINKED` 与回写 `att_project.code` 是同一个短事务里的两步：项目行锁由 `lockActiveCode` 在事务开头取得，回写只发生在关联行改为 `LINKED` 恰好 1 行之后。`DatasourceService` 同样在事务外执行连接测试（`connector.test`）与元数据读取，并在读取之后用 `recheckMetadata` 复核项目权限、数据源关联与配置版本，版本变化时返回 `409`。撤销或移除项目管理员时的「仍启用的管理员」判定在持有项目行锁之后调用身份服务，是这条规则的一个有界例外（最坏持锁时长是其他管理员数乘以 8 秒），原因是判定必须在锁后才能挡住并发卸任。
 - **没有跨库事务。** 业务服务只有一个受 Spring 管理的本地数据源；与 Admin、DS 的交互只经 HTTP，Admin 数据库、w-data 业务库与 DS 数据库之间不存在分布式或跨库事务。`PgDatasourceConnector` 对外部数据源的只读连接单独建立，不参与本地事务。
 - **凭据只经环境注入。** DS 令牌（`WDATA_DS_TOKEN`）只用于组装 `token` 请求头；数据源主密钥（`WDATA_DATASOURCE_MASTER_KEY`）只用于派生 AES-GCM 密钥，密文存于 `wdata_datasource_secret`，接口只返回 `hasPassword` 布尔值；数据源密码只在连接目标数据库时使用。业务服务主代码只有一条日志语句（`SchedulerProjectSynchronizer` 的固定告警文案），不含凭据；`DatasourceModels.Input.toString()` 固定返回脱敏文本；`PgDatasourceConnector` 把驱动异常替换为固定文案后抛出，避免密码、URL 或 SQL 文本外泄。
 - **任务脚本中的凭据属于目标态要求。** `wdata-server` 当前不生成 DS 任务脚本；目标方案对 `rawScript` 等位置的要求见 `docs/analysis/2026-12-01-1000-w-data-target-architecture.md`。

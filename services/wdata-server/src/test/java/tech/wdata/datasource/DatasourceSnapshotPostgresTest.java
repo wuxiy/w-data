@@ -81,7 +81,7 @@ class DatasourceSnapshotPostgresTest {
         IdentityClient identity = mock(IdentityClient.class);
         when(identity.getUser(any(), anyLong())).thenAnswer(call -> new Person(
             Long.toString(call.getArgument(1)), "test-user", "测试用户", null));
-        ProjectRoleService roles = new ProjectRoleService(jdbc, access);
+        ProjectRoleService roles = new ProjectRoleService(jdbc, access, identity);
         projects = new ProjectService(jdbc, identity, access, roles, links);
         secrets = new DatasourceSecrets(Base64.getEncoder().encodeToString(
             "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8)));

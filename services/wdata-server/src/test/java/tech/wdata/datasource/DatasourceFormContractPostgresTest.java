@@ -77,8 +77,9 @@ class DatasourceFormContractPostgresTest {
         transactions = new TransactionTemplate(new DataSourceTransactionManager(ds));
         SchedulerProjectLinks links = new JdbcSchedulerProjectLinks(jdbc);
         ProjectAccess access = new ProjectAccess(jdbc, links);
-        roles = new ProjectRoleService(jdbc, access);
-        projects = new ProjectService(jdbc, mock(tech.wdata.security.IdentityClient.class), access, roles, links);
+        tech.wdata.security.IdentityClient identity = mock(tech.wdata.security.IdentityClient.class);
+        roles = new ProjectRoleService(jdbc, access, identity);
+        projects = new ProjectService(jdbc, identity, access, roles, links);
         DatasourceSecrets secrets = new DatasourceSecrets(Base64.getEncoder().encodeToString(
             "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8)));
         connector = mock(PgDatasourceConnector.class);

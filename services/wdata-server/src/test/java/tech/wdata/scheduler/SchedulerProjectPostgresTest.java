@@ -50,8 +50,8 @@ class SchedulerProjectPostgresTest {
         JdbcSchedulerProjectLinks links = new JdbcSchedulerProjectLinks(jdbc);
         ProjectAccess access = new ProjectAccess(jdbc, links);
         sync = new SchedulerProjectSynchronizer(links, new JdbcProjectLinkTargets(jdbc), tx, gateway);
-        projects = new ProjectService(jdbc, mock(IdentityClient.class), access,
-            new ProjectRoleService(jdbc, access), links);
+        IdentityClient identity = mock(IdentityClient.class);
+        projects = new ProjectService(jdbc, identity, access, new ProjectRoleService(jdbc, access, identity), links);
         admin = new Principal(11, tenant, "test", true, Set.of(), "Bearer test", Long.toString(tenant));
     }
 
