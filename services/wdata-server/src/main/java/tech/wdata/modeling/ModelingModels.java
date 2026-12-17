@@ -1,5 +1,7 @@
 package tech.wdata.modeling;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -70,4 +72,16 @@ public final class ModelingModels {
         String validFlag, String remark, String createBy, Instant createTime, String updateBy, Instant updateTime) {}
 
     public record DataDomainQuery(String name, String engName, int page, int size, String sort) {}
+
+    public record CategoryInput(
+        @NotBlank @Size(max = 64) @Pattern(regexp = "[A-Za-z0-9_-]{1,64}") String code,
+        @NotBlank @Size(max = 64) String name,
+        @NotBlank @Pattern(regexp = "[0-9]{1,19}") String parentId,
+        @Min(0) @Max(9999) Integer sortOrder,
+        @Size(max = 1024) String description,
+        @Size(max = 1024) String remark) {}
+
+    public record Category(String id, String parentId, String code, String name, int sortOrder,
+        String description, String validFlag, String remark, String createBy, Instant createTime,
+        String updateBy, Instant updateTime, List<Category> children) {}
 }

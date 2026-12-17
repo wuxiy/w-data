@@ -211,3 +211,48 @@ export function changeDataDomainStatus(id: string, validFlag: '0' | '1') {
     { ...modelingRequest, silent: true }
   )
 }
+
+export type CategoryInput = {
+  code: string
+  name: string
+  parentId: string
+  sortOrder: number | null
+  description: string | null
+  remark: string | null
+}
+
+export type Category = {
+  id: string
+  parentId: string
+  code: string
+  name: string
+  sortOrder: number
+  description: string | null
+  validFlag: '0' | '1'
+  remark: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+  children: Category[]
+}
+
+export function getCategoryTree(signal?: AbortSignal) {
+  return http.get<Category[]>('/wdata/modeling/categories', { ...modelingRequest, signal })
+}
+
+export function createCategory(input: CategoryInput) {
+  return http.post<{ id: string }>('/wdata/modeling/categories', input, modelingRequest)
+}
+
+export function updateCategory(id: string, input: CategoryInput) {
+  return http.put<void>(`/wdata/modeling/categories/${encodeURIComponent(id)}`, input, modelingRequest)
+}
+
+export function changeCategoryStatus(id: string, validFlag: '0' | '1') {
+  return http.patch<void>(
+    `/wdata/modeling/categories/${encodeURIComponent(id)}/status`,
+    { validFlag },
+    { ...modelingRequest, silent: true }
+  )
+}

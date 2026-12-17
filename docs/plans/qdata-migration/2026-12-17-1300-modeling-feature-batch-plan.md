@@ -106,7 +106,10 @@ Skill: `none`
   - 做了什么：迁移 `009-modeling-data-domain.sql`（名称在租户内未删除记录上唯一）；新建 `DataDomainController` / `DataDomainService`（`/wdata/modeling/data-domains` 服务端分页、`name` 模糊与 `engName` 精确筛选、单列排序、新增、修改、启停）；建模服务共用的租户参数、负责人核验、错误形状与时间读取抽到包内的 `ModelingSupport`；菜单种子 `modeling-menu-004`；前端 `/modeling/data-domain` 页面（筛选、新增/修改抽屉、启停确认）；qData 的独立详情弹窗不另建、字段由编辑抽屉展示；域文档、能力清单与 feature-inventory 同步。
   - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'Modeling*PostgresTest,ModuleBoundaryTest'` 首轮 exit=1（我方一条用例把默认排序当成升序，改为按编号取行），第二轮 exit=0（Tests run: 25, Failures: 0, Errors: 0, Skipped: 0）；`pnpm exec vite build`、`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check` 均 exit=0；`pnpm exec vitest run tests/modeling-api.test.ts` exit=0（5 项）。
   - 留给下一片：类目与业务分类的树页面照 `theme-domain` 的写法；分页列表照 `data-domain` 的写法（列定义用 Context 取动态值，不用闭包工厂）。
-- [ ] Add: 切片 5 — 简单类目。建模域内的类目表（编码、名称、上级、排序、启停）与「类目管理」页（权限 `dm:category:*`，菜单为本域新增，不在 qData 种子里），以及供其他表单使用的类目树选择。
+- [x] Add: 切片 5 — 简单类目。建模域内的类目表（编码、名称、上级、排序、启停）与「类目管理」页（权限 `dm:category:*`，菜单为本域新增，不在 qData 种子里），以及供其他表单使用的类目树选择。
+  - 做了什么：迁移 `010-modeling-category.sql`（表 `dm_category`，租户内未删除记录的类目编码唯一索引）；`CategoryController` / `CategoryService`（`/wdata/modeling/categories` 的树、新增、修改、启停；同级按排序值再按编码排列；上级不能选自身或其后代）；菜单种子 `modeling-menu-005`；前端 `/modeling/category` 树表页面（搜索、展开全部、新增与添加下级抽屉、启停确认）；域文档、能力清单与 feature-inventory 同步。
+  - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'Modeling*PostgresTest,ModuleBoundaryTest'` 首轮 exit=1（我方一条用例把排序值相同的两个子类目的先后写反，改为按编码断言），第二轮 exit=0（Tests run: 33, Failures: 0, Errors: 0, Skipped: 0）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test-compile` exit=0；`pnpm exec vite build`、`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check` 均 exit=0；`pnpm exec vitest run tests/modeling-api.test.ts` exit=0（6 项）。
+  - 留给下一片：类目编码创建后不可修改（数据元、标准、逻辑模型按 `cat_code` 引用），切片 7、9、10 的类目下拉要用 `/wdata/modeling/categories`，停用的类目不进下拉；「供其他表单使用的类目树选择」在切片 7 第一个用到时落成可复用组件；切片 13 的引用保护要覆盖「被数据元、标准或模型引用的类目不可删」。
 - [ ] Add: 切片 6 — 业务分类与分类-域关联。表 `dm_business_category` 与 `dm_business_domain_rel`（菜单 2750 及按钮）：树（名称、英文缩写、上级、负责人）、详情（基本信息、关联的数据分域、名下模型）。权限 `dm:businesscategory:*`。
 
 ## Phase 2 — 数据标准（M6-WI25）
@@ -159,6 +162,8 @@ Exit Criteria:
 - Previous executor: s-batchA-exec-01
 - Executor: s-batchA-coord-exec
 - 协调者记录（2026-12-17，所有者原话「乙」）：执行者被每周 / 月度上限切断后，所有者选择由协调者直接接着做——协调者作为执行者（句柄 `s-batchA-coord-exec`）从切片 3 起按同一份批次单逐片实现、自检、本地提交与勾选；独立性由批次末的一位独立审计者保证（与两位执行者及评审者都不同），审计须等额度重置（2026-12-19 23:58:39）之后进行。
+
+- 决定记录（切片 5）：类目编码创建后不可修改——数据元、标准与逻辑模型按类目编码引用类目，改编码会让引用悬空；qData 的类目可改编码，差异记入能力清单。类目表没有负责人列（批次单写的是「编码、名称、上级、排序的树」），启停不级联。
 
 ## Draft Review Record
 

@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   changeThemeDomainStatus,
+  createCategory,
+  getCategoryTree,
   getLayerTree,
   getThemeDomainTree,
   listDataDomains,
@@ -83,5 +85,28 @@ describe('modeling data-domain requests', () => {
     expect(url.pathname).toBe('/wdata/modeling/data-domains')
     expect(url.searchParams.get('name')).toBe('客户')
     expect(url.searchParams.get('engName')).toBe('customer')
+  })
+})
+
+describe('modeling category requests', () => {
+  it('loads the category tree and sends the parent and sort order on create', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () => Response.json({ success: true, code: '0', msg: '成功', data: [] }))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(getCategoryTree()).resolves.toEqual([])
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/modeling/categories')
+
+    await createCategory({ code: 'trade', name: '交易', parentId: '0', sortOrder: 5, description: null, remark: null })
+    const [, init] = fetch.mock.calls[1]
+    expect(JSON.parse(String(init?.body))).toEqual({
+      code: 'trade',
+      name: '交易',
+      parentId: '0',
+      sortOrder: 5,
+      description: null,
+      remark: null
+    })
   })
 })

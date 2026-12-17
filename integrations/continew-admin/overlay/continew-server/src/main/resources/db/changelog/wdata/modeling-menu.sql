@@ -40,3 +40,15 @@ VALUES
 (900000000000000046,'数据分域新增',900000000000000043,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataDomain:add',3,1,1,NOW()),
 (900000000000000047,'数据分域修改',900000000000000043,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataDomain:edit',4,1,1,NOW()),
 (900000000000000048,'数据分域删除',900000000000000043,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataDomain:remove',5,1,1,NOW());
+
+-- changeset wdata:modeling-menu-005
+-- The category tree is a w-data addition to this domain (owner ruling: not merged with the foundation
+-- management categories), so it has no qData menu id.
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000049,'类目管理',900000000000000030,2,'/modeling/category','ModelingCategory',NULL,NULL,'tags',false,false,false,NULL,4,1,1,NOW()),
+(900000000000000050,'类目列表',900000000000000049,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:category:list',1,1,1,NOW()),
+(900000000000000051,'类目查询',900000000000000049,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:category:query',2,1,1,NOW()),
+(900000000000000052,'类目新增',900000000000000049,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:category:add',3,1,1,NOW()),
+(900000000000000053,'类目修改',900000000000000049,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:category:edit',4,1,1,NOW()),
+(900000000000000054,'类目删除',900000000000000049,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:category:remove',5,1,1,NOW());
