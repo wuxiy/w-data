@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { accessSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync } from 'node:fs'
+import { accessSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
@@ -18,22 +18,35 @@ const label = 'wdata.wi18-stack'
 const probe = 'node scripts/verify-datasource-association.mjs'
 const permissions = 'cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'
 const doris = 'cd apps/web && pnpm exec playwright test -c playwright.doris.config.ts'
+const modeling = 'cd apps/web && pnpm exec playwright test -c playwright.modeling.config.ts'
 const schedulerContract = 'node scripts/verify-project-scheduler-contract.mjs'
 
 const modes = [
   { args: ['--backend'], backend: true },
+  { args: ['--backend-tests', null], backend: true, backendTests: true },
   { args: ['bash', '-c', probe], probe: 'scripts/verify-datasource-association.mjs' },
   { args: ['bash', '-c', probe + ' && ' + permissions], probe: 'scripts/verify-datasource-association.mjs',
     playwright: 'playwright.permissions.config.ts' },
   { args: ['bash', '-c', doris], playwright: 'playwright.doris.config.ts' },
+  { args: ['bash', '-c', modeling], playwright: 'playwright.modeling.config.ts' },
   { args: ['bash', '-c', schedulerContract], probe: 'scripts/verify-project-scheduler-contract.mjs' }
 ]
 
+// `--backend-tests` takes one Maven test-class pattern: at most 80 characters out of letters,
+// digits and `* , . # [ ] $`. Everything else is refused before Docker is touched.
+const backendTestsPattern = pattern => /^[A-Za-z0-9*,.#\[$\]]{1,80}$/.test(pattern)
+
 /** Resolves one admitted command line to what it runs; null for anything not listed above. */
 export function plan(args) {
+  const backendTests = args.length === 2 && args[0] === '--backend-tests'
+    && backendTestsPattern(args[1]) ? args[1] : null
+  if (args.length === 2 && args[0] === '--backend-tests') {
+    return backendTests ? { backend: true, backendTests, probe: null, playwright: null } : null
+  }
   const mode = modes.find(candidate => candidate.args.length === args.length
     && candidate.args.every((value, index) => value === args[index]))
-  return mode ? { backend: Boolean(mode.backend), probe: mode.probe ?? null, playwright: mode.playwright ?? null } : null
+  return mode ? { backend: Boolean(mode.backend), backendTests: mode.backendTests ? args[1] : null,
+    probe: mode.probe ?? null, playwright: mode.playwright ?? null } : null
 }
 
 const summaries = {
@@ -311,8 +324,12 @@ GRANT SELECT_PRIV ON wi18_doris.doris_summary TO 'wi18_reader';
     if (backend) {
       this.progress('backend fixtures')
       const migration = 'services/wdata-server/src/main/resources/db/migration'
-      const files = readdirSync(migration).filter(file => /^00[1-6]-.*\.sql$/.test(file)).sort()
-      ensure(files.length === 6)
+      // Every migration the application's own changelog registers, applied in changelog order.
+      const changelog = readFileSync('services/wdata-server/src/main/resources/db/changelog.xml', 'utf8')
+      const files = [...changelog.matchAll(/<sqlFile path="db\/migration\/([0-9][0-9A-Za-z_-]*\.sql)"/g)]
+        .map(match => match[1])
+      ensure(files.length > 0 && new Set(files).size === files.length)
+      for (const file of files) accessSync(resolve(migration, file))
       this.docker(db.psql('postgres'), 'CREATE DATABASE wi18_test OWNER wi18_biz;')
       this.docker(db.psql('wi18_test'), 'SET ROLE wi18_biz;\n' +
         files.map(file => readFileSync(resolve(migration, file), 'utf8')).join('\n'))
@@ -385,6 +402,10 @@ GRANT SELECT ON ALL TABLES IN SCHEMA fixture TO wi18_ro;
   /** Runs exactly the children a mode describes, through `this.tests`; nothing else happens here. */
   async dispatch(mode, env) {
     if (mode.backend) {
+      if (mode.backendTests) {
+        await this.tests('mvn', ['-Dtest=' + mode.backendTests, 'test'], 'services/wdata-server', env)
+        return
+      }
       await this.tests('mvn', ['verify'], 'services/wdata-server', env)
       await this.tests('mvn', ['-Dtest=DorisDatasourceConnectorLiveTest', 'test'], 'services/wdata-server', env)
       return

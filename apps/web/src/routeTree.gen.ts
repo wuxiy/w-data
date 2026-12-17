@@ -14,6 +14,7 @@ import { Route as mainappRouteRouteImport } from './routes/(main)/(app)/route'
 import { Route as mainAuthRouteRouteImport } from './routes/(main)/auth/route'
 import { Route as mainUnauthorizedRouteImport } from './routes/(main)/unauthorized'
 import { Route as mainappSplatRouteImport } from './routes/(main)/(app)/$'
+import { Route as mainappModelingRouteRouteImport } from './routes/(main)/(app)/modeling/route'
 import { Route as mainAuthLoginRouteRouteImport } from './routes/(main)/auth/login/route'
 import { Route as mainSocialCallbackRouteRouteImport } from './routes/(main)/social/callback/route'
 import { Route as mainappAssetDatasourceRouteRouteImport } from './routes/(main)/(app)/asset/datasource/route'
@@ -63,6 +64,11 @@ const mainUnauthorizedRoute = mainUnauthorizedRouteImport.update({
 const mainappSplatRoute = mainappSplatRouteImport.update({
   id: '/$',
   path: '/$',
+  getParentRoute: () => mainappRouteRoute,
+} as any)
+const mainappModelingRouteRoute = mainappModelingRouteRouteImport.update({
+  id: '/modeling',
+  path: '/modeling',
   getParentRoute: () => mainappRouteRoute,
 } as any)
 const mainAuthLoginRouteRoute = mainAuthLoginRouteRouteImport.update({
@@ -211,6 +217,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof mainAuthRouteRouteWithChildren
   '/unauthorized': typeof mainUnauthorizedRoute
   '/': typeof externalIndexRoute
+  '/modeling': typeof mainappModelingRouteRoute
   '/auth/login': typeof mainAuthLoginRouteRoute
   '/social/callback': typeof mainSocialCallbackRouteRoute
   '/$': typeof mainappSplatRoute
@@ -243,6 +250,7 @@ export interface FileRoutesByTo {
   '/auth': typeof mainAuthRouteRouteWithChildren
   '/unauthorized': typeof mainUnauthorizedRoute
   '/': typeof externalIndexRoute
+  '/modeling': typeof mainappModelingRouteRoute
   '/auth/login': typeof mainAuthLoginRouteRoute
   '/social/callback': typeof mainSocialCallbackRouteRoute
   '/$': typeof mainappSplatRoute
@@ -277,6 +285,7 @@ export interface FileRoutesById {
   '/(main)/auth': typeof mainAuthRouteRouteWithChildren
   '/(main)/unauthorized': typeof mainUnauthorizedRoute
   '/(external)/': typeof externalIndexRoute
+  '/(main)/(app)/modeling': typeof mainappModelingRouteRoute
   '/(main)/auth/login': typeof mainAuthLoginRouteRoute
   '/(main)/social/callback': typeof mainSocialCallbackRouteRoute
   '/(main)/(app)/$': typeof mainappSplatRoute
@@ -311,6 +320,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/unauthorized'
     | '/'
+    | '/modeling'
     | '/auth/login'
     | '/social/callback'
     | '/$'
@@ -343,6 +353,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/unauthorized'
     | '/'
+    | '/modeling'
     | '/auth/login'
     | '/social/callback'
     | '/$'
@@ -376,6 +387,7 @@ export interface FileRouteTypes {
     | '/(main)/auth'
     | '/(main)/unauthorized'
     | '/(external)/'
+    | '/(main)/(app)/modeling'
     | '/(main)/auth/login'
     | '/(main)/social/callback'
     | '/(main)/(app)/$'
@@ -448,6 +460,13 @@ declare module '@tanstack/react-router' {
       path: '/$'
       fullPath: '/$'
       preLoaderRoute: typeof mainappSplatRouteImport
+      parentRoute: typeof mainappRouteRoute
+    }
+    '/(main)/(app)/modeling': {
+      id: '/(main)/(app)/modeling'
+      path: '/modeling'
+      fullPath: '/modeling'
+      preLoaderRoute: typeof mainappModelingRouteRouteImport
       parentRoute: typeof mainappRouteRoute
     }
     '/(main)/auth/login': {
@@ -636,6 +655,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface mainappRouteRouteChildren {
+  mainappModelingRouteRoute: typeof mainappModelingRouteRoute
   mainappSplatRoute: typeof mainappSplatRoute
   mainappAssetDatasourceRouteRoute: typeof mainappAssetDatasourceRouteRoute
   mainappBasicProjectRouteRoute: typeof mainappBasicProjectRouteRoute
@@ -664,6 +684,7 @@ interface mainappRouteRouteChildren {
 }
 
 const mainappRouteRouteChildren: mainappRouteRouteChildren = {
+  mainappModelingRouteRoute: mainappModelingRouteRoute,
   mainappSplatRoute: mainappSplatRoute,
   mainappAssetDatasourceRouteRoute: mainappAssetDatasourceRouteRoute,
   mainappBasicProjectRouteRoute: mainappBasicProjectRouteRoute,

@@ -2,13 +2,13 @@
 
 ## 职责
 
-本文记录 w-data 当前支持的角色模型：谁可以进入哪些功能、谁可以在项目内执行哪些操作、数据源如何授权。它是跨域的角色模型总览：行为的细节与例外以[项目管理](project-management.md)和[数据源管理](datasource-management.md)为准，本文不复制权限字典与表结构。
+本文记录 w-data 当前支持的角色模型：谁可以进入哪些功能、谁可以在项目内执行哪些操作、数据源如何授权、建模记录由谁访问。它是跨域的角色模型总览：行为的细节与例外以[项目管理](project-management.md)、[数据源管理](datasource-management.md)和[数据建模管理](modeling-management.md)为准，本文不复制权限字典与表结构。
 
 ## 事实源
 
 - 平台权限（菜单与按钮）：`/integrations/continew-admin/overlay/continew-server/src/main/resources/db/changelog/wdata/` 下的菜单种子 SQL，由 ContiNew Admin 管理
 - 项目权限字典与持久化结构：`/services/wdata-server/src/main/resources/db/migration/002-project-roles.sql` 与 `/services/wdata-server/src/main/resources/db/migration/005-datasource.sql`
-- 服务端授权执行：`/services/wdata-server/src/main/java/tech/wdata/project/ProjectAccess.java`、`/services/wdata-server/src/main/java/tech/wdata/project/ProjectRoleService.java`、`/services/wdata-server/src/main/java/tech/wdata/datasource/DatasourceService.java`
+- 服务端授权执行：`/services/wdata-server/src/main/java/tech/wdata/project/ProjectAccess.java`、`/services/wdata-server/src/main/java/tech/wdata/project/ProjectRoleService.java`、`/services/wdata-server/src/main/java/tech/wdata/datasource/DatasourceService.java`、`/services/wdata-server/src/main/java/tech/wdata/modeling/ModelingService.java`
 
 ## 平台角色
 
@@ -40,6 +40,11 @@
 - 未分配给任何项目的数据源，只有创建者或租户超级管理员可以修改、删除。
 - 一个数据源被分配给多个项目时，修改它或变更它的分配，要求操作者在所有涉及项目（含本次新增分配的项目）都拥有管理权限。
 - 列表与详情只返回调用者有权查询的已分配项目。
+
+## 数据建模权限
+
+- 建模记录（分层、主题域、数据分域、业务分类、类目、数据元、标准、模型与物化）按租户管理，不带项目列；对建模记录的访问由平台权限决定，权限串沿用 qData 种子原文（`dm:*`、`dp:*`），随「数据建模」菜单显式授予平台角色，例外口径见[数据建模管理](modeling-management.md)。
+- 凡用到数据源的建模能力（资产关联选表选字段、物化），请求携带当前项目，并按「数据源权限」一节的同一套平台权限、项目角色与有效关联判定；建模域不直接读写数据源域的表。
 
 ## 可见性与审计要求
 

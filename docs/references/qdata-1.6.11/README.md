@@ -1,6 +1,6 @@
 # qData 1.6.11 对照材料
 
-固定快照为标签 `v1.6.11`、提交 `389fd38ba9356273d38a95f09754611a4df77419`。生成器从干净 Git 快照的已提交对象读取资料，不执行上游代码。分类的领域及类别已按 1.6.11 快照来源逐项审阅（见下文「分类基线的取值与判定」），迁移裁定仍为待定；已有逐项台账的域，其静态状态和承接以台账为准——[数据源与资产基础](ledgers/datasource/README.md)与[数据建模与标准](ledgers/modeling/README.md)，运行行为仍须单独验证。
+固定快照为标签 `v1.6.11`、提交 `389fd38ba9356273d38a95f09754611a4df77419`。生成器从干净 Git 快照的已提交对象读取资料，不执行上游代码。分类的领域及类别已按 1.6.11 快照来源逐项审阅（见下文「分类基线的取值与判定」），迁移裁定仍为待定；已有逐项台账的域，其静态状态和承接以台账为准——[数据源与资产基础](ledgers/datasource/README.md)与[数据建模与标准](ledgers/modeling/README.md)，运行行为仍须单独验证。菜单与页面级的迁移证据清单在 [capabilities](capabilities/) 子目录（[数据建模域](capabilities/modeling.md)），一行计为已迁移的口径见 `docs/requirements/qdata-capability-preservation.md`。
 
 仓库根目录设置 `QDATA_SNAPSHOT_DIR` 指向上述干净快照，使用 Node 22 执行：
 

@@ -42,6 +42,20 @@ class ModuleBoundaryTest {
         assertNoReference("tech/wdata/security", "wdata_scheduler_project");
     }
 
+    @Test
+    void modelingCodeStaysOutsideOtherDomainTablesAndTheSchedulerPackage() throws Exception {
+        assertNoReference("tech/wdata/modeling", "da_", "att_", "wdata_scheduler_project",
+            "tech.wdata.scheduler", "tech/wdata/scheduler");
+    }
+
+    @Test
+    void noBusinessPackageReachesTheModelingPackage() throws Exception {
+        for (String packageName : new String[] {"tech/wdata/project", "tech/wdata/datasource",
+            "tech/wdata/scheduler", "tech/wdata/security", "tech/wdata/linkage"}) {
+            assertNoReference(packageName, "tech.wdata.modeling", "tech/wdata/modeling");
+        }
+    }
+
     private static void assertNoReference(String packageName, String... needles) throws IOException {
         List<Path> classes = compiled(packageName);
         assertFalse(classes.isEmpty(), "no compiled class found under " + packageName);

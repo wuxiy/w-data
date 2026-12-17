@@ -27,9 +27,14 @@ mvn -q -Dmaven.test.skip=true package
 unzip -q target/wdata-server-*.jar 'BOOT-INF/*'
 db=BOOT-INF/classes/db
 cp "$db/changelog.xml" full.xml
-grep -q 'id="006-doris-datasource"' full.xml
-awk '/id="006-doris-datasource"/ {print "</databaseChangeLog>";exit} 1' full.xml > original.xml
-sqlfile="$db/migration/006-doris-datasource.sql"
+total_changesets=$(grep -c '<changeSet id=' full.xml)
+last_id=$(sed -n 's/.*<changeSet id="\([^"]*\)".*/\1/p' full.xml | tail -n 1)
+sqlpath=$(sed -n 's/.*<sqlFile path="\([^"]*\)".*/\1/p' full.xml | tail -n 1)
+[[ -n "$last_id" && "$sqlpath" == db/migration/*.sql ]] || exit 1
+awk -v target="id=\"$last_id\"" 'index($0, target) {print "</databaseChangeLog>"; exit} 1' full.xml > original.xml
+# sqlFile paths resolve from the classpath root, one level above the changelog's db/ directory.
+sqlfile="BOOT-INF/classes/$sqlpath"
+pre_count=$((total_changesets - 1))
 cp "$sqlfile" full.sql
 export POSTGRES_PASSWORD
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
@@ -70,7 +75,7 @@ row() {
   VALUES (42,'$1','$2','localhost',9030,'{\"dbname\":\"fixture\",\"sid\":\"$3\",\"username\":\"reader\",\"sslMode\":\"disable\"}')"
 }
 migrate fresh
-assert_sql fresh "$history" 6
+assert_sql fresh "$history" "$total_changesets"
 assert_sql fresh "$index" t
 assert_sql fresh "SELECT count(*) FROM pg_tables WHERE tablename IN ('da_datasource','da_datasource_project_rel','wdata_datasource_secret')" 3
 reject fresh "$(row invalid MySQL fixture)" 23514
@@ -79,7 +84,7 @@ echo "fresh install PASS ($checks assertions cumulative)"
 
 cp original.xml "$db/changelog.xml"
 migrate upgrade
-assert_sql upgrade "$history" 5
+assert_sql upgrade "$history" "$pre_count"
 assert_sql upgrade "$index" f
 sql upgrade "$(row pg PostgreSQL fixture);
   INSERT INTO att_project(tenant_id,name,manager_id) VALUES(42,'fixture',24);
@@ -98,8 +103,8 @@ echo "005 snapshot PASS ($checks assertions cumulative)"
 cp full.xml "$db/changelog.xml"
 printf '\nSELECT 1 / 0;\n' >> "$sqlfile"
 if migrate upgrade || ! grep -q 'division by zero' startup.log; then echo 'unexpected fault result' >&2; exit 1; fi
-assert_sql upgrade "$history" 5
-assert_sql upgrade "SELECT count(*) FROM databasechangelog WHERE id='006-doris-datasource'" 0
+assert_sql upgrade "$history" "$pre_count"
+assert_sql upgrade "SELECT count(*) FROM databasechangelog WHERE id='$last_id'" 0
 assert_sql upgrade "$index" f
 reject upgrade "$(row doris Doris fixture)" 23514
 assert_sql upgrade "$fingerprint" "$before"
@@ -107,7 +112,7 @@ echo "injected fault rollback PASS ($checks assertions cumulative)"
 
 cp full.sql "$sqlfile"
 migrate upgrade
-assert_sql upgrade "$history" 6
+assert_sql upgrade "$history" "$total_changesets"
 assert_sql upgrade "$index" t
 assert_sql upgrade "$fingerprint" "$before"
 sql upgrade "$(row doris Doris fixture)"
@@ -125,7 +130,7 @@ echo "retry + restart PASS ($checks assertions cumulative)"
 reject upgrade "ALTER TABLE da_datasource ADD CHECK (datasource_type='PostgreSQL')" 23514
 assert_sql upgrade "SELECT count(*) FROM da_datasource WHERE datasource_type='Doris'" 1
 docker exec -i "$id" pg_restore --exit-on-error -U postgres -d restore < before.dump
-assert_sql restore "$history" 5
+assert_sql restore "$history" "$pre_count"
 assert_sql restore "$index" f
 assert_sql restore "$fingerprint" "$before"
 reject restore "$(row doris Doris fixture)" 23514

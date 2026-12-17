@@ -91,8 +91,11 @@ verify: [web, runner, backend, migration, admin, browser, modeling-browser, ledg
 Targets: `/services/wdata-server`、`/scripts/isolated-doris-stack.mjs`、`/scripts/verify-datasource-liquibase.sh`、`/integrations/continew-admin` 的覆盖层、`apps/web`
 Skill: `none`
 
-- [ ] Add: 切片 1 — 骨架与运行器。业务包 `tech.wdata.modeling` 的第一个只读端点（空列表即可）与 `ModuleBoundaryTest` 扩展；域文档建档（范围、配置与权限两节）；Admin 覆盖层登记一级菜单「数据建模」与 modeling-menu.sql 的第一个变更集；前端 API 客户端 apps/web/src/lib/api/modeling.ts 与一级路由；能力清单建档；运行器放开迁移文件数并新增 `--backend-tests` 模式，`verify-datasource-liquibase.sh` 的截断点改为最新变更集；两者的一次性用例与替身测试更新。
+- [x] Add: 切片 1 — 骨架与运行器。业务包 `tech.wdata.modeling` 的第一个只读端点（空列表即可）与 `ModuleBoundaryTest` 扩展；域文档建档（范围、配置与权限两节）；Admin 覆盖层登记一级菜单「数据建模」与 modeling-menu.sql 的第一个变更集；前端 API 客户端 apps/web/src/lib/api/modeling.ts 与一级路由；能力清单建档；运行器放开迁移文件数并新增 `--backend-tests` 模式，`verify-datasource-liquibase.sh` 的截断点改为最新变更集；两者的一次性用例与替身测试更新。
   自检：`bash /scripts/test-isolated-doris-stack.sh`、`bash /scripts/isolated-doris-stack.sh --backend-tests 'ModuleBoundaryTest'`、`bash /scripts/verify-datasource-liquibase.sh`、前端自检。
+  - 做了什么：`tech.wdata.modeling` 骨架（`GET /wdata/modeling/data-layers`，权限 `dm:dataLayer:list`，空列表）；`ModuleBoundaryTest` 加 modeling 表归属与反向 import 两条守卫；运行器迁移清单改按 changelog.xml 解析并新增 `--backend-tests` 模式（替身测试 29 → 43 项）、放行 modeling 浏览器套件；`verify-datasource-liquibase.sh` 截断点改为取最新变更集；Admin 覆盖层 `modeling-menu.sql`（一级菜单 id `900000000000000030`，登记进 `db.changelog-wdata-postgresql.yaml`）；前端 `lib/api/modeling.ts`、`/modeling` 路由与 2 项单测；域文档 `docs/design/modeling-management.md` 与能力清单 `docs/references/qdata-1.6.11/capabilities/modeling.md` 建档并登记，module-boundaries、roles-and-permissions、feature-inventory、domain-design-guidelines、codebase-map、project-context 同步。
+  - 自检：`bash /Users/wuxi/workspace/w-project/w-data/scripts/test-isolated-doris-stack.sh` exit=0（43 项）；`bash /Users/wuxi/workspace/w-project/w-data/scripts/isolated-doris-stack.sh --backend-tests 'ModuleBoundaryTest'` exit=0（Tests run: 6, Failures: 0, Errors: 0, Skipped: 0）；`bash /Users/wuxi/workspace/w-project/w-data/scripts/verify-datasource-liquibase.sh` exit=0（29 断言五段全过）；`pnpm typecheck`、`pnpm lint`、`pnpm exec vitest run tests/modeling-api.test.ts`、`pnpm fmt:check`、`pnpm build` 均 exit=0。
+  - 留给下一片：切片 2 用 `007` 变更集建 `dm_data_layer` 与 `dm_data_layer_specification`（字段清单已从 `qdata-1.6.11-schema-fields.csv` 行 1448–1484 取得）；分层页替换 `/modeling` 骨架路由并把一级菜单 redirect 指向子页面；「新增分层时带出默认规范」按建层时同事务带出一条默认规范实现，规范按每层一条管理（与 qData 每层多条的规范列表不同，已记入能力清单与域文档）。
 - [ ] Add: 切片 2 — 数仓分层。表 `dm_data_layer` 与 `dm_data_layer_specification`（菜单 2702 及按钮）：分层列表（卡片或表格，含启停开关）、新增与修改对话框（名称、英文缩写、贴源 / 公共 / 应用三类、负责人、描述）、分层规范详情对话框（表前缀、业务大类英文缩写、负责人、启停）；新增分层时按 qData 的规则带出默认规范。权限 `dm:dataLayer:*`。
   自检：后端两类自检加前端自检。
 - [ ] Add: 切片 3 — 主题规划。表 `dm_theme_domain`（菜单 2716 及按钮）：树（层级编码、上级）、所属数仓分层、负责人、启停。权限 `dm:themeDomain:*`。
@@ -144,6 +147,7 @@ Exit Criteria:
 
 - Executor: s-batchA-exec-01
 - 协调者派发说明（2026-12-17）：执行者从切片 1 起按序做，每片自检后本地提交并勾选；做到切片 10 之后停下，等「待所有者决定」里的物化凭据一项有了答复再继续。
+- 决定记录（切片 1）：「新增分层时按 qData 的规则带出默认规范」落为——w-data 建层数据流在创建分层时按 qData 规范表单的默认值（负责人沿用分层负责人、状态取规范列默认 `1` 开启）同事务带出一条默认规范；规范按每层一条管理（详情对话框查看与修改），不再提供 qData 的每层多条规范列表与规范独立增删。qData 1.6.11 的分层页面本身没有分层新增入口（其树来自字典加既有行），w-data 的分层新增对话框是本批补齐的能力。
 ## Draft Review Record
 
 - dispatch review #review-batchA-2026-12-17-1300-modeling-feature-batch-plan-1-7769fd57 to s-batchA-review-01
@@ -159,4 +163,9 @@ Exit Criteria:
 
 ## 增量待办
 
-上游 v2.0.0 相对 1.6.11 在建模域的变化，立项时由信息性差分得出，只作信息；涉及本批能力的在批次内看一眼，其余留到优化阶段或所有者决定换基线时处理。差分结果由协调者在评审前补记在这里。
+上游 v2.0.0 相对 1.6.11 在建模域的变化，立项时由信息性差分得出，只作信息；涉及本批能力的在批次内看一眼，其余留到优化阶段或所有者决定换基线时处理。
+
+- 差分口径：v2.0.0 为标签对应的提交 `bb79a0c1ba47787e2ec15b1581349322374c4cbc`，对两个提交的 tree 做只读比较；报告由协调者会话留存，不进仓库。
+- dp 建模栈没有变化：`qdata-module-dp` 的端点 85 → 85，物化控制器与其服务实现逐字节一致，15 张建模与标准表没有列的增删。标准、数据元、逻辑模型与物化按 1.6.11 迁移，仍然如实描述上游 2.0.0 里的这一部分。
+- 上游在 `qdata-module-dm` 里平行新建了一套新一代建模域（控制器 6 → 31、端点 50 → 254、新增 31 张 `dm_` 表、6 个 C 菜单与 41 条按钮）；数据分域（2695）、主题规划（2716）、业务分类（2750）三个菜单在 2.0.0 被停用，主题域以新组件与新权限串重新出现；「发布模型」的前端组件改指 dm 侧的新实现（状态枚举化、schema 预检、批量发布入口）。
+- 对本批的影响：不改变对照基线，切片照常。切片 3、4、6 对应的三个菜单上游已停用，本批仍按 1.6.11 实现（模型的表单引用它们）；要不要追平新一代建模域由所有者决定（换基线属受保护区域），放在建模域的优化阶段或规划后续批次时处理。

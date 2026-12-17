@@ -166,16 +166,42 @@ test('verify that a correctly executed child with positive counts is accepted', 
 const schedulerContract = 'node scripts/verify-project-scheduler-contract.mjs'
 const commandLines = {
   backend: ['--backend'],
+  backendTests: ['--backend-tests', 'ModuleBoundaryTest'],
   probe: ['bash', '-c', 'node scripts/verify-datasource-association.mjs'],
   probeAndPermissions: ['bash', '-c', 'node scripts/verify-datasource-association.mjs'
     + ' && cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'],
   doris: ['bash', '-c', 'cd apps/web && pnpm exec playwright test -c playwright.doris.config.ts'],
+  modeling: ['bash', '-c', 'cd apps/web && pnpm exec playwright test -c playwright.modeling.config.ts'],
   schedulerContract: ['bash', '-c', schedulerContract]
 }
 
 test('plan admits the scheduler contract probe on its own, without a Playwright suite', () => {
   assert.deepEqual(plan(commandLines.schedulerContract),
-    { backend: false, probe: 'scripts/verify-project-scheduler-contract.mjs', playwright: null })
+    { backend: false, backendTests: null, probe: 'scripts/verify-project-scheduler-contract.mjs', playwright: null })
+})
+
+test('plan admits one backend test-class pattern and the modeling browser suite', () => {
+  assert.deepEqual(plan(commandLines.backendTests),
+    { backend: true, backendTests: 'ModuleBoundaryTest', probe: null, playwright: null })
+  assert.deepEqual(plan(commandLines.modeling),
+    { backend: false, backendTests: null, probe: null, playwright: 'playwright.modeling.config.ts' })
+  assert.deepEqual(plan(commandLines.backend),
+    { backend: true, backendTests: null, probe: null, playwright: null })
+  const edge = 'Model*,Data#[$].test,pg$Test'
+  assert.equal(plan(['--backend-tests', edge])?.backendTests, edge)
+  assert.equal(plan(['--backend-tests', 'a'.repeat(80)])?.backendTests, 'a'.repeat(80))
+})
+
+for (const bad of ['', 'a'.repeat(81), 'A B', 'A-B', 'A/B', 'A@B', 'A:B', 'A(B)', 'A\nB', 'A=B']) {
+  test('plan refuses an invalid --backend-tests pattern ' + JSON.stringify(bad.slice(0, 12)), () => {
+    assert.equal(plan(['--backend-tests', bad]), null)
+  })
+}
+
+test('plan refuses --backend-tests without a pattern and near-miss spellings', () => {
+  assert.equal(plan(['--backend-tests']), null)
+  assert.equal(plan(['--backend-test', 'ModuleBoundaryTest']), null)
+  assert.equal(plan(['--backend-tests', 'ModuleBoundaryTest', 'extra']), null)
 })
 
 test('expectedSummary is bound to the two registered probes and refuses any other script', () => {
@@ -219,10 +245,12 @@ test('tests accepts the scheduler contract summary alone and rejects wrong or mi
 const childrenOf = {
   backend: [['mvn', ['verify'], 'services/wdata-server'],
     ['mvn', ['-Dtest=DorisDatasourceConnectorLiveTest', 'test'], 'services/wdata-server']],
+  backendTests: [['mvn', ['-Dtest=ModuleBoundaryTest', 'test'], 'services/wdata-server']],
   probe: [['node', ['scripts/verify-datasource-association.mjs'], '.']],
   probeAndPermissions: [['node', ['scripts/verify-datasource-association.mjs'], '.'],
     ['pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.permissions.config.ts'], 'apps/web']],
   doris: [['pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.doris.config.ts'], 'apps/web']],
+  modeling: [['pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.modeling.config.ts'], 'apps/web']],
   schedulerContract: [['node', ['scripts/verify-project-scheduler-contract.mjs'], '.']]
 }
 for (const [name, children] of Object.entries(childrenOf)) {
