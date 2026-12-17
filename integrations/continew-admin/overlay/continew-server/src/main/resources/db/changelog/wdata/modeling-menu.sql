@@ -52,3 +52,14 @@ VALUES
 (900000000000000052,'类目新增',900000000000000049,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:category:add',3,1,1,NOW()),
 (900000000000000053,'类目修改',900000000000000049,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:category:edit',4,1,1,NOW()),
 (900000000000000054,'类目删除',900000000000000049,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:category:remove',5,1,1,NOW());
+
+-- changeset wdata:modeling-menu-006
+-- qData menu 2750 (业务分类) and 2751-2756 (buttons). Export and import buttons are not seeded.
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000055,'业务分类',900000000000000030,2,'/modeling/business-category','ModelingBusinessCategory',NULL,NULL,'boxes',false,false,false,NULL,5,1,1,NOW()),
+(900000000000000056,'业务分类列表',900000000000000055,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:businesscategory:list',1,1,1,NOW()),
+(900000000000000057,'业务分类查询',900000000000000055,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:businesscategory:query',2,1,1,NOW()),
+(900000000000000058,'业务分类新增',900000000000000055,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:businesscategory:add',3,1,1,NOW()),
+(900000000000000059,'业务分类修改',900000000000000055,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:businesscategory:edit',4,1,1,NOW()),
+(900000000000000060,'业务分类删除',900000000000000055,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:businesscategory:remove',5,1,1,NOW());

@@ -256,3 +256,66 @@ export function changeCategoryStatus(id: string, validFlag: '0' | '1') {
     { ...modelingRequest, silent: true }
   )
 }
+
+export type DataDomainRef = {
+  id: string
+  name: string | null
+  engName: string | null
+}
+
+export type BusinessCategoryInput = {
+  parentId: string
+  name: string
+  engName: string
+  dataDomainIds: string[]
+  sortOrder: number | null
+  ownerUserId: string
+  description: string | null
+  remark: string | null
+}
+
+export type BusinessCategory = {
+  id: string
+  parentId: string
+  code: string
+  name: string
+  engName: string
+  sortOrder: number
+  ownerUserId: string
+  description: string | null
+  validFlag: '0' | '1'
+  remark: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+  dataDomains: DataDomainRef[]
+  children: BusinessCategory[]
+}
+
+export function getBusinessCategoryTree(signal?: AbortSignal) {
+  return http.get<BusinessCategory[]>('/wdata/modeling/business-categories', { ...modelingRequest, signal })
+}
+
+export function getBusinessCategory(id: string, signal?: AbortSignal) {
+  return http.get<BusinessCategory>(`/wdata/modeling/business-categories/${encodeURIComponent(id)}`, {
+    ...modelingRequest,
+    signal
+  })
+}
+
+export function createBusinessCategory(input: BusinessCategoryInput) {
+  return http.post<{ id: string }>('/wdata/modeling/business-categories', input, modelingRequest)
+}
+
+export function updateBusinessCategory(id: string, input: BusinessCategoryInput) {
+  return http.put<void>(`/wdata/modeling/business-categories/${encodeURIComponent(id)}`, input, modelingRequest)
+}
+
+export function changeBusinessCategoryStatus(id: string, validFlag: '0' | '1') {
+  return http.patch<void>(
+    `/wdata/modeling/business-categories/${encodeURIComponent(id)}/status`,
+    { validFlag },
+    { ...modelingRequest, silent: true }
+  )
+}

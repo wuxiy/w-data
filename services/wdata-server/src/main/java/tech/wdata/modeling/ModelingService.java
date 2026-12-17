@@ -36,6 +36,7 @@ public class ModelingService {
     private static final String SPEC_NOT_FOUND = "数仓分层规范不存在";
     private static final String THEME_NOT_FOUND = "主题域不存在或无权访问";
     private static final String THEME_LAYER_MISSING = "所属数仓分层无效";
+    private static final String THEME_TABLE = "dm_theme_domain";
     private static final Map<String, String> SORTS = Map.of(
         "id,asc", " ORDER BY l.id ASC",
         "id,desc", " ORDER BY l.id DESC",
@@ -245,7 +246,7 @@ public class ModelingService {
         if (parent != 0) requireTheme(principal, parent);
         requireLayerRow(principal, layerId);
         long owner = ownerOf(principal, input.ownerUserId());
-        String code = nextThemeCode(principal, parent);
+        String code = HierarchyCodes.next(jdbc, principal, THEME_TABLE, parent, THEME_NOT_FOUND);
         try {
             Long id = jdbc.queryForObject("INSERT INTO dm_theme_domain (tenant_id,code,name,eng_name,parent_id,"
                 + "owner_user_id,data_layer_id,description,valid_flag,remark,create_by,creator_id,update_by,updater_id) "
@@ -277,12 +278,12 @@ public class ModelingService {
         if (parent != 0) requireTheme(principal, parent);
         requireLayerRow(principal, layerId);
         long owner = ownerOf(principal, input.ownerUserId());
-        if (parent == id || isDescendant(principal, id, parent)) {
+        if (parent == id || HierarchyCodes.isDescendant(jdbc, principal, THEME_TABLE, id, parent)) {
             throw conflict("上级主题域不能选择自身或其后代");
         }
         String code = previous.code;
         if (parent != previous.parentId) {
-            code = nextThemeCode(principal, parent);
+            code = HierarchyCodes.next(jdbc, principal, THEME_TABLE, parent, THEME_NOT_FOUND);
         }
         try {
             int updated = jdbc.update("UPDATE dm_theme_domain SET code=:code, name=:name, eng_name=:engName, "
@@ -301,7 +302,7 @@ public class ModelingService {
                     .addValue("remark", blankToNull(input.remark())));
             if (updated != 1) throw notFound(THEME_NOT_FOUND);
             if (!code.equals(previous.code)) {
-                renameSubtree(principal, id, code);
+                HierarchyCodes.renameSubtree(jdbc, principal, THEME_TABLE, id, code);
             }
         } catch (DataIntegrityViolationException ex) {
             throw conflict("主题域编码生成冲突，请重试");
@@ -312,21 +313,15 @@ public class ModelingService {
         principal.require("dm:themeDomain:edit");
         ThemeDomainRow current = requireTheme(principal, id);
         if (current.validFlag.equals(validFlag)) return;
-        if ("1".equals(validFlag) && current.parentId != 0) {
-            ThemeDomainRow parent = findTheme(principal, current.parentId);
-            if (parent != null && "0".equals(parent.validFlag)) {
-                throw conflict("上级主题域未启用，请先启用上级");
-            }
+        if ("1".equals(validFlag)) {
+            HierarchyCodes.requireEnabledParent(jdbc, principal, THEME_TABLE, current.parentId,
+                "上级主题域未启用，请先启用上级");
         }
         jdbc.update("UPDATE dm_theme_domain SET valid_flag=:valid,update_by=:actor,updater_id=:user, "
             + "update_time=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",
             args(principal).addValue("id", id).addValue("valid", validFlag));
         if ("0".equals(validFlag)) {
-            // Disabling cascades to every descendant; codes are prefixes of the node's code.
-            jdbc.update("UPDATE dm_theme_domain SET valid_flag='0',update_by=:actor,updater_id=:user, "
-                + "update_time=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND del_flag='0' "
-                + "AND id<>:id AND code LIKE :prefix",
-                args(principal).addValue("id", id).addValue("prefix", current.code + "%"));
+            HierarchyCodes.disableDescendants(jdbc, principal, THEME_TABLE, id, current.code);
         }
     }
 
@@ -373,58 +368,6 @@ public class ModelingService {
             + "WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",
             args(principal).addValue("id", layerId), Integer.class);
         if (count == null || count != 1) throw bad(THEME_LAYER_MISSING);
-    }
-
-    private boolean isDescendant(Principal principal, long ancestorId, long candidateId) {
-        // Walk up from the candidate; a cycle-safe bound keeps pathological data from looping forever.
-        long current = candidateId;
-        for (int depth = 0; depth < 64 && current != 0; depth++) {
-            ThemeDomainRow row = findTheme(principal, current);
-            if (row == null) return false;
-            if (row.parentId == ancestorId) return true;
-            current = row.parentId;
-        }
-        return false;
-    }
-
-    /** qData's YouBian hierarchical code: root "A01", child appends "A01", siblings increment, Z99 spills. */
-    private String nextThemeCode(Principal principal, long parentId) {
-        List<String> codes = jdbc.queryForList("SELECT code FROM dm_theme_domain "
-            + "WHERE tenant_id=:tenant AND parent_id=:parent AND del_flag='0' AND code <> '' "
-            + "ORDER BY code DESC LIMIT 1", args(principal).addValue("parent", parentId), String.class);
-        String last = codes.isEmpty() ? null : codes.get(0);
-        if (last != null) return nextSiblingCode(last);
-        if (parentId == 0) return "A01";
-        ThemeDomainRow parent = findTheme(principal, parentId);
-        if (parent == null) throw bad(THEME_NOT_FOUND);
-        return parent.code + "A01";
-    }
-
-    private static String nextSiblingCode(String code) {
-        String prefix = code.substring(0, code.length() - 3);
-        char letter = code.charAt(code.length() - 3);
-        int number = Integer.parseInt(code.substring(code.length() - 2));
-        if (number == 99) {
-            if (letter == 'Z') return code + "A01";
-            return prefix + (char) (letter + 1) + "01";
-        }
-        return prefix + letter + String.format("%02d", number + 1);
-    }
-
-    /** After a parent change the subtree codes are rebuilt level by level, order kept by id. */
-    private void renameSubtree(Principal principal, long parentId, String parentCode) {
-        List<Long> childIds = jdbc.queryForList("SELECT id FROM dm_theme_domain "
-            + "WHERE tenant_id=:tenant AND parent_id=:parent AND del_flag='0' ORDER BY id",
-            args(principal).addValue("parent", parentId), Long.class);
-        String previous = null;
-        for (Long childId : childIds) {
-            String childCode = previous == null ? parentCode + "A01" : nextSiblingCode(previous);
-            jdbc.update("UPDATE dm_theme_domain SET code=:code, update_by=:actor, updater_id=:user, "
-                + "update_time=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",
-                args(principal).addValue("id", childId).addValue("code", childCode));
-            renameSubtree(principal, childId, childCode);
-            previous = childCode;
-        }
     }
 
     private static long parseId(String value) {

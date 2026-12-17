@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   changeThemeDomainStatus,
+  createBusinessCategory,
   createCategory,
+  getBusinessCategory,
   getCategoryTree,
   getLayerTree,
   getThemeDomainTree,
@@ -108,5 +110,30 @@ describe('modeling category requests', () => {
       description: null,
       remark: null
     })
+  })
+})
+
+describe('modeling business-category requests', () => {
+  it('sends the related data domains with the create request and loads the detail by id', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () => Response.json({ success: true, code: '0', msg: '成功', data: { id: '7' } }))
+    vi.stubGlobal('fetch', fetch)
+
+    await createBusinessCategory({
+      parentId: '0',
+      name: '交易',
+      engName: 'trade',
+      dataDomainIds: ['3', '5'],
+      sortOrder: 0,
+      ownerUserId: '11',
+      description: null,
+      remark: null
+    })
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/modeling/business-categories')
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ dataDomainIds: ['3', '5'] })
+
+    await getBusinessCategory('7')
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/modeling/business-categories/7')
   })
 })

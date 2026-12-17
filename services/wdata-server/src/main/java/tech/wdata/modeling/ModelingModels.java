@@ -2,6 +2,7 @@ package tech.wdata.modeling;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -84,4 +85,21 @@ public final class ModelingModels {
     public record Category(String id, String parentId, String code, String name, int sortOrder,
         String description, String validFlag, String remark, String createBy, Instant createTime,
         String updateBy, Instant updateTime, List<Category> children) {}
+
+    public record BusinessCategoryInput(
+        @NotBlank @Pattern(regexp = "[0-9]{1,19}") String parentId,
+        @NotBlank @Size(max = 128) String name,
+        @NotBlank @Size(max = 128) String engName,
+        @NotNull @Size(max = 100) List<@Pattern(regexp = "[0-9]{1,19}") String> dataDomainIds,
+        @Min(0) @Max(9999) Integer sortOrder,
+        @NotBlank @Pattern(regexp = "[0-9]{1,19}") String ownerUserId,
+        @Size(max = 512) String description,
+        @Size(max = 512) String remark) {}
+
+    public record DataDomainRef(String id, String name, String engName) {}
+
+    public record BusinessCategory(String id, String parentId, String code, String name, String engName,
+        int sortOrder, String ownerUserId, String description, String validFlag, String remark,
+        String createBy, Instant createTime, String updateBy, Instant updateTime,
+        List<DataDomainRef> dataDomains, List<BusinessCategory> children) {}
 }
