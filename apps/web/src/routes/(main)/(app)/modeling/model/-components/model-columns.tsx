@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import { usePermission } from '@/hooks/use-permission'
 import { MODEL_STATUS_LABELS, modelTableTypeLabels, type Model } from '@/lib/api/modeling'
 import type { DataTableFeatures } from '@/lib/data-table-features'
+import { deleteColumn } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 export const MODEL_COLUMN_LABELS: Record<string, string> = {
   tableType: '表类型',
@@ -122,5 +123,6 @@ export const MODEL_COLUMNS: ColumnDef<DataTableFeatures, Model>[] = [
     header: '更新时间',
     cell: ({ row }) => <>{new Date(row.original.updateTime).toLocaleString()}</>
   },
-  { id: 'actions', header: '操作', enableHiding: false, cell: ActionsCell }
+  { id: 'actions', header: '操作', enableHiding: false, cell: ActionsCell },
+  deleteColumn<Model>()
 ]

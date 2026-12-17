@@ -944,3 +944,40 @@ export function recheckMaterialization(id: string, projectId: string) {
     modelingRequest
   )
 }
+
+/** Logical deletes; the server answers 409 while something still refers to the record. */
+export function deleteDataLayer(id: string) {
+  return http.del<void>(`/wdata/modeling/data-layers/${encodeURIComponent(id)}`, modelingRequest)
+}
+
+export function deleteThemeDomain(id: string) {
+  return http.del<void>(`/wdata/modeling/theme-domains/${encodeURIComponent(id)}`, modelingRequest)
+}
+
+export function deleteDataDomain(id: string) {
+  return http.del<void>(`/wdata/modeling/data-domains/${encodeURIComponent(id)}`, modelingRequest)
+}
+
+export function deleteBusinessCategory(id: string) {
+  return http.del<void>(`/wdata/modeling/business-categories/${encodeURIComponent(id)}`, modelingRequest)
+}
+
+export function deleteCategory(id: string) {
+  return http.del<void>(`/wdata/modeling/categories/${encodeURIComponent(id)}`, modelingRequest)
+}
+
+export function deleteDataElement(id: string) {
+  return http.del<void>(`/wdata/modeling/data-elements/${encodeURIComponent(id)}`, modelingRequest)
+}
+
+export function deleteStandard(id: string) {
+  return http.del<void>(`/wdata/modeling/standards/${encodeURIComponent(id)}`, modelingRequest)
+}
+
+export function deleteModel(id: string) {
+  return http.del<void>(`/wdata/modeling/models/${encodeURIComponent(id)}`, modelingRequest)
+}
+
+export function deleteModelColumn(modelId: string, columnId: string) {
+  return http.del<void>(modelPath(modelId, `/columns/${encodeURIComponent(columnId)}`), modelingRequest)
+}

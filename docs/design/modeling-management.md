@@ -14,7 +14,7 @@
 
 新增 `POST /wdata/modeling/data-layers` 要求 `dm:dataLayer:add`：名称与英文缩写按写入时 trim 结果落库且分别不超过 64 与 32，分类取三类之一，负责人必填且必须是身份服务中存在的用户（经 `IdentityClient` 核验，不存在返回 400「用户不存在或已停用」），描述与备注可空且各不超过 1024；新增一律落为启用（`valid_flag='1'`）。新增在同一事务内带出该层的默认规范（负责人沿用分层负责人、启停取开启、表前缀与业务大类英文缩写留空待填），这是对 qData「规范表单按层维护」规则的落地：qData 1.6.11 的分层页面没有分层新增入口（树来自字典与既有行），w-data 的分层新增是本域补齐的能力。名称在本租户未删除记录内唯一（部分唯一索引 `dm_data_layer_active_name_uq`），新增或修改命中唯一索引返回 409「已存在同名数仓分层，请修改名称」，跨租户同名允许。
 
-修改 `PUT /wdata/modeling/data-layers/{id}` 要求 `dm:dataLayer:edit`，全部字段可改（含分类）；不存在或跨租户返回 404「数仓分层不存在或无权访问」。启停走 `PATCH /wdata/modeling/data-layers/{id}/status`（请求体 `{"validFlag":"0"|"1"}`，不合法值返回 400「表单字段无效，请检查后重试」），目标状态与当前相同时不写入、不更新审计时间并直接返回成功。分层规范按每层一条管理（部分唯一索引 `dm_data_layer_specification_active_layer_uq`）：查询 `GET /wdata/modeling/data-layers/{id}/specification` 要 `dm:dataLayer:query`，保存 `PUT` 要 `dm:dataLayer:edit`；表前缀与业务大类英文缩写 1..32（trim 后非空）、负责人核验同上、启停取 0 关闭 / 1 开启。qData 的规范是每层多条的列表管理（含独立的规范新增与删除端点），w-data 有意收敛为每层一条并随新增分层带出，差异已记入能力清单。删除端点与删除按钮随本批「删除与引用保护」切片实现，在此之前不提供删除入口。
+修改 `PUT /wdata/modeling/data-layers/{id}` 要求 `dm:dataLayer:edit`，全部字段可改（含分类）；不存在或跨租户返回 404「数仓分层不存在或无权访问」。启停走 `PATCH /wdata/modeling/data-layers/{id}/status`（请求体 `{"validFlag":"0"|"1"}`，不合法值返回 400「表单字段无效，请检查后重试」），目标状态与当前相同时不写入、不更新审计时间并直接返回成功。分层规范按每层一条管理（部分唯一索引 `dm_data_layer_specification_active_layer_uq`）：查询 `GET /wdata/modeling/data-layers/{id}/specification` 要 `dm:dataLayer:query`，保存 `PUT` 要 `dm:dataLayer:edit`；表前缀与业务大类英文缩写 1..32（trim 后非空）、负责人核验同上、启停取 0 关闭 / 1 开启。qData 的规范是每层多条的列表管理（含独立的规范新增与删除端点），w-data 有意收敛为每层一条并随新增分层带出，差异已记入能力清单。删除见「删除与引用保护」。
 
 ## 主题规划
 
@@ -22,19 +22,19 @@
 
 层级编码沿用 qData 的规则：一级为 `A01`、`A02`…，下级在上级编码后追加 `A01`、`A02`…，末两位到 99 时字母顺延；编码由服务端派生，不接受表单输入。并发新增同一上级下的两个主题域可能派生出同一编码，由本租户有效记录上的唯一索引 `dm_theme_domain_active_code_uq` 拦下并返回 409「主题域编码生成冲突，请重试」。
 
-新增 `POST /wdata/modeling/theme-domains` 要求 `dm:themeDomain:add`：上级填 `0` 表示一级；上级与所属分层必须是本租户未删除的记录（分别返回 404「主题域不存在或无权访问」与 400「所属数仓分层无效」），负责人经身份服务核验，新增落为启用。修改 `PUT /wdata/modeling/theme-domains/{id}` 要求 `dm:themeDomain:edit`；上级可以改，但不能选自身或自己的后代（409「上级主题域不能选择自身或其后代」），换上级后该节点及其整个子树的层级编码按新上级重新派生，子级按创建先后顺序编号。启停走 `PATCH /wdata/modeling/theme-domains/{id}/status`：停用会同时停用全部下级；启用时上级必须已启用（否则 409「上级主题域未启用，请先启用上级」）；重新启用上级不会自动启用被级联停用的下级；目标状态与当前相同时不写入。表单上的「所属数仓分层」下拉来自 `GET /wdata/modeling/data-layers/tree`（要 `dm:dataLayer:list`，按贴源、公共、应用三类分组返回全部分层，供建模表单复用，已停用的分层在下拉里标出且不可选）。qData 1.6.11 的主题规划页面带导入、导出按钮，w-data 不迁移（见「范围」）；删除入口随本批「删除与引用保护」切片实现。
+新增 `POST /wdata/modeling/theme-domains` 要求 `dm:themeDomain:add`：上级填 `0` 表示一级；上级与所属分层必须是本租户未删除的记录（分别返回 404「主题域不存在或无权访问」与 400「所属数仓分层无效」），负责人经身份服务核验，新增落为启用。修改 `PUT /wdata/modeling/theme-domains/{id}` 要求 `dm:themeDomain:edit`；上级可以改，但不能选自身或自己的后代（409「上级主题域不能选择自身或其后代」），换上级后该节点及其整个子树的层级编码按新上级重新派生，子级按创建先后顺序编号。启停走 `PATCH /wdata/modeling/theme-domains/{id}/status`：停用会同时停用全部下级；启用时上级必须已启用（否则 409「上级主题域未启用，请先启用上级」）；重新启用上级不会自动启用被级联停用的下级；目标状态与当前相同时不写入。表单上的「所属数仓分层」下拉来自 `GET /wdata/modeling/data-layers/tree`（要 `dm:dataLayer:list`，按贴源、公共、应用三类分组返回全部分层，供建模表单复用，已停用的分层在下拉里标出且不可选）。qData 1.6.11 的主题规划页面带导入、导出按钮，w-data 不迁移（见「范围」）；删除见「删除与引用保护」。
 
 ## 数据分域
 
 数据分域（表 `dm_data_domain`）是按租户管理的平面列表，每条带名称、英文缩写、负责人、描述、备注与启停状态，没有层级。列表 `GET /wdata/modeling/data-domains` 为服务端分页（`page`、`size`、`name` 模糊筛选、`engName` 精确筛选、单列排序 `sort`，默认 `createTime,desc`），要求 `dm:dataDomain:list`，只返回本租户未删除的记录；分页与筛选的边界和错误信息同数仓分层。
 
-新增 `POST /wdata/modeling/data-domains` 要求 `dm:dataDomain:add`：名称不超过 64、英文缩写不超过 32（trim 后非空），负责人必填且经身份服务核验，描述与备注可空且各不超过 1024，新增一律落为启用。名称在本租户未删除记录内唯一（部分唯一索引 `dm_data_domain_active_name_uq`），命中时新增或修改返回 409「已存在同名数据分域，请修改名称」。修改 `PUT /wdata/modeling/data-domains/{id}` 要求 `dm:dataDomain:edit`，不存在或跨租户返回 404「数据分域不存在或无权访问」。启停走 `PATCH /wdata/modeling/data-domains/{id}/status`，目标状态与当前相同时不写入。qData 1.6.11 的数据分域页面另有独立的详情弹窗与导入、导出按钮：详情的全部字段已由编辑抽屉展示，导入、导出不迁移（见「范围」）；删除入口随本批「删除与引用保护」切片实现。
+新增 `POST /wdata/modeling/data-domains` 要求 `dm:dataDomain:add`：名称不超过 64、英文缩写不超过 32（trim 后非空），负责人必填且经身份服务核验，描述与备注可空且各不超过 1024，新增一律落为启用。名称在本租户未删除记录内唯一（部分唯一索引 `dm_data_domain_active_name_uq`），命中时新增或修改返回 409「已存在同名数据分域，请修改名称」。修改 `PUT /wdata/modeling/data-domains/{id}` 要求 `dm:dataDomain:edit`，不存在或跨租户返回 404「数据分域不存在或无权访问」。启停走 `PATCH /wdata/modeling/data-domains/{id}/status`，目标状态与当前相同时不写入。qData 1.6.11 的数据分域页面另有独立的详情弹窗与导入、导出按钮：详情的全部字段已由编辑抽屉展示，导入、导出不迁移（见「范围」）；删除见「删除与引用保护」。
 
 ## 类目管理
 
 类目（表 `dm_category`）是建模域自己维护的一棵简单类目树，数据元、标准与逻辑模型通过类目编码（`cat_code`）引用它；它不与基础管理域的类目合并。每条带类目编码、名称、上级、排序、描述、备注与启停状态，没有负责人。树 `GET /wdata/modeling/categories` 要求 `dm:category:list`，只返回本租户未删除的记录，同级按排序值升序、再按编码升序排列，子级挂在 `children` 里。
 
-新增 `POST /wdata/modeling/categories` 要求 `dm:category:add`：类目编码由用户填写，1 至 64 个字母、数字、下划线或短横线，在本租户未删除记录内唯一（部分唯一索引 `dm_category_active_code_uq`，命中时新增返回 409「已存在相同编码的类目，请修改编码」）；上级填 `0` 表示一级，填其他值时必须是本租户未删除的类目（404「类目不存在或无权访问」）；排序取 0 至 9999 的整数，缺省为 0；名称不超过 64，描述与备注可空且各不超过 1024；新增一律落为启用。修改 `PUT /wdata/modeling/categories/{id}` 要求 `dm:category:edit`：名称、上级、排序、描述与备注可改，上级不能选自身或自己的后代（409「上级类目不能选择自身或其后代」）；类目编码创建后不可修改，带上不同编码的修改请求返回 409「类目编码创建后不可修改」，因为引用方保存的是编码，改编码会让引用悬空。启停走 `PATCH /wdata/modeling/categories/{id}/status`，目标状态与当前相同时不写入。启停不级联，停用的类目只是不再出现在各表单的类目选择里。这个入口是 w-data 新增的，不在 qData 1.6.11 的种子里；删除入口随本批「删除与引用保护」切片实现。
+新增 `POST /wdata/modeling/categories` 要求 `dm:category:add`：类目编码由用户填写，1 至 64 个字母、数字、下划线或短横线，在本租户未删除记录内唯一（部分唯一索引 `dm_category_active_code_uq`，命中时新增返回 409「已存在相同编码的类目，请修改编码」）；上级填 `0` 表示一级，填其他值时必须是本租户未删除的类目（404「类目不存在或无权访问」）；排序取 0 至 9999 的整数，缺省为 0；名称不超过 64，描述与备注可空且各不超过 1024；新增一律落为启用。修改 `PUT /wdata/modeling/categories/{id}` 要求 `dm:category:edit`：名称、上级、排序、描述与备注可改，上级不能选自身或自己的后代（409「上级类目不能选择自身或其后代」）；类目编码创建后不可修改，带上不同编码的修改请求返回 409「类目编码创建后不可修改」，因为引用方保存的是编码，改编码会让引用悬空。启停走 `PATCH /wdata/modeling/categories/{id}/status`，目标状态与当前相同时不写入。启停不级联，停用的类目只是不再出现在各表单的类目选择里。这个入口是 w-data 新增的，不在 qData 1.6.11 的种子里；删除见「删除与引用保护」。
 
 ## 业务分类
 
@@ -48,7 +48,7 @@
 
 启停走 `PATCH /wdata/modeling/business-categories/{id}/status`：停用会同时停用全部下级；启用时上级必须已启用（否则 409「上级业务分类未启用，请先启用上级」）；重新启用上级不会自动启用被级联停用的下级；目标状态与当前相同时不写入。
 
-业务分类详情的「名下模型」见「逻辑模型与模型字段」。qData 1.6.11 的业务分类详情页另有「资产」页签（该分类名下的资产表）：资产目录属于数据治理域，不在本批范围，随后续批次补。导入、导出按钮不迁移（见「范围」）；删除入口随本批「删除与引用保护」切片实现。
+业务分类详情的「名下模型」见「逻辑模型与模型字段」。qData 1.6.11 的业务分类详情页另有「资产」页签（该分类名下的资产表）：资产目录属于数据治理域，不在本批范围，随后续批次补。导入、导出按钮不迁移（见「范围」）；删除见「删除与引用保护」。
 
 ## 标准数据元与代码表
 
@@ -71,7 +71,7 @@
 - 规则关联按规则编码登记，并保存登记时的快照：规则类型（`'1'` 稽核规则、`'2'` 清洗规则）、规则编码（不超过 32）、规则名称（不超过 128）、状态（`'1'` 上线、`'0'` 下线）必填；规则维度、规则描述、错误描述、修复建议、where 条件、规则分类与备注可空且各不超过 512（维度与分类不超过 32）。同一数据元下同一种类型的一个规则编码只关联一次（部分唯一索引 `dp_data_elem_rule_rel_active_uq`，重复返回 409「该规则已关联到这个数据元」）。规则本体属于规则域，关联行不建到规则表的外键（所有者 2026-12-17 的临时裁定，翻转成本是一次数据迁移加页面改动）。端点：`GET`、`POST /wdata/modeling/data-elements/{id}/rules` 与 `PUT`、`DELETE /wdata/modeling/data-elements/{id}/rules/{relId}`；删除是逻辑删除。
 - 资产关联记录一个字段：`POST /wdata/modeling/data-elements/{id}/assets` 的请求带当前项目 `projectId`、数据源 `datasourceId`、表名与字段名（各不超过 63）和备注。服务端先请数据源域按与数据连接页面元数据发现相同的规则判定（平台的数据源查询权限、项目成员身份与项目角色、项目有效、数据源启用且已分配给该项目），被拒绝时原样返回数据源域的 403 或 404，字段不存在也是 404，不写入任何行；判定通过后保存关联行，并保存数据源名称、类型与字段类型的快照。候选数据源来自 `GET /wdata/modeling/data-elements/{id}/assets/discoverable?projectId=`（要 `dp:dataElem:edit`），只列出当前项目内可发现的数据源；表与字段沿用数据连接页面的发现接口。同一数据元下同一个字段只关联一次（409「该字段已关联到这个数据元」）。`GET /wdata/modeling/data-elements/{id}/assets` 列出关联，`DELETE /wdata/modeling/data-elements/{id}/assets/{relId}` 逻辑删除。关联行随数据元的权限可见（有意并入），所以保存的是快照：数据源之后改名、停用或解除分配，已保存的关联行不变。发现要访问目标数据库，放在写入事务之外。
 
-与 qData 的差异：qData 把代码字典与代码映射做成两个隐藏菜单下的独立页面，后端端点没有生效的权限注解；w-data 把它们并入数据元详情的页签，权限并入数据元。qData 的映射保存代码名称文本，w-data 只存代码值。qData 表里页面不写的列不迁：数据元的 `code`（页面没有编码字段、服务不生成）、`valid_flag`（页面用的是 `status`）、`person_charge` 与 `contact_number`（责任人存用户编号，电话由人员目录取得）。「引用标准」（`document_id`）随标准登记可用后接上；导入、导出不迁移（见「范围」）；删除入口随本批「删除与引用保护」切片实现。
+与 qData 的差异：qData 把代码字典与代码映射做成两个隐藏菜单下的独立页面，后端端点没有生效的权限注解；w-data 把它们并入数据元详情的页签，权限并入数据元。qData 的映射保存代码名称文本，w-data 只存代码值。qData 表里页面不写的列不迁：数据元的 `code`（页面没有编码字段、服务不生成）、`valid_flag`（页面用的是 `status`）、`person_charge` 与 `contact_number`（责任人存用户编号，电话由人员目录取得）。「引用标准」（`document_id`）随标准登记可用后接上；导入、导出不迁移（见「范围」）；删除见「删除与引用保护」。
 
 ## 标准登记
 
@@ -83,7 +83,7 @@
 
 数据元的「引用标准」：数据元表单先选标准的类型，再从该类型的标准里选一条（按编码排序的前 100 条，需要 `dp:document:list`；没有这个权限时只能保留或清除已有的引用），请求里的 `documentId` 指向标准。新增或改成另一个引用时，标准必须是本租户未删除的记录（否则 400「所选标准不存在」）；修改时带上与原来相同的编号不重新校验，所以标准事后被删除不会锁住数据元的其他字段；传空即清除引用。标准详情里的「引用该标准的数据元」来自 `GET /wdata/modeling/standards/{id}/elements`（要求 `dp:document:query`，至多 200 条，只返回编号、名称、英文名称、类型与状态）。
 
-与 qData 的差异：四个菜单并成一个页面（所有者 2026-12-17 确认的默认值），qData 这四个菜单名下没有按钮权限，w-data 按其他页面的惯例补了五个按钮权限；qData 表单里的文件上传改为文件名称与文件地址两个文本字段（文件存储未接入，见 `docs/roadmaps/qdata-migration-roadmap.md` 的 M1-WI4）；qData 表里的 `valid_flag` 列页面不用，不迁；qData 没有的约束——编码在租户内唯一。标准详情的「引用该标准的模型」见「逻辑模型与模型字段」；删除入口随本批「删除与引用保护」切片实现。
+与 qData 的差异：四个菜单并成一个页面（所有者 2026-12-17 确认的默认值），qData 这四个菜单名下没有按钮权限，w-data 按其他页面的惯例补了五个按钮权限；qData 表单里的文件上传改为文件名称与文件地址两个文本字段（文件存储未接入，见 `docs/roadmaps/qdata-migration-roadmap.md` 的 M1-WI4）；qData 表里的 `valid_flag` 列页面不用，不迁；qData 没有的约束——编码在租户内唯一。标准详情的「引用该标准的模型」见「逻辑模型与模型字段」；删除见「删除与引用保护」。
 
 ## 逻辑模型与模型字段
 
@@ -93,7 +93,7 @@
 
 列表 `GET /wdata/modeling/models` 要求 `dp:model:list`：服务端分页（`keyword` 对模型编码与名称模糊匹配、`catCode` 精确匹配、`tableType`、`createType`、`status`、`validFlag`、排序 `sort`，默认 `createTime,desc`），只返回本租户未删除的记录，带类目、分层、分域、业务分类与主题域的名称。页面左侧是类目树，按类目编码精确过滤。详情 `GET /wdata/modeling/models/{id}` 要求 `dp:model:query`；新增 `POST` 要求 `dp:model:add`；修改 `PUT /wdata/modeling/models/{id}` 与启停 `PATCH /wdata/modeling/models/{id}/status` 要求 `dp:model:edit`（目标状态与当前相同时不写入）。联系人与联系电话是自由文本（各不超过 32），与 qData 一致。
 
-模型字段（表 `dp_model_column`）在模型详情的「模型字段」页签里维护，数据来自 `GET /wdata/modeling/models/{id}/columns`（要求 `dp:model:modelcolumn:list`），新增 `POST` 要求 `dp:model:modelcolumn:add`，修改 `PUT …/columns/{columnId}` 要求 `dp:model:modelcolumn:edit`。字段名称的规则同模型编码，在一个模型里唯一（409「该模型里已存在同名字段」）；数据类型取数据元同一份字段类型字典（400「字段类型无效」）；中文名称、长度、小数位、默认值、排序与备注可空；主键与必填各取是或否；关联数据元可空，填写时必须是本租户未删除的数据元（400「所选数据元不存在」），列表带数据元名称；状态（启用 / 停用）随表单修改。qData 的 `nullable_flag` 列记录的其实是「是否必填」，w-data 的列名改为 `required_flag`。字段的删除入口随本批「删除与引用保护」切片实现。
+模型字段（表 `dp_model_column`）在模型详情的「模型字段」页签里维护，数据来自 `GET /wdata/modeling/models/{id}/columns`（要求 `dp:model:modelcolumn:list`），新增 `POST` 要求 `dp:model:modelcolumn:add`，修改 `PUT …/columns/{columnId}` 要求 `dp:model:modelcolumn:edit`。字段名称的规则同模型编码，在一个模型里唯一（409「该模型里已存在同名字段」）；数据类型取数据元同一份字段类型字典（400「字段类型无效」）；中文名称、长度、小数位、默认值、排序与备注可空；主键与必填各取是或否；关联数据元可空，填写时必须是本租户未删除的数据元（400「所选数据元不存在」），列表带数据元名称；状态（启用 / 停用）随表单修改。qData 的 `nullable_flag` 列记录的其实是「是否必填」，w-data 的列名改为 `required_flag`。字段的删除见「删除与引用保护」。
 
 业务分类详情的「名下模型」来自 `GET /wdata/modeling/business-categories/{id}/models`，标准详情的「引用该标准的模型」来自 `GET /wdata/modeling/standards/{id}/models`：都要求父记录的查询权限（分别是 `dp:businesscategory:query` 与 `dp:document:query`），至多 200 条，只返回模型编码、名称、表类型、发布状态与启停状态。
 
@@ -127,6 +127,24 @@
 - **读取**：`GET /wdata/modeling/model-materializations`（分页，按更新时间倒序）与 `GET …/{id}` 要求 `dp:releaseModel:list`，记录带生成的语句（页面在「日志」里显示）与结果信息。
 
 与 qData 的差异：qData 在物化记录上另存数据源类型、连接信息与执行日志全文，并从数据源列表里任选；w-data 只存生成的那条语句与一句固定原因。qData 表里不迁的列：`datasource_type`（只支持 Doris）、`asset_id`、`valid_flag`（状态已经说明一切）、`release_mode`（w-data 只有手动发布一种）。两个租户登记同一个物理库时同名表仍会相撞，后到的一方只得到「已存在」——不建议跨租户共享物理库。
+
+## 删除与引用保护
+
+删除只在详情与列表的「删除」入口发起，一律是逻辑删除（`del_flag` 置为已删除），每个端点要求对应实体的 `remove` 权限（如 `dm:dataLayer:remove`、`dp:dataElem:remove`、`dp:model:modelcolumn:remove`）。**引用保护**：仍被引用的记录不删，返回 409 并在信息里说明被谁引用；引用只数本租户未删除的行。
+
+| 实体 | 被引用时拒绝（409） | 删除时一并处理 |
+| --- | --- | --- |
+| 数仓分层 | 被主题域或模型引用 | 该层的分层规范一起置为已删除 |
+| 主题域 | 有下级，或被应用表类型的模型引用 | — |
+| 数据分域 | 被业务分类关联，或被模型引用 | — |
+| 业务分类 | 有下级，或被模型引用；启用中的分类不可删（「请先停用业务分类再删除」，与 qData 页面上启用行不可删一致） | 与数据分域的关联行随之删除（关联行是链接不是记录，与修改时整体替换同一做法） |
+| 类目 | 有下级，或被数据元、标准、模型引用 | — |
+| 数据元 | 被模型字段关联 | 它的代码字典、代码映射、规则关联、资产关联一起置为已删除 |
+| 标准 | 被数据元或模型引用 | — |
+| 模型 | 有任何物化记录（记录保留为历史，本批不提供物化记录的删除） | 模型的字段一起置为已删除 |
+| 模型字段 | 模型已发布或已有物化记录（「已发布或已有物化记录的模型不能删除字段」，因为建出来的表来自这些字段） | — |
+
+代码、代码映射、规则关联、资产关联的删除规则见「标准数据元与代码表」。删除后记录对列表与详情不可见（404），重复删除同一条返回 404；被引用的拒绝信息逐条是：「数仓分层被主题域或模型引用，不能删除」「主题域有下级或被模型引用，不能删除」「数据分域被业务分类关联或被模型引用，不能删除」「业务分类有下级或被模型引用，不能删除」「类目有下级，或被数据元、标准、模型引用，不能删除」「数据元被模型字段关联，不能删除」「标准被数据元或模型引用，不能删除」「模型有物化记录，不能删除」。端点：`DELETE /wdata/modeling/data-layers/{id}`、`theme-domains/{id}`、`data-domains/{id}`、`business-categories/{id}`、`categories/{id}`、`data-elements/{id}`、`standards/{id}`、`models/{id}`、`models/{id}/columns/{columnId}`。
 
 ## 配置与权限
 

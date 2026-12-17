@@ -23,7 +23,7 @@ import { toast } from '@/components/ui/toast'
 import { useFullscreenTransition } from '@/hooks/use-fullscreen-transition'
 import { usePermission } from '@/hooks/use-permission'
 import { DIRECTORY_PERMISSIONS, lookupPeople } from '@/lib/api/project'
-import { changeThemeDomainStatus, getThemeDomainTree, type ThemeDomain } from '@/lib/api/modeling'
+import { changeThemeDomainStatus, getThemeDomainTree, type ThemeDomain, deleteThemeDomain } from '@/lib/api/modeling'
 import { dataTableFeatures } from '@/lib/data-table-features'
 import { reportError } from '@/lib/http'
 
@@ -34,6 +34,7 @@ import {
   type ThemeDomainTableContextValue
 } from './theme-domain-columns'
 import { ThemeDomainForm } from './theme-domain-form'
+import { ModelingDeleteProvider } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 const EMPTY_TREE: ThemeDomain[] = []
 
@@ -172,7 +173,15 @@ export function ThemeDomainList() {
   ) : null
 
   return (
-    <>
+    <ModelingDeleteProvider
+      spec={{
+        permission: 'dm:themeDomain:remove',
+        noun: '主题域',
+        remove: deleteThemeDomain,
+        labelOf: (row: ThemeDomain) => row.name,
+        invalidate: [['modeling-theme-domains'], ['modeling-models', 'options']]
+      }}
+    >
       <ListPageCard
         title="主题规划"
         description="按业务主题组织数据的层级树，每个主题域归属一个数仓分层"
@@ -283,6 +292,6 @@ export function ThemeDomainList() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </ModelingDeleteProvider>
   )
 }

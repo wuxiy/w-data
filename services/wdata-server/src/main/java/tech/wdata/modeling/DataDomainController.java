@@ -57,6 +57,12 @@ public class DataDomainController {
         return Result.ok(null);
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/data-domains/{id}")
+    public Result<Void> deleteDataDomain(HttpServletRequest request, @PathVariable("id") long id) {
+        service.delete(principal(request), id);
+        return Result.ok(null);
+    }
+
     private static Principal principal(HttpServletRequest request) {
         return (Principal) request.getAttribute(IdentityFilter.PRINCIPAL);
     }

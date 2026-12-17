@@ -24,7 +24,13 @@ import { useFullscreenTransition } from '@/hooks/use-fullscreen-transition'
 import { useListTable } from '@/hooks/use-list-table'
 import { usePermission } from '@/hooks/use-permission'
 import { DIRECTORY_PERMISSIONS, lookupPeople } from '@/lib/api/project'
-import { changeDataDomainStatus, listDataDomains, type DataDomain, type DataDomainListQuery } from '@/lib/api/modeling'
+import {
+  changeDataDomainStatus,
+  listDataDomains,
+  type DataDomain,
+  type DataDomainListQuery,
+  deleteDataDomain
+} from '@/lib/api/modeling'
 import { reportError } from '@/lib/http'
 
 import {
@@ -34,6 +40,7 @@ import {
   type DataDomainTableContextValue
 } from './data-domain-columns'
 import { DataDomainForm } from './data-domain-form'
+import { ModelingDeleteProvider } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 const SKELETON_WIDTHS: Record<string, string> = {
   id: 'w-12',
@@ -163,7 +170,15 @@ export function DataDomainList() {
   ) : null
 
   return (
-    <>
+    <ModelingDeleteProvider
+      spec={{
+        permission: 'dm:dataDomain:remove',
+        noun: '数据分域',
+        remove: deleteDataDomain,
+        labelOf: (row: DataDomain) => row.name,
+        invalidate: [['modeling-data-domains']]
+      }}
+    >
       <ListPageCard
         title="数据分域"
         description="按业务对象划分的数据域，供逻辑模型与业务分类引用"
@@ -264,6 +279,6 @@ export function DataDomainList() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </ModelingDeleteProvider>
   )
 }

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import type { DataDomain } from '@/lib/api/modeling'
 import type { DataTableFeatures } from '@/lib/data-table-features'
+import { deleteColumn } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 export const DATA_DOMAIN_COLUMN_LABELS: Record<string, string> = {
   engName: '英文缩写',
@@ -85,5 +86,6 @@ export const DATA_DOMAIN_COLUMNS: ColumnDef<DataTableFeatures, DataDomain>[] = [
   { accessorKey: 'createTime', header: '创建时间', cell: TimeCell },
   { accessorKey: 'updateTime', header: '更新时间', cell: TimeCell },
   { accessorKey: 'validFlag', header: '状态', cell: StatusCell },
-  { id: 'actions', header: '操作', enableHiding: false, cell: ActionsCell }
+  { id: 'actions', header: '操作', enableHiding: false, cell: ActionsCell },
+  deleteColumn<DataDomain>()
 ]

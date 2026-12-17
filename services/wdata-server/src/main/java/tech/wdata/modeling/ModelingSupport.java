@@ -5,7 +5,9 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
+import java.util.Map;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import tech.wdata.security.IdentityClient;
 import tech.wdata.security.IdentityClient.Principal;
@@ -39,6 +41,32 @@ final class ModelingSupport {
     static Instant instant(ResultSet rs, String column) throws SQLException {
         Timestamp value = rs.getTimestamp(column);
         return value == null ? null : value.toInstant();
+    }
+
+    /**
+     * Undeleted rows of the caller's tenant that match {@code where}; a delete must not orphan them.
+     * {@code table} and {@code alias} are compile-time constants of this package.
+     */
+    static long active(NamedParameterJdbcTemplate jdbc, Principal principal, String table, String alias,
+        String where, Map<String, Object> values) {
+        MapSqlParameterSource args = args(principal);
+        values.forEach(args::addValue);
+        Long count = jdbc.queryForObject("SELECT count(*) FROM " + table + " " + alias + " WHERE "
+            + alias + ".tenant_id=:tenant AND " + alias + ".del_flag='0' AND " + where, args, Long.class);
+        return count == null ? 0 : count;
+    }
+
+    /** Logical delete of the rows a delete takes with it; returns the affected row count. */
+    static int retire(NamedParameterJdbcTemplate jdbc, Principal principal, String table, String where,
+        Map<String, Object> values) {
+        MapSqlParameterSource args = args(principal);
+        values.forEach(args::addValue);
+        return jdbc.update("UPDATE " + table + " SET del_flag='1', update_by=:actor, updater_id=:user, "
+            + "update_time=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND del_flag='0' AND " + where, args);
+    }
+
+    static Map<String, Object> of(String key, Object value) {
+        return java.util.Map.of(key, value);
     }
 
     static MapSqlParameterSource args(Principal principal) {

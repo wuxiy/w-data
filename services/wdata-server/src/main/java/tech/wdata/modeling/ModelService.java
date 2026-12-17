@@ -188,6 +188,17 @@ public class ModelService {
             ModelingSupport.args(principal).addValue("id", id).addValue("valid", input.validFlag()));
     }
 
+    /** Logical delete with the model's columns; refused while any materialization record refers to the model. */
+    @Transactional
+    public void delete(Principal principal, long id) {
+        principal.require("dp:model:remove");
+        find(principal, id);
+        long references = ModelingSupport.active(jdbc, principal, "dp_model_materialized", "r", "r.model_id=:id", ModelingSupport.of("id", id));
+        if (references > 0) throw ModelingSupport.conflict("模型有物化记录，不能删除");
+        ModelingSupport.retire(jdbc, principal, "dp_model_column", "model_id=:id", ModelingSupport.of("id", id));
+        ModelingSupport.retire(jdbc, principal, "dp_model", "id=:id", ModelingSupport.of("id", id));
+    }
+
     /** The models placed in a business category, for that category's detail. */
     public List<ModelRef> ofBusinessCategory(Principal principal, long categoryId) {
         principal.require("dp:businesscategory:query");

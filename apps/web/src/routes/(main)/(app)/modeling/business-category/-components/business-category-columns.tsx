@@ -10,6 +10,7 @@ import { usePermission } from '@/hooks/use-permission'
 import type { BusinessCategory } from '@/lib/api/modeling'
 import type { DataTableFeatures } from '@/lib/data-table-features'
 import { cn } from 'cn'
+import { deleteColumn } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 export const BUSINESS_CATEGORY_COLUMN_LABELS: Record<string, string> = {
   code: '层级编码',
@@ -149,5 +150,6 @@ export const BUSINESS_CATEGORY_COLUMNS: ColumnDef<DataTableFeatures, BusinessCat
   { accessorKey: 'ownerUserId', header: '负责人', cell: OwnerCell },
   { accessorKey: 'description', header: '描述', cell: TextCell },
   { accessorKey: 'validFlag', header: '状态', cell: StatusCell },
-  { id: 'actions', header: () => <div className="text-center">操作</div>, enableHiding: false, cell: ActionsCell }
+  { id: 'actions', header: () => <div className="text-center">操作</div>, enableHiding: false, cell: ActionsCell },
+  deleteColumn<BusinessCategory>()
 ]

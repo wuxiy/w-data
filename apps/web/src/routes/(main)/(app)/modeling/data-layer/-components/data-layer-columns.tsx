@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import type { DataLayer, DataLayerCategory } from '@/lib/api/modeling'
 import { dataLayerCategoryLabels } from '@/lib/api/modeling'
 import type { DataTableFeatures } from '@/lib/data-table-features'
+import { deleteColumn } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 export const DATA_LAYER_COLUMN_LABELS: Record<string, string> = {
   engName: '英文缩写',
@@ -162,5 +163,6 @@ export const DATA_LAYER_COLUMNS: ColumnDef<DataTableFeatures, DataLayer>[] = [
     header: '操作',
     enableHiding: false,
     cell: ActionsCell
-  }
+  },
+  deleteColumn<DataLayer>()
 ]

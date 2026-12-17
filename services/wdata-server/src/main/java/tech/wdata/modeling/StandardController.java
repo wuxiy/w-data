@@ -58,6 +58,12 @@ public class StandardController {
         return Result.ok(null);
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/standards/{id}")
+    public Result<Void> deleteStandard(HttpServletRequest request, @PathVariable("id") long id) {
+        service.delete(principal(request), id);
+        return Result.ok(null);
+    }
+
     @GetMapping("/standards/{id}/elements")
     public Result<List<ElementRef>> elements(HttpServletRequest request, @PathVariable("id") long id) {
         return Result.ok(service.elements(principal(request), id));

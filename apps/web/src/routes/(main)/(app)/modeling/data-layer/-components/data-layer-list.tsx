@@ -30,7 +30,8 @@ import {
   dataLayerCategoryLabels,
   listDataLayers,
   type DataLayer,
-  type DataLayerCategory
+  type DataLayerCategory,
+  deleteDataLayer
 } from '@/lib/api/modeling'
 import { reportError } from '@/lib/http'
 
@@ -42,6 +43,7 @@ import {
 } from './data-layer-columns'
 import { DataLayerForm } from './data-layer-form'
 import { DataLayerSpecification } from './data-layer-specification'
+import { ModelingDeleteProvider } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 const SKELETON_WIDTHS: Record<string, string> = {
   id: 'w-12',
@@ -204,7 +206,15 @@ export function DataLayerList() {
   )
 
   return (
-    <>
+    <ModelingDeleteProvider
+      spec={{
+        permission: 'dm:dataLayer:remove',
+        noun: '数仓分层',
+        remove: deleteDataLayer,
+        labelOf: (row: DataLayer) => row.name,
+        invalidate: [['modeling-data-layers'], ['modeling-layer-tree'], ['modeling-data-domains', 'options']]
+      }}
+    >
       <ListPageCard
         title="数仓分层"
         description="贴源、公共、应用三层数仓分层及其建表规范"
@@ -300,6 +310,6 @@ export function DataLayerList() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </ModelingDeleteProvider>
   )
 }

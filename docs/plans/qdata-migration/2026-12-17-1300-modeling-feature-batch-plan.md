@@ -154,7 +154,10 @@ Skill: `none`
   - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'Model*PostgresTest,*DiscoverPostgresTest,Module*Test,DdlTest,Doris*Exec*Test'` exit=0（Tests run: 80, Failures: 0, Errors: 0, Skipped: 0；其中物化状态机 6 例、语句生成 4 例、执行结果分类 5 例）；`bash scripts/isolated-doris-stack.sh --backend-tests 'ModelingMaterial*DorisLiveTest'` exit=0（真实 Doris 4 例）；`bash scripts/test-isolated-doris-stack.sh` exit=0（43 项）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test-compile` exit=0；`pnpm exec vite build`、`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check` 均 exit=0；`pnpm exec vitest run tests/modeling-api.test.ts` exit=0（13 项）。真实 Doris 抓到两处替身没露出的问题：物化记录插入时模型编号按字符串绑定到 bigint 列，以及驱动报告的列类型不带精度与小数位（`DECIMAL`、`VARCHAR`），列核对改为用元数据里的长度与小数位拼回类型后再比。前几轮失败均为我方夹具与笔误（`--backend-tests` 的类名模式有 80 个字符上限、主题域缺必填的分层、只读账号连库都看不到）。
   - 留给下一片：切片 13 的引用保护要覆盖「有物化记录的模型不可删」；切片 14 的浏览器套件用运行器给的 `WDATA_E2E_DORIS_WRITER_*` 在界面上登记 Doris 数据源并走通发布。
   自检：`bash /scripts/isolated-doris-stack.sh --backend-tests '<物化用例模式>'` 加纯单测。
-- [ ] Add: 切片 13 — 删除与引用保护（所有者 2026-12-17 批准）：各实体的删除端点与删除按钮，逻辑删除加引用保护，引用保护的每一条都有用例。
+- [x] Add: 删除与引用保护（所有者 2026-12-17 批准）：各实体的删除端点与删除按钮，逻辑删除加引用保护，引用保护的每一条都有用例。
+  - 做了什么：九个 `DELETE` 端点（数仓分层、主题域、数据分域、业务分类、类目、数据元、标准、模型、模型字段），一律逻辑删除，各要自己的 `remove` 权限；引用保护只数本租户未删除的行，被引用时返回 409 并在信息里点名引用方；分层带走规范、数据元带走代码 / 映射 / 规则关联 / 资产关联、模型带走字段、业务分类带走与数据分域的关联行；启用中的业务分类不可删（与 qData 页面一致）；已发布或有物化记录的模型不可删字段、有物化记录的模型不可删。前端用共享的删除列与确认对话框（`delete-confirm.tsx`），八个列表页各包一层 `ModelingDeleteProvider`，字段页签打开删除。
+  - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'Model*PostgresTest,*DiscoverPostgresTest,Module*Test,DdlTest,Doris*Exec*Test'` exit=0（Tests run: 83, Failures: 0, Errors: 0, Skipped: 0；其中删除保护 3 例）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test-compile` exit=0；`pnpm exec vite build`、`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check` 均 exit=0；`pnpm exec vitest run tests/modeling-api.test.ts` exit=0（14 项）。用例抓到并修掉一个真实缺陷：引用计数的 SQL 起初没带租户条件，会去数别的租户的引用（宁可错拒、不泄露数据，但仍是错的）。前几轮失败是我方夹具与笔误（权限集缺项、子类目那条期望写反、关联表没有删除标记列）。
+  - 留给下一片：切片 14 的浏览器套件走一遍删除；物化记录的删除不在本批。
 
 ## Phase 5 — 批次收尾
 
@@ -194,6 +197,8 @@ Exit Criteria:
 - 决定记录（切片 10）：qData 表里不迁的列——模型的 `table_case`（按分层规范生成表名建议的下拉，w-data 不做）、字段表的 `authority_dept`（权威部门）；`nullable_flag` 实际记录「是否必填」，w-data 的列名改为 `required_flag`。模型编码在租户内唯一、字段名称在模型内唯一（qData 没有这两条约束）。qData 的两个菜单指向同一页面，w-data 合为一个入口，字段的按钮权限沿用 qData 的权限串。业务分类与主题域的层级编码在模型上各存一份快照。
 
 - 决定记录（切片 11、12）：qData 物化记录表里不迁的列——`datasource_type`（w-data 只支持 Doris）、`asset_id`、`valid_flag`（状态已经说明一切）、`release_mode`（只有手动发布）。建表语句是重复键表、按首列哈希分桶一个桶、单副本；默认值不进语句；主键列在最前并作为键，没有主键时取第一个启用的字段。结果未知的判定只认驱动明确报告的超时与发送后的连接异常，其余数据库错误都记「失败」（Doris 的建表对客户端是原子的）。数据源域对建表语句的防护：恰一条 `CREATE TABLE`、库名必须等于数据源登记的库、去掉注释后不得含建表以外的关键字。失败原因里的「没有建表权限」「目标表已存在」除了错误代码还按驱动文本识别，但文本本身不出数据源域。隔离运行器多建两个账号：`wi18_writer`（`wi18_modeling` 库的建表与查询）与 `wi18_viewer`（只读），环境变量前缀 `WDATA_E2E_DORIS_WRITER_`、`WDATA_E2E_DORIS_VIEWER_`。
+
+- 决定记录（切片 13）：引用保护只数本租户未删除的行；业务分类与数据分域的关联行随业务分类删除（关联表没有删除标记列，与修改时整体替换同一做法）；启用中的业务分类不可删（qData 页面的规则，引用检查在前）；有物化记录的模型不可删、已发布或有物化记录的模型不可删字段；物化记录本身不提供删除（保留为历史）。
 
 ## Draft Review Record
 

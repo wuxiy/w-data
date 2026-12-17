@@ -5,6 +5,7 @@ import { usePermission } from '@/hooks/use-permission'
 import {
   addModelColumn,
   dataElementColumnTypes,
+  deleteModelColumn,
   listDataElements,
   listModelColumns,
   updateModelColumn,
@@ -69,10 +70,11 @@ function formOf(row: ModelColumn): ColumnForm {
   }
 }
 
-/** The columns of one model. Deleting a column arrives with the delete-and-protect slice; the status is edited in the form. */
+/** The columns of one model. A column may be deleted only while the model is unpublished and never materialized; the server enforces it. */
 export function ModelColumnTab({ modelId, canEdit }: { readonly modelId: string; readonly canEdit: boolean }) {
   const { hasPermission } = usePermission()
   const canListElements = hasPermission('dp:dataElem:list')
+  const canRemove = hasPermission('dp:model:modelcolumn:remove')
   const columns = useQuery({
     queryKey: ['modeling-model-columns', modelId],
     queryFn: ({ signal }) => listModelColumns(modelId, signal)
@@ -139,7 +141,7 @@ export function ModelColumnTab({ modelId, canEdit }: { readonly modelId: string;
       describe={row => `字段「${row.engName}」`}
       formOf={formOf}
       canEdit={canEdit}
-      canRemove={false}
+      canRemove={canRemove}
       addLabel="新增字段"
       noun="字段"
       queryKey={['modeling-model-columns', modelId]}
@@ -180,6 +182,7 @@ export function ModelColumnTab({ modelId, canEdit }: { readonly modelId: string;
           remark: form.remark || null
         })
       }
+      onRemove={id => deleteModelColumn(modelId, id)}
     />
   )
 }

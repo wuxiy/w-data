@@ -33,7 +33,8 @@ import {
   type Category,
   type DataElement,
   type DataElementListQuery,
-  type DataElementType
+  type DataElementType,
+  deleteDataElement
 } from '@/lib/api/modeling'
 import { reportError } from '@/lib/http'
 
@@ -45,6 +46,7 @@ import {
 } from './data-element-columns'
 import { DataElementDetail } from './data-element-detail'
 import { DataElementForm } from './data-element-form'
+import { ModelingDeleteProvider } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 const SKELETON_WIDTHS: Record<string, string> = {
   id: 'w-12',
@@ -193,7 +195,15 @@ export function DataElementList() {
   ) : null
 
   return (
-    <>
+    <ModelingDeleteProvider
+      spec={{
+        permission: 'dp:dataElem:remove',
+        noun: '数据元',
+        remove: deleteDataElement,
+        labelOf: (row: DataElement) => row.name,
+        invalidate: [['modeling-data-elements'], ['modeling-models', 'options'], ['modeling-standards', 'options']]
+      }}
+    >
       <div className="flex items-start gap-4">
         {canSeeCategories ? (
           <CategoryTreePanel
@@ -349,6 +359,6 @@ export function DataElementList() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </ModelingDeleteProvider>
   )
 }

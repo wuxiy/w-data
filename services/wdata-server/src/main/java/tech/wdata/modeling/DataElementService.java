@@ -176,6 +176,23 @@ public class DataElementService {
         }
     }
 
+    /**
+     * Logical delete; refused while a model column refers to the element. Its dictionary, mappings,
+     * rule relations and asset relations are retired with it.
+     */
+    @Transactional
+    public void delete(Principal principal, long id) {
+        principal.require("dp:dataElem:remove");
+        find(principal, id);
+        long references = ModelingSupport.active(jdbc, principal, "dp_model_column", "c", "c.data_elem_id=:id", ModelingSupport.of("id", id));
+        if (references > 0) throw ModelingSupport.conflict("数据元被模型字段关联，不能删除");
+        for (String table : List.of("dp_data_elem_code", "dp_code_map", "dp_data_elem_rule_rel",
+                "dp_data_elem_asset_rel")) {
+            ModelingSupport.retire(jdbc, principal, table, "data_element_id=:id", ModelingSupport.of("id", id));
+        }
+        ModelingSupport.retire(jdbc, principal, "dp_data_elem", "id=:id", ModelingSupport.of("id", id));
+    }
+
     /** The standard a new reference names must exist; no reference is fine. */
     private Long documentOf(Principal principal, String documentId) {
         if (documentId == null || documentId.isBlank()) return null;

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { usePermission } from '@/hooks/use-permission'
 import { standardStatusLabels, standardTypeLabels, type Standard } from '@/lib/api/modeling'
 import type { DataTableFeatures } from '@/lib/data-table-features'
+import { deleteColumn } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 export const STANDARD_COLUMN_LABELS: Record<string, string> = {
   type: '类型',
@@ -102,5 +103,6 @@ export const STANDARD_COLUMNS: ColumnDef<DataTableFeatures, Standard>[] = [
   { accessorKey: 'abolitionDate', header: '废止日期', cell: TextCell },
   { accessorKey: 'fileUrl', header: '文件', cell: FileCell },
   { accessorKey: 'remark', header: '备注', cell: TextCell },
-  { id: 'actions', header: '操作', enableHiding: false, cell: ActionsCell }
+  { id: 'actions', header: '操作', enableHiding: false, cell: ActionsCell },
+  deleteColumn<Standard>()
 ]

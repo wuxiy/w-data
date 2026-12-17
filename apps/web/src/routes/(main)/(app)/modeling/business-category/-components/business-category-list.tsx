@@ -23,7 +23,12 @@ import { toast } from '@/components/ui/toast'
 import { useFullscreenTransition } from '@/hooks/use-fullscreen-transition'
 import { usePermission } from '@/hooks/use-permission'
 import { DIRECTORY_PERMISSIONS, lookupPeople } from '@/lib/api/project'
-import { changeBusinessCategoryStatus, getBusinessCategoryTree, type BusinessCategory } from '@/lib/api/modeling'
+import {
+  changeBusinessCategoryStatus,
+  getBusinessCategoryTree,
+  type BusinessCategory,
+  deleteBusinessCategory
+} from '@/lib/api/modeling'
 import { dataTableFeatures } from '@/lib/data-table-features'
 import { reportError } from '@/lib/http'
 
@@ -35,6 +40,7 @@ import {
 } from './business-category-columns'
 import { BusinessCategoryDetail } from './business-category-detail'
 import { BusinessCategoryForm } from './business-category-form'
+import { ModelingDeleteProvider } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 const EMPTY_TREE: BusinessCategory[] = []
 
@@ -179,7 +185,15 @@ export function BusinessCategoryList() {
   ) : null
 
   return (
-    <>
+    <ModelingDeleteProvider
+      spec={{
+        permission: 'dm:businesscategory:remove',
+        noun: '业务分类',
+        remove: deleteBusinessCategory,
+        labelOf: (row: BusinessCategory) => row.name,
+        invalidate: [['modeling-business-categories'], ['modeling-models', 'options']]
+      }}
+    >
       <ListPageCard
         title="业务分类"
         description="按业务对象划分的层级分类，可关联数据分域，供逻辑模型引用"
@@ -291,6 +305,6 @@ export function BusinessCategoryList() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </ModelingDeleteProvider>
   )
 }

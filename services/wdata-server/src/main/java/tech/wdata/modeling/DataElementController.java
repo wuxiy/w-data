@@ -78,6 +78,12 @@ public class DataElementController {
         return Result.ok(null);
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/data-elements/{id}")
+    public Result<Void> deleteDataElement(HttpServletRequest request, @PathVariable("id") long id) {
+        elements.delete(principal(request), id);
+        return Result.ok(null);
+    }
+
     @GetMapping("/data-elements/{id}/codes")
     public Result<List<CodeRow>> codes(HttpServletRequest request, @PathVariable("id") long id) {
         return Result.ok(codes.codes(principal(request), id));

@@ -56,6 +56,12 @@ public class BusinessCategoryController {
         return Result.ok(null);
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/business-categories/{id}")
+    public Result<Void> deleteBusinessCategory(HttpServletRequest request, @PathVariable("id") long id) {
+        service.delete(principal(request), id);
+        return Result.ok(null);
+    }
+
     private static Principal principal(HttpServletRequest request) {
         return (Principal) request.getAttribute(IdentityFilter.PRINCIPAL);
     }

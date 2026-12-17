@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch'
 import { usePermission } from '@/hooks/use-permission'
 import { dataElementTypeLabels, type DataElement } from '@/lib/api/modeling'
 import type { DataTableFeatures } from '@/lib/data-table-features'
+import { deleteColumn } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 export const DATA_ELEMENT_COLUMN_LABELS: Record<string, string> = {
   engName: '英文名称',
@@ -97,5 +98,6 @@ export const DATA_ELEMENT_COLUMNS: ColumnDef<DataTableFeatures, DataElement>[] =
   { accessorKey: 'status', header: '状态', cell: StatusCell },
   { accessorKey: 'remark', header: '备注', cell: TextCell },
   { accessorKey: 'createTime', header: '创建时间', cell: TimeCell },
-  { id: 'actions', header: '操作', enableHiding: false, cell: ActionsCell }
+  { id: 'actions', header: '操作', enableHiding: false, cell: ActionsCell },
+  deleteColumn<DataElement>()
 ]

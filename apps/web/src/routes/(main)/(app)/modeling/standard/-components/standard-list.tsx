@@ -19,12 +19,14 @@ import {
   standardTypeLabels,
   type Standard,
   type StandardListQuery,
-  type StandardType
+  type StandardType,
+  deleteStandard
 } from '@/lib/api/modeling'
 
 import { STANDARD_COLUMNS, STANDARD_COLUMN_LABELS, StandardTableContext } from './standard-columns'
 import { StandardDetail } from './standard-detail'
 import { StandardForm } from './standard-form'
+import { ModelingDeleteProvider } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 const SKELETON_WIDTHS: Record<string, string> = {
   id: 'w-12',
@@ -130,7 +132,20 @@ export function StandardList() {
   ) : null
 
   return (
-    <>
+    <ModelingDeleteProvider
+      spec={{
+        permission: 'dp:document:remove',
+        noun: '标准',
+        remove: deleteStandard,
+        labelOf: (row: Standard) => row.code,
+        invalidate: [
+          ['modeling-standards'],
+          ['modeling-standards', 'options'],
+          ['modeling-standard-elements'],
+          ['modeling-standard-models']
+        ]
+      }}
+    >
       <ListPageCard
         title="标准登记"
         description="国家、行业、地方、团体四类标准登记在一处，数据元可以引用它们"
@@ -226,6 +241,6 @@ export function StandardList() {
         <StandardForm standard={formTarget.standard} categories={categories} onClose={() => setFormTarget(null)} />
       )}
       {detailId && <StandardDetail standardId={detailId} onClose={() => setDetailId(null)} />}
-    </>
+    </ModelingDeleteProvider>
   )
 }

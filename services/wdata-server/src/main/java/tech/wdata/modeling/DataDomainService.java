@@ -119,6 +119,22 @@ public class DataDomainService {
             ModelingSupport.args(principal).addValue("id", id).addValue("valid", input.validFlag()));
     }
 
+    /** Logical delete; refused while business categories relate to it or a model sits in it. */
+    @Transactional
+    public void delete(Principal principal, long id) {
+        principal.require("dm:dataDomain:remove");
+        if (ModelingSupport.active(jdbc, principal, "dm_data_domain", "d", "d.id=:id", ModelingSupport.of("id", id)) != 1) {
+            throw ModelingSupport.notFound(NOT_FOUND);
+        }
+        // The relation table holds links, not records: it has no delete flag to honour.
+        Long links = jdbc.queryForObject("SELECT count(*) FROM dm_business_domain_rel r WHERE r.tenant_id=:tenant "
+            + "AND r.data_domain_id=:id", ModelingSupport.args(principal).addValue("id", id), Long.class);
+        long references = (links == null ? 0 : links)
+            + ModelingSupport.active(jdbc, principal, "dp_model", "m", "m.data_domain_id=:id", ModelingSupport.of("id", id));
+        if (references > 0) throw ModelingSupport.conflict("数据分域被业务分类关联或被模型引用，不能删除");
+        ModelingSupport.retire(jdbc, principal, "dm_data_domain", "id=:id", ModelingSupport.of("id", id));
+    }
+
     private static MapSqlParameterSource values(Principal principal, DataDomainInput input, long owner) {
         return ModelingSupport.args(principal)
             .addValue("name", input.name().trim())

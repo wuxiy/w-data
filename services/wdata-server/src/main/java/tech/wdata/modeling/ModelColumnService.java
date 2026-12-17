@@ -98,6 +98,22 @@ public class ModelColumnService {
         }
     }
 
+    /**
+     * Logical delete of one column; refused once the model is published or has a materialization record,
+     * because the table those produced was built from its columns.
+     */
+    @Transactional
+    public void delete(Principal principal, long modelId, long columnId) {
+        principal.require("dp:model:modelcolumn:remove");
+        requireModel(principal, modelId);
+        requireColumn(principal, modelId, columnId);
+        long frozen = ModelingSupport.active(jdbc, principal, "dp_model", "m", "m.id=:model AND m.status='1'", ModelingSupport.of("model", modelId))
+            + ModelingSupport.active(jdbc, principal, "dp_model_materialized", "r", "r.model_id=:model", ModelingSupport.of("model", modelId));
+        if (frozen > 0) throw ModelingSupport.conflict("已发布或已有物化记录的模型不能删除字段");
+        ModelingSupport.retire(jdbc, principal, "dp_model_column", "id=:column",
+            ModelingSupport.of("column", columnId));
+    }
+
     private void requireModel(Principal principal, long modelId) {
         Integer count = jdbc.queryForObject("SELECT count(*) FROM dp_model WHERE tenant_id=:tenant AND id=:model "
             + "AND del_flag='0'", ModelingSupport.args(principal).addValue("model", modelId), Integer.class);

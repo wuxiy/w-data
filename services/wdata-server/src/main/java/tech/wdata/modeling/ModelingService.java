@@ -378,6 +378,30 @@ public class ModelingService {
         }
     }
 
+    /** Logical delete; refused while a theme domain or a model sits on the layer. */
+    @Transactional
+    public void deleteLayer(Principal principal, long id) {
+        principal.require("dm:dataLayer:remove");
+        requireLayer(principal, id);
+        long references = ModelingSupport.active(jdbc, principal, "dm_theme_domain", "t", "t.data_layer_id=:id", ModelingSupport.of("id", id))
+            + ModelingSupport.active(jdbc, principal, "dp_model", "m", "m.data_layer_id=:id", ModelingSupport.of("id", id));
+        if (references > 0) throw conflict("数仓分层被主题域或模型引用，不能删除");
+        ModelingSupport.retire(jdbc, principal, "dm_data_layer_specification", "data_layer_id=:id",
+            ModelingSupport.of("id", id));
+        ModelingSupport.retire(jdbc, principal, "dm_data_layer", "id=:id", ModelingSupport.of("id", id));
+    }
+
+    /** Logical delete; refused while the theme has children or a model sits on it. */
+    @Transactional
+    public void deleteTheme(Principal principal, long id) {
+        principal.require("dm:themeDomain:remove");
+        requireTheme(principal, id);
+        long references = ModelingSupport.active(jdbc, principal, "dm_theme_domain", "t", "t.parent_id=:id", ModelingSupport.of("id", id))
+            + ModelingSupport.active(jdbc, principal, "dp_model", "m", "m.theme_domain_id=:id", ModelingSupport.of("id", id));
+        if (references > 0) throw conflict("主题域有下级或被模型引用，不能删除");
+        ModelingSupport.retire(jdbc, principal, "dm_theme_domain", "id=:id", ModelingSupport.of("id", id));
+    }
+
     private void requireLayer(Principal principal, long id) {
         Integer count = jdbc.queryForObject("SELECT count(*) FROM dm_data_layer "
             + "WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",

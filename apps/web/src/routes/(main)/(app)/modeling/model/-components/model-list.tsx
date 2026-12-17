@@ -33,13 +33,15 @@ import {
   type Category,
   type Model,
   type ModelListQuery,
-  type ModelTableType
+  type ModelTableType,
+  deleteModel
 } from '@/lib/api/modeling'
 import { reportError } from '@/lib/http'
 
 import { MODEL_COLUMNS, MODEL_COLUMN_LABELS, ModelTableContext } from './model-columns'
 import { ModelDetail } from './model-detail'
 import { ModelForm } from './model-form'
+import { ModelingDeleteProvider } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 const SKELETON_WIDTHS: Record<string, string> = {
   id: 'w-12',
@@ -175,7 +177,20 @@ export function ModelList() {
   ) : null
 
   return (
-    <>
+    <ModelingDeleteProvider
+      spec={{
+        permission: 'dp:model:remove',
+        noun: '模型',
+        remove: deleteModel,
+        labelOf: (row: Model) => row.modelName,
+        invalidate: [
+          ['modeling-models'],
+          ['modeling-models', 'options'],
+          ['modeling-business-category-models'],
+          ['modeling-standard-models']
+        ]
+      }}
+    >
       <div className="flex items-start gap-4">
         {canSeeCategories ? (
           <CategoryTreePanel
@@ -333,6 +348,6 @@ export function ModelList() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </ModelingDeleteProvider>
   )
 }

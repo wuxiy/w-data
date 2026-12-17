@@ -33,6 +33,7 @@ public class BusinessCategoryService {
     private static final String CODE_CLASH = "业务分类编码生成冲突，请重试";
     private static final String CYCLE = "上级业务分类不能选择自身或其后代";
     private static final String ENABLED = "请先停用业务分类再修改";
+    private static final String DISABLE_FIRST = "请先停用业务分类再删除";
     private static final String PARENT_DISABLED = "上级业务分类未启用，请先启用上级";
     private static final String DOMAIN_INVALID = "关联的数据分域无效";
     private static final String SELECT = "SELECT c.id, c.parent_id, c.code, c.name, c.eng_name, c.sort_order, "
@@ -153,6 +154,23 @@ public class BusinessCategoryService {
         if ("0".equals(input.validFlag())) {
             HierarchyCodes.disableDescendants(jdbc, principal, TABLE, id, current.code());
         }
+    }
+
+    /**
+     * Logical delete; refused while the category has children or a model is placed in it. Its relations
+     * to data domains are links, not records: they go with the category the same way an edit replaces them.
+     */
+    @Transactional
+    public void delete(Principal principal, long id) {
+        principal.require("dm:businesscategory:remove");
+        long references = ModelingSupport.active(jdbc, principal, "dm_business_category", "c", "c.parent_id=:id", ModelingSupport.of("id", id))
+            + ModelingSupport.active(jdbc, principal, "dp_model", "m", "m.business_category_id=:id", ModelingSupport.of("id", id));
+        if (references > 0) throw ModelingSupport.conflict("业务分类有下级或被模型引用，不能删除");
+        // qData keeps an enabled category read-only in its page, so it has to be disabled before it goes.
+        if ("1".equals(requireRow(principal, id).validFlag())) throw ModelingSupport.conflict(DISABLE_FIRST);
+        jdbc.update("DELETE FROM dm_business_domain_rel WHERE tenant_id=:tenant AND business_category_id=:id",
+            ModelingSupport.args(principal).addValue("id", id));
+        ModelingSupport.retire(jdbc, principal, "dm_business_category", "id=:id", ModelingSupport.of("id", id));
     }
 
     private record Row(long id, long parentId, String code, String validFlag) {}

@@ -76,6 +76,18 @@ public class ModelingController {
         return Result.ok(null);
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/data-layers/{id}")
+    public Result<Void> deleteDataLayer(HttpServletRequest request, @PathVariable("id") long id) {
+        service.deleteLayer(principal(request), id);
+        return Result.ok(null);
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/theme-domains/{id}")
+    public Result<Void> deleteThemeDomain(HttpServletRequest request, @PathVariable("id") long id) {
+        service.deleteTheme(principal(request), id);
+        return Result.ok(null);
+    }
+
     @GetMapping("/data-layers/tree")
     public Result<List<LayerTreeGroup>> dataLayerTree(HttpServletRequest request) {
         return Result.ok(service.layerTree(principal(request)));

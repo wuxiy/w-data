@@ -117,9 +117,26 @@ public class CategoryService {
         return false;
     }
 
+    /** Logical delete; refused while the category has children or data elements, standards or models sit in it. */
+    @Transactional
+    public void delete(Principal principal, long id) {
+        principal.require("dm:category:remove");
+        String code = codeOf(principal, id);
+        long references = ModelingSupport.active(jdbc, principal, "dm_category", "c", "c.parent_id=:id", ModelingSupport.of("id", id))
+            + ModelingSupport.active(jdbc, principal, "dp_data_elem", "e", "e.cat_code=:code", ModelingSupport.of("code", code))
+            + ModelingSupport.active(jdbc, principal, "dp_document", "d", "d.cat_code=:code", ModelingSupport.of("code", code))
+            + ModelingSupport.active(jdbc, principal, "dp_model", "m", "m.cat_code=:code", ModelingSupport.of("code", code));
+        if (references > 0) throw ModelingSupport.conflict("类目有下级，或被数据元、标准、模型引用，不能删除");
+        ModelingSupport.retire(jdbc, principal, "dm_category", "id=:id", ModelingSupport.of("id", id));
+    }
+
     private String codeOf(Principal principal, long id) {
-        return jdbc.queryForObject("SELECT code FROM dm_category WHERE tenant_id=:tenant AND id=:id "
-            + "AND del_flag='0'", ModelingSupport.args(principal).addValue("id", id), String.class);
+        try {
+            return jdbc.queryForObject("SELECT code FROM dm_category WHERE tenant_id=:tenant AND id=:id "
+                + "AND del_flag='0'", ModelingSupport.args(principal).addValue("id", id), String.class);
+        } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
+            throw ModelingSupport.notFound(NOT_FOUND);
+        }
     }
 
     private void requireRow(Principal principal, long id) {

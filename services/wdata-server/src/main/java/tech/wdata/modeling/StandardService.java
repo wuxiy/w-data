@@ -149,6 +149,17 @@ public class StandardService {
                 rs.getString("eng_name"), rs.getString("type"), rs.getString("status")));
     }
 
+    /** Logical delete; refused while data elements or models refer to the standard. */
+    @Transactional
+    public void delete(Principal principal, long id) {
+        principal.require("dp:document:remove");
+        find(principal, id);
+        long references = ModelingSupport.active(jdbc, principal, "dp_data_elem", "e", "e.document_id=:id", ModelingSupport.of("id", id))
+            + ModelingSupport.active(jdbc, principal, "dp_model", "m", "m.document_id=:id", ModelingSupport.of("id", id));
+        if (references > 0) throw ModelingSupport.conflict("标准被数据元或模型引用，不能删除");
+        ModelingSupport.retire(jdbc, principal, "dp_document", "id=:id", ModelingSupport.of("id", id));
+    }
+
     private Standard find(Principal principal, long id) {
         try {
             return jdbc.queryForObject(SELECT + " AND d.id=:id", ModelingSupport.args(principal).addValue("id", id),

@@ -22,7 +22,7 @@ import { TableToolbar } from '@/components/table-toolbar'
 import { toast } from '@/components/ui/toast'
 import { useFullscreenTransition } from '@/hooks/use-fullscreen-transition'
 import { usePermission } from '@/hooks/use-permission'
-import { changeCategoryStatus, getCategoryTree, type Category } from '@/lib/api/modeling'
+import { changeCategoryStatus, getCategoryTree, type Category, deleteCategory } from '@/lib/api/modeling'
 import { dataTableFeatures } from '@/lib/data-table-features'
 import { reportError } from '@/lib/http'
 
@@ -33,6 +33,7 @@ import {
   type CategoryTableContextValue
 } from './category-columns'
 import { CategoryForm } from './category-form'
+import { ModelingDeleteProvider } from '@/routes/(main)/(app)/modeling/-components/delete-confirm'
 
 const EMPTY_TREE: Category[] = []
 
@@ -146,7 +147,15 @@ export function CategoryList() {
   ) : null
 
   return (
-    <>
+    <ModelingDeleteProvider
+      spec={{
+        permission: 'dm:category:remove',
+        noun: '类目',
+        remove: deleteCategory,
+        labelOf: (row: Category) => row.name,
+        invalidate: [['modeling-categories']]
+      }}
+    >
       <ListPageCard
         title="类目管理"
         description="数据元、标准与逻辑模型共用的类目树，按类目编码引用"
@@ -257,6 +266,6 @@ export function CategoryList() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </ModelingDeleteProvider>
   )
 }

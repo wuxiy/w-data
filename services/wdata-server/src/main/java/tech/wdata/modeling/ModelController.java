@@ -101,6 +101,19 @@ public class ModelController {
         return Result.ok(null);
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/models/{id}")
+    public Result<Void> deleteModel(HttpServletRequest request, @PathVariable("id") long id) {
+        models.delete(principal(request), id);
+        return Result.ok(null);
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/models/{id}/columns/{columnId}")
+    public Result<Void> deleteColumn(HttpServletRequest request, @PathVariable("id") long id,
+        @PathVariable("columnId") long columnId) {
+        columns.delete(principal(request), id, columnId);
+        return Result.ok(null);
+    }
+
     /** The models placed in a business category, shown in that category's detail. */
     @GetMapping("/business-categories/{id}/models")
     public Result<List<ModelRef>> modelsOfBusinessCategory(HttpServletRequest request, @PathVariable("id") long id) {
