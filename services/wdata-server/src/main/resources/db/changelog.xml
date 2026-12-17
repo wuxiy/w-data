@@ -23,4 +23,7 @@
   <changeSet id="007-modeling-data-layer" author="wdata">
     <sqlFile path="db/migration/007-modeling-data-layer.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="008-modeling-theme-domain" author="wdata">
+    <sqlFile path="db/migration/008-modeling-theme-domain.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

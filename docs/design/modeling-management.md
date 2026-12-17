@@ -16,6 +16,14 @@
 
 修改 `PUT /wdata/modeling/data-layers/{id}` 要求 `dm:dataLayer:edit`，全部字段可改（含分类）；不存在或跨租户返回 404「数仓分层不存在或无权访问」。启停走 `PATCH /wdata/modeling/data-layers/{id}/status`（请求体 `{"validFlag":"0"|"1"}`，不合法值返回 400「表单字段无效，请检查后重试」），目标状态与当前相同时不写入、不更新审计时间并直接返回成功。分层规范按每层一条管理（部分唯一索引 `dm_data_layer_specification_active_layer_uq`）：查询 `GET /wdata/modeling/data-layers/{id}/specification` 要 `dm:dataLayer:query`，保存 `PUT` 要 `dm:dataLayer:edit`；表前缀与业务大类英文缩写 1..32（trim 后非空）、负责人核验同上、启停取 0 关闭 / 1 开启。qData 的规范是每层多条的列表管理（含独立的规范新增与删除端点），w-data 有意收敛为每层一条并随新增分层带出，差异已记入能力清单。删除端点与删除按钮随本批「删除与引用保护」切片实现，在此之前不提供删除入口。
 
+## 主题规划
+
+主题规划（表 `dm_theme_domain`）是一棵按租户管理的层级树，每个主题域带层级编码、名称、英文缩写、上级、所属数仓分层、负责人、描述与启停状态。树 `GET /wdata/modeling/theme-domains` 要求 `dm:themeDomain:list`，只返回本租户未删除的记录，按层级编码排序、子级挂在 `children` 里，并带所属分层的名称（分层已删除时为空）。
+
+层级编码沿用 qData 的规则：一级为 `A01`、`A02`…，下级在上级编码后追加 `A01`、`A02`…，末两位到 99 时字母顺延；编码由服务端派生，不接受表单输入。并发新增同一上级下的两个主题域可能派生出同一编码，由本租户有效记录上的唯一索引 `dm_theme_domain_active_code_uq` 拦下并返回 409「主题域编码生成冲突，请重试」。
+
+新增 `POST /wdata/modeling/theme-domains` 要求 `dm:themeDomain:add`：上级填 `0` 表示一级；上级与所属分层必须是本租户未删除的记录（分别返回 404「主题域不存在或无权访问」与 400「所属数仓分层无效」），负责人经身份服务核验，新增落为启用。修改 `PUT /wdata/modeling/theme-domains/{id}` 要求 `dm:themeDomain:edit`；上级可以改，但不能选自身或自己的后代（409「上级主题域不能选择自身或其后代」），换上级后该节点及其整个子树的层级编码按新上级重新派生，子级按创建先后顺序编号。启停走 `PATCH /wdata/modeling/theme-domains/{id}/status`：停用会同时停用全部下级；启用时上级必须已启用（否则 409「上级主题域未启用，请先启用上级」）；重新启用上级不会自动启用被级联停用的下级；目标状态与当前相同时不写入。表单上的「所属数仓分层」下拉来自 `GET /wdata/modeling/data-layers/tree`（要 `dm:dataLayer:list`，按贴源、公共、应用三类分组返回全部分层，供建模表单复用，已停用的分层在下拉里标出且不可选）。qData 1.6.11 的主题规划页面带导入、导出按钮，w-data 不迁移（见「范围」）；删除入口随本批「删除与引用保护」切片实现。
+
 ## 配置与权限
 
 - 一级菜单「数据建模」（路径 `/modeling`）与其名下页面、按钮权限登记在 Admin 覆盖层 `db/changelog/wdata/modeling-menu.sql`，菜单 id 从 `900000000000000030` 起；需在 Admin 的角色菜单管理中显式授予平台角色，新增权限不会自动授予普通角色。

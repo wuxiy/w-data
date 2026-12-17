@@ -98,7 +98,10 @@ Skill: `none`
   - 做了什么：迁移 `007-modeling-data-layer.sql`（两张表 + 租户内未删除名称唯一索引 + 每层一条有效规范的部分唯一索引，登记 changelog.xml）；后端分层列表（服务端分页、name/category 筛选、单列排序）、新增（同事务带出默认规范：负责人沿用、规范开启、前缀留空）、修改、启停（同值不写）、规范查询与保存（负责人经 IdentityClient 核验）；`ModelingDataLayerPostgresTest` 七个隔离 PostgreSQL 用例；菜单种子 `modeling-menu-002`（C 菜单 900000000000000031 与五个按钮，无导出/导入按钮）；前端 `/modeling/data-layer` 页面（列表、新增/修改抽屉、规范抽屉、人员目录降级），`PersonPicker` 上移到 `apps/web/src/components/` 供跨域复用；域文档、能力清单、feature-inventory、codebase-map 同步。
   - 自检：`mvn -q test -Dtest='ModuleBoundaryTest'` exit=0；`bash /scripts/isolated-doris-stack.sh --backend-tests 'ModuleBoundaryTest,ModelingDataLayerPostgresTest'` 首轮 exit=1（我方测试断言写错，修正测试），修正后 `bash /scripts/isolated-doris-stack.sh --backend-tests 'ModelingDataLayerPostgresTest'` exit=0（Tests run: 7, Failures: 0；同轮 ModuleBoundaryTest 在隔离环境 6/6）；`bash /scripts/verify-datasource-liquibase.sh` 前两轮 exit=1（切片 1 的截断点泛化遗留两处 005 状态假设，修正脚本），终轮 exit=0（29 断言五段全过）；`pnpm typecheck`、`pnpm lint`、`pnpm exec vitest run tests/modeling-api.test.ts`（2 项）、`pnpm fmt:check`、`pnpm build` 均 exit=0。
   - 留给下一片：切片 3 主题域用迁移 `008-modeling-theme-domain.sql`（已写好未提交），需要新增 `GET /wdata/modeling/data-layers/tree`（三类分组的层树，供「所属数仓分层」选择）；规范「每层一条」与 qData 每层多条的差异已记入能力清单，切片 13 的引用保护要覆盖「被模型引用的分层不可删」。
-- [ ] Add: 切片 3 — 主题规划。表 `dm_theme_domain`（菜单 2716 及按钮）：树（层级编码、上级）、所属数仓分层、负责人、启停。权限 `dm:themeDomain:*`。
+- [x] Add: 切片 3 — 主题规划。表 `dm_theme_domain`（菜单 2716 及按钮）：树（层级编码、上级）、所属数仓分层、负责人、启停。权限 `dm:themeDomain:*`。
+  - 做了什么：迁移 `008-modeling-theme-domain.sql`（`dm_theme_domain`，租户内有效记录的层级编码唯一索引）；`/wdata/modeling/theme-domains` 的树、新增、修改、启停——层级编码按 qData 规则由服务端派生，换上级时整棵子树重编码，停用级联到全部下级、启用要求上级已启用，上级与所属分层先校验存在；`/wdata/modeling/data-layers/tree` 按三类分组返回分层供建模表单复用；菜单种子 `modeling-menu-003`；前端 `/modeling/theme-domain` 树表页面（搜索、展开全部、新增与添加下级抽屉、启停确认）；域文档、能力清单与 feature-inventory 同步。执行者被额度切断时留下的服务代码由协调者补齐端点、并发编码冲突的处理与测试。
+  - 自检：`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test -Dtest='ModuleBoundaryTest'` 未单跑；`bash scripts/isolated-doris-stack.sh --backend-tests 'Modeling*PostgresTest,ModuleBoundaryTest'` 首轮 exit=1（测试代码里把 void 调用喂给 `Supplier`，编译不过，改用自定义函数式接口），第二轮 exit=2（Doris 合成对象初始化的瞬态 `ERROR 1105`，与本片无关），第三轮 exit=0（Tests run: 20, Failures: 0, Errors: 0, Skipped: 0）；`pnpm exec vite build` exit=0（重新生成路由树）；`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check` 均 exit=0；`pnpm exec vitest run tests/modeling-api.test.ts` exit=0（4 项）。
+  - 留给下一片：数据分域、类目与业务分类的树表页面可以照 `theme-domain` 的列定义与表单写；`ModelingService` 已有分层与主题域两组方法，再往里加会更难读，从切片 4 起每个实体单独一个 Service 与 Controller；删除入口留给切片 13，引用保护要覆盖「被模型引用的主题域不可删」。
 - [ ] Add: 切片 4 — 数据分域。表 `dm_data_domain`（菜单 2695 及按钮）：列表、新增与修改对话框、启停。权限 `dm:dataDomain:*`。
 - [ ] Add: 切片 5 — 简单类目。建模域内的类目表（编码、名称、上级、排序、启停）与「类目管理」页（权限 `dm:category:*`，菜单为本域新增，不在 qData 种子里），以及供其他表单使用的类目树选择。
 - [ ] Add: 切片 6 — 业务分类与分类-域关联。表 `dm_business_category` 与 `dm_business_domain_rel`（菜单 2750 及按钮）：树（名称、英文缩写、上级、负责人）、详情（基本信息、关联的数据分域、名下模型）。权限 `dm:businesscategory:*`。
@@ -150,6 +153,9 @@ Exit Criteria:
 - 决定记录（切片 1）：「新增分层时按 qData 的规则带出默认规范」落为——w-data 建层数据流在创建分层时按 qData 规范表单的默认值（负责人沿用分层负责人、状态取规范列默认 `1` 开启）同事务带出一条默认规范；规范按每层一条管理（详情对话框查看与修改），不再提供 qData 的每层多条规范列表与规范独立增删。qData 1.6.11 的分层页面本身没有分层新增入口（其树来自字典加既有行），w-data 的分层新增对话框是本批补齐的能力。
 - 协调者记录（2026-12-17）：所有者定了物化凭据（方案甲，原话「用默认的已登记的数据源凭据」，见「批次决定」），派发说明里「做到切片 10 之后停下」的停下点取消。
 - 协调者记录（2026-12-17，执行中断与收尾）：执行者在整理切片 2 的提交时被模型每周 / 月度使用上限打断（错误 1310，限额 2026-12-19 23:58:39 重置，不是 5 小时上限）。中断时的真实状态：切片 1 已提交；切片 2 已实现、自检并写了小结但未提交——它已用 `git add -A` 把切片 3 的部分内容混进暂存区，正在把三个共享文件的暂存拆成切片 2 的纯状态，工作树里 `ModelingModels.java` 被剥到一半（类末尾多出两个右花括号，编译不过）。协调者只读核对后收尾：去掉多余括号，`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test -Dtest='ModuleBoundaryTest'` exit=0，`bash scripts/isolated-doris-stack.sh --backend-tests 'ModelingDataLayerPostgresTest,ModuleBoundaryTest'` exit=0（Tests run: 13, Failures: 0, Errors: 0, Skipped: 0），从执行者的暂存状态完成切片 2 的提交 `d77c85f`（前端各键未由协调者重跑，沿用小结里执行者的记录）。切片 3 的在途工作——迁移 `008-modeling-theme-domain.sql`、变更集登记、主题域的服务与模型代码——恢复为工作树里的未暂存改动，`mvn -q compile` exit=0，没有测试、没有自检、没有页面，待续做；测试代码尚未随编译核对。切片 3 之后未开始。
+- Previous executor: s-batchA-exec-01
+- Executor: s-batchA-coord-exec
+- 协调者记录（2026-12-17，所有者原话「乙」）：执行者被每周 / 月度上限切断后，所有者选择由协调者直接接着做——协调者作为执行者（句柄 `s-batchA-coord-exec`）从切片 3 起按同一份批次单逐片实现、自检、本地提交与勾选；独立性由批次末的一位独立审计者保证（与两位执行者及评审者都不同），审计须等额度重置（2026-12-19 23:58:39）之后进行。
 
 ## Draft Review Record
 

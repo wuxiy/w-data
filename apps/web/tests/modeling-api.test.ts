@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { listDataLayers } from '@/lib/api/modeling'
+import { changeThemeDomainStatus, getLayerTree, getThemeDomainTree, listDataLayers } from '@/lib/api/modeling'
 import { setForbiddenHandler } from '@/lib/http'
 
 afterEach(() => {
@@ -33,5 +33,32 @@ describe('modeling data-layer list requests', () => {
 
     await expect(listDataLayers({ page: 1, size: 10 })).rejects.toMatchObject({ status: 403, message: '没有操作权限' })
     expect(forbidden).not.toHaveBeenCalled()
+  })
+})
+
+describe('modeling theme-domain requests', () => {
+  it('loads the theme tree and the layer tree from their own endpoints', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () => Response.json({ success: true, code: '0', msg: '成功', data: [] }))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(getThemeDomainTree()).resolves.toEqual([])
+    await expect(getLayerTree()).resolves.toEqual([])
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/modeling/theme-domains')
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/modeling/data-layers/tree')
+  })
+
+  it('encodes the node id and the flag on the status request', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () => Response.json({ success: true, code: '0', msg: '成功', data: null }))
+    vi.stubGlobal('fetch', fetch)
+
+    await changeThemeDomainStatus('12', '0')
+    const [url, init] = fetch.mock.calls[0]
+    expect(String(url)).toBe('/wdata/modeling/theme-domains/12/status')
+    expect(init?.method).toBe('PATCH')
+    expect(JSON.parse(String(init?.body))).toEqual({ validFlag: '0' })
   })
 })

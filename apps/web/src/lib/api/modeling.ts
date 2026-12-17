@@ -95,3 +95,69 @@ export function getDataLayerSpecification(id: string, signal?: AbortSignal) {
 export function updateDataLayerSpecification(id: string, input: DataLayerSpecificationInput) {
   return http.put<void>(`/wdata/modeling/data-layers/${encodeURIComponent(id)}/specification`, input, modelingRequest)
 }
+
+export type DataLayerTreeItem = {
+  id: string
+  name: string
+  engName: string
+  validFlag: '0' | '1'
+}
+
+export type DataLayerTreeGroup = {
+  category: DataLayerCategory
+  label: string
+  layers: DataLayerTreeItem[]
+}
+
+export function getLayerTree(signal?: AbortSignal) {
+  return http.get<DataLayerTreeGroup[]>('/wdata/modeling/data-layers/tree', { ...modelingRequest, signal })
+}
+
+export type ThemeDomainInput = {
+  name: string
+  engName: string
+  parentId: string
+  dataLayerId: string
+  ownerUserId: string
+  description: string | null
+  remark: string | null
+}
+
+export type ThemeDomain = {
+  id: string
+  parentId: string
+  code: string
+  name: string
+  engName: string
+  dataLayerId: string
+  dataLayerName: string | null
+  ownerUserId: string
+  description: string | null
+  validFlag: '0' | '1'
+  remark: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+  children: ThemeDomain[]
+}
+
+export function getThemeDomainTree(signal?: AbortSignal) {
+  return http.get<ThemeDomain[]>('/wdata/modeling/theme-domains', { ...modelingRequest, signal })
+}
+
+export function createThemeDomain(input: ThemeDomainInput) {
+  return http.post<{ id: string }>('/wdata/modeling/theme-domains', input, modelingRequest)
+}
+
+export function updateThemeDomain(id: string, input: ThemeDomainInput) {
+  return http.put<void>(`/wdata/modeling/theme-domains/${encodeURIComponent(id)}`, input, modelingRequest)
+}
+
+export function changeThemeDomainStatus(id: string, validFlag: '0' | '1') {
+  return http.patch<void>(
+    `/wdata/modeling/theme-domains/${encodeURIComponent(id)}/status`,
+    { validFlag },
+    { ...modelingRequest, silent: true }
+  )
+}

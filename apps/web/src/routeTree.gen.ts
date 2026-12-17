@@ -24,6 +24,7 @@ import { Route as mainappDashboardAnalysisRouteRouteImport } from './routes/(mai
 import { Route as mainappDashboardProfileRouteRouteImport } from './routes/(main)/(app)/dashboard/profile/route'
 import { Route as mainappDashboardWorkplaceRouteRouteImport } from './routes/(main)/(app)/dashboard/workplace/route'
 import { Route as mainappModelingDataLayerRouteRouteImport } from './routes/(main)/(app)/modeling/data-layer/route'
+import { Route as mainappModelingThemeDomainRouteRouteImport } from './routes/(main)/(app)/modeling/theme-domain/route'
 import { Route as mainappMonitorLogRouteRouteImport } from './routes/(main)/(app)/monitor/log/route'
 import { Route as mainappMonitorOnlineRouteRouteImport } from './routes/(main)/(app)/monitor/online/route'
 import { Route as mainappOpenAppRouteRouteImport } from './routes/(main)/(app)/open/app/route'
@@ -120,6 +121,12 @@ const mainappModelingDataLayerRouteRoute =
   mainappModelingDataLayerRouteRouteImport.update({
     id: '/modeling/data-layer',
     path: '/modeling/data-layer',
+    getParentRoute: () => mainappRouteRoute,
+  } as any)
+const mainappModelingThemeDomainRouteRoute =
+  mainappModelingThemeDomainRouteRouteImport.update({
+    id: '/modeling/theme-domain',
+    path: '/modeling/theme-domain',
     getParentRoute: () => mainappRouteRoute,
   } as any)
 const mainappMonitorLogRouteRoute = mainappMonitorLogRouteRouteImport.update({
@@ -227,6 +234,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/profile': typeof mainappDashboardProfileRouteRoute
   '/dashboard/workplace': typeof mainappDashboardWorkplaceRouteRoute
   '/modeling/data-layer': typeof mainappModelingDataLayerRouteRoute
+  '/modeling/theme-domain': typeof mainappModelingThemeDomainRouteRoute
   '/monitor/log': typeof mainappMonitorLogRouteRoute
   '/monitor/online': typeof mainappMonitorOnlineRouteRoute
   '/open/app': typeof mainappOpenAppRouteRoute
@@ -260,6 +268,7 @@ export interface FileRoutesByTo {
   '/dashboard/profile': typeof mainappDashboardProfileRouteRoute
   '/dashboard/workplace': typeof mainappDashboardWorkplaceRouteRoute
   '/modeling/data-layer': typeof mainappModelingDataLayerRouteRoute
+  '/modeling/theme-domain': typeof mainappModelingThemeDomainRouteRoute
   '/monitor/log': typeof mainappMonitorLogRouteRoute
   '/monitor/online': typeof mainappMonitorOnlineRouteRoute
   '/open/app': typeof mainappOpenAppRouteRoute
@@ -295,6 +304,7 @@ export interface FileRoutesById {
   '/(main)/(app)/dashboard/profile': typeof mainappDashboardProfileRouteRoute
   '/(main)/(app)/dashboard/workplace': typeof mainappDashboardWorkplaceRouteRoute
   '/(main)/(app)/modeling/data-layer': typeof mainappModelingDataLayerRouteRoute
+  '/(main)/(app)/modeling/theme-domain': typeof mainappModelingThemeDomainRouteRoute
   '/(main)/(app)/monitor/log': typeof mainappMonitorLogRouteRoute
   '/(main)/(app)/monitor/online': typeof mainappMonitorOnlineRouteRoute
   '/(main)/(app)/open/app': typeof mainappOpenAppRouteRoute
@@ -330,6 +340,7 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/workplace'
     | '/modeling/data-layer'
+    | '/modeling/theme-domain'
     | '/monitor/log'
     | '/monitor/online'
     | '/open/app'
@@ -363,6 +374,7 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/workplace'
     | '/modeling/data-layer'
+    | '/modeling/theme-domain'
     | '/monitor/log'
     | '/monitor/online'
     | '/open/app'
@@ -397,6 +409,7 @@ export interface FileRouteTypes {
     | '/(main)/(app)/dashboard/profile'
     | '/(main)/(app)/dashboard/workplace'
     | '/(main)/(app)/modeling/data-layer'
+    | '/(main)/(app)/modeling/theme-domain'
     | '/(main)/(app)/monitor/log'
     | '/(main)/(app)/monitor/online'
     | '/(main)/(app)/open/app'
@@ -533,6 +546,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof mainappModelingDataLayerRouteRouteImport
       parentRoute: typeof mainappRouteRoute
     }
+    '/(main)/(app)/modeling/theme-domain': {
+      id: '/(main)/(app)/modeling/theme-domain'
+      path: '/modeling/theme-domain'
+      fullPath: '/modeling/theme-domain'
+      preLoaderRoute: typeof mainappModelingThemeDomainRouteRouteImport
+      parentRoute: typeof mainappRouteRoute
+    }
     '/(main)/(app)/monitor/log': {
       id: '/(main)/(app)/monitor/log'
       path: '/monitor/log'
@@ -663,6 +683,7 @@ interface mainappRouteRouteChildren {
   mainappDashboardProfileRouteRoute: typeof mainappDashboardProfileRouteRoute
   mainappDashboardWorkplaceRouteRoute: typeof mainappDashboardWorkplaceRouteRoute
   mainappModelingDataLayerRouteRoute: typeof mainappModelingDataLayerRouteRoute
+  mainappModelingThemeDomainRouteRoute: typeof mainappModelingThemeDomainRouteRoute
   mainappMonitorLogRouteRoute: typeof mainappMonitorLogRouteRoute
   mainappMonitorOnlineRouteRoute: typeof mainappMonitorOnlineRouteRoute
   mainappOpenAppRouteRoute: typeof mainappOpenAppRouteRoute
@@ -692,6 +713,7 @@ const mainappRouteRouteChildren: mainappRouteRouteChildren = {
   mainappDashboardProfileRouteRoute: mainappDashboardProfileRouteRoute,
   mainappDashboardWorkplaceRouteRoute: mainappDashboardWorkplaceRouteRoute,
   mainappModelingDataLayerRouteRoute: mainappModelingDataLayerRouteRoute,
+  mainappModelingThemeDomainRouteRoute: mainappModelingThemeDomainRouteRoute,
   mainappMonitorLogRouteRoute: mainappMonitorLogRouteRoute,
   mainappMonitorOnlineRouteRoute: mainappMonitorOnlineRouteRoute,
   mainappOpenAppRouteRoute: mainappOpenAppRouteRoute,

@@ -41,4 +41,21 @@ public final class ModelingModels {
 
     public record LayerQuery(String name, String category, int page, int size, String sort) {}
 
+    public record ThemeDomainInput(
+        @NotBlank @Size(max = 64) String name,
+        @NotBlank @Size(max = 32) String engName,
+        @NotBlank @Pattern(regexp = "[0-9]{1,19}") String parentId,
+        @NotBlank @Pattern(regexp = "[0-9]{1,19}") String dataLayerId,
+        @NotBlank @Pattern(regexp = "[0-9]{1,19}") String ownerUserId,
+        @Size(max = 1024) String description,
+        @Size(max = 1024) String remark) {}
+
+    public record ThemeDomain(String id, String parentId, String code, String name, String engName,
+        String dataLayerId, String dataLayerName, String ownerUserId, String description, String validFlag,
+        String remark, String createBy, Instant createTime, String updateBy, Instant updateTime,
+        List<ThemeDomain> children) {}
+
+    public record LayerTreeGroup(String category, String label, List<LayerTreeItem> layers) {}
+
+    public record LayerTreeItem(String id, String name, String engName, String validFlag) {}
 }

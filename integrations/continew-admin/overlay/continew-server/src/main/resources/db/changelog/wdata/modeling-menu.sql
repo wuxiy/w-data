@@ -18,3 +18,14 @@ VALUES
 (900000000000000036,'数仓分层删除',900000000000000031,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataLayer:remove',5,1,1,NOW());
 
 UPDATE sys_menu SET redirect='/modeling/data-layer' WHERE id=900000000000000030 AND redirect IS NULL;
+
+-- changeset wdata:modeling-menu-003
+-- qData menu 2716 (主题规划) and 2717-2722 (buttons). Export and import buttons are not seeded.
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000037,'主题规划',900000000000000030,2,'/modeling/theme-domain','ModelingThemeDomain',NULL,NULL,'network',false,false,false,NULL,2,1,1,NOW()),
+(900000000000000038,'主题规划列表',900000000000000037,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:themeDomain:list',1,1,1,NOW()),
+(900000000000000039,'主题规划查询',900000000000000037,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:themeDomain:query',2,1,1,NOW()),
+(900000000000000040,'主题规划新增',900000000000000037,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:themeDomain:add',3,1,1,NOW()),
+(900000000000000041,'主题规划修改',900000000000000037,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:themeDomain:edit',4,1,1,NOW()),
+(900000000000000042,'主题规划删除',900000000000000037,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:themeDomain:remove',5,1,1,NOW());

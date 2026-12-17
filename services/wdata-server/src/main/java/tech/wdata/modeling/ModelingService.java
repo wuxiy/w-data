@@ -19,9 +19,13 @@ import org.springframework.web.server.ResponseStatusException;
 import tech.wdata.modeling.ModelingModels.Layer;
 import tech.wdata.modeling.ModelingModels.LayerInput;
 import tech.wdata.modeling.ModelingModels.LayerQuery;
+import tech.wdata.modeling.ModelingModels.LayerTreeGroup;
+import tech.wdata.modeling.ModelingModels.LayerTreeItem;
 import tech.wdata.modeling.ModelingModels.Page;
 import tech.wdata.modeling.ModelingModels.Specification;
 import tech.wdata.modeling.ModelingModels.SpecificationInput;
+import tech.wdata.modeling.ModelingModels.ThemeDomain;
+import tech.wdata.modeling.ModelingModels.ThemeDomainInput;
 import tech.wdata.security.IdentityClient;
 import tech.wdata.security.IdentityClient.Principal;
 
@@ -30,6 +34,8 @@ import tech.wdata.security.IdentityClient.Principal;
 public class ModelingService {
     private static final String LAYER_NOT_FOUND = "数仓分层不存在或无权访问";
     private static final String SPEC_NOT_FOUND = "数仓分层规范不存在";
+    private static final String THEME_NOT_FOUND = "主题域不存在或无权访问";
+    private static final String THEME_LAYER_MISSING = "所属数仓分层无效";
     private static final Map<String, String> SORTS = Map.of(
         "id,asc", " ORDER BY l.id ASC",
         "id,desc", " ORDER BY l.id DESC",
@@ -179,6 +185,254 @@ public class ModelingService {
                 .addValue("status", input.status())
                 .addValue("description", blankToNull(input.description())));
         if (updated != 1) throw notFound(SPEC_NOT_FOUND);
+    }
+
+    /** Layer tree grouped by the three fixed categories, for pickers on modeling forms. */
+    public List<LayerTreeGroup> layerTree(Principal principal) {
+        principal.require("dm:dataLayer:list");
+        record Row(String category, LayerTreeItem item) {}
+        List<Row> rows = jdbc.query("SELECT category, id, name, eng_name, valid_flag FROM dm_data_layer "
+            + "WHERE tenant_id=:tenant AND del_flag='0' ORDER BY category, create_time, id",
+            args(principal), (rs, rowNum) -> new Row(rs.getString("category"), new LayerTreeItem(
+                Long.toString(rs.getLong("id")), rs.getString("name"), rs.getString("eng_name"),
+                rs.getString("valid_flag"))));
+        List<LayerTreeGroup> groups = new java.util.ArrayList<>();
+        Map<String, List<LayerTreeItem>> byCategory = new java.util.LinkedHashMap<>();
+        for (Row row : rows) {
+            byCategory.computeIfAbsent(row.category(), key -> new java.util.ArrayList<>()).add(row.item());
+        }
+        for (String category : List.of("1", "2", "3")) {
+            groups.add(new LayerTreeGroup(category, categoryLabel(category),
+                byCategory.getOrDefault(category, List.of())));
+        }
+        return groups;
+    }
+
+    private static String categoryLabel(String category) {
+        return switch (category) {
+            case "1" -> "贴源层";
+            case "2" -> "公共层";
+            default -> "应用层";
+        };
+    }
+
+    public List<ThemeDomain> themeTree(Principal principal) {
+        principal.require("dm:themeDomain:list");
+        List<ThemeDomain> rows = jdbc.query(THEME_SELECT + " ORDER BY t.code", args(principal),
+            THEME_MAPPER);
+        Map<Long, ThemeDomain> byId = new java.util.LinkedHashMap<>();
+        for (ThemeDomain row : rows) {
+            byId.put(Long.parseLong(row.id()), row);
+        }
+        List<ThemeDomain> roots = new java.util.ArrayList<>();
+        for (ThemeDomain row : rows) {
+            long parent = Long.parseLong(row.parentId());
+            ThemeDomain parentRow = byId.get(parent);
+            if (parentRow == null || parent == 0) {
+                roots.add(row);
+            } else {
+                parentRow.children().add(row);
+            }
+        }
+        return roots;
+    }
+
+    @Transactional
+    public long createTheme(Principal principal, ThemeDomainInput input) {
+        principal.require("dm:themeDomain:add");
+        long parent = parseId(input.parentId());
+        long layerId = parseId(input.dataLayerId());
+        if (parent != 0) requireTheme(principal, parent);
+        requireLayerRow(principal, layerId);
+        long owner = ownerOf(principal, input.ownerUserId());
+        String code = nextThemeCode(principal, parent);
+        try {
+            Long id = jdbc.queryForObject("INSERT INTO dm_theme_domain (tenant_id,code,name,eng_name,parent_id,"
+                + "owner_user_id,data_layer_id,description,valid_flag,remark,create_by,creator_id,update_by,updater_id) "
+                + "VALUES (:tenant,:code,:name,:engName,:parent,:owner,:layer,:description,'1',:remark,"
+                + ":actor,:user,:actor,:user) RETURNING id",
+                args(principal)
+                    .addValue("code", code)
+                    .addValue("name", input.name().trim())
+                    .addValue("engName", input.engName().trim())
+                    .addValue("parent", parent)
+                    .addValue("owner", owner)
+                    .addValue("layer", layerId)
+                    .addValue("description", blankToNull(input.description()))
+                    .addValue("remark", blankToNull(input.remark())), Long.class);
+            if (id == null) throw new IllegalStateException("Theme insert returned no id");
+            return id;
+        } catch (DataIntegrityViolationException ex) {
+            // Two concurrent creates under one parent can derive the same sibling code.
+            throw conflict("主题域编码生成冲突，请重试");
+        }
+    }
+
+    @Transactional
+    public void updateTheme(Principal principal, long id, ThemeDomainInput input) {
+        principal.require("dm:themeDomain:edit");
+        ThemeDomainRow previous = requireTheme(principal, id);
+        long parent = parseId(input.parentId());
+        long layerId = parseId(input.dataLayerId());
+        if (parent != 0) requireTheme(principal, parent);
+        requireLayerRow(principal, layerId);
+        long owner = ownerOf(principal, input.ownerUserId());
+        if (parent == id || isDescendant(principal, id, parent)) {
+            throw conflict("上级主题域不能选择自身或其后代");
+        }
+        String code = previous.code;
+        if (parent != previous.parentId) {
+            code = nextThemeCode(principal, parent);
+        }
+        try {
+            int updated = jdbc.update("UPDATE dm_theme_domain SET code=:code, name=:name, eng_name=:engName, "
+                + "parent_id=:parent, owner_user_id=:owner, data_layer_id=:layer, description=:description, "
+                + "remark=:remark, update_by=:actor, updater_id=:user, update_time=CURRENT_TIMESTAMP "
+                + "WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",
+                args(principal)
+                    .addValue("id", id)
+                    .addValue("code", code)
+                    .addValue("name", input.name().trim())
+                    .addValue("engName", input.engName().trim())
+                    .addValue("parent", parent)
+                    .addValue("owner", owner)
+                    .addValue("layer", layerId)
+                    .addValue("description", blankToNull(input.description()))
+                    .addValue("remark", blankToNull(input.remark())));
+            if (updated != 1) throw notFound(THEME_NOT_FOUND);
+            if (!code.equals(previous.code)) {
+                renameSubtree(principal, id, code);
+            }
+        } catch (DataIntegrityViolationException ex) {
+            throw conflict("主题域编码生成冲突，请重试");
+        }
+    }
+
+    public void changeThemeStatus(Principal principal, long id, String validFlag) {
+        principal.require("dm:themeDomain:edit");
+        ThemeDomainRow current = requireTheme(principal, id);
+        if (current.validFlag.equals(validFlag)) return;
+        if ("1".equals(validFlag) && current.parentId != 0) {
+            ThemeDomainRow parent = findTheme(principal, current.parentId);
+            if (parent != null && "0".equals(parent.validFlag)) {
+                throw conflict("上级主题域未启用，请先启用上级");
+            }
+        }
+        jdbc.update("UPDATE dm_theme_domain SET valid_flag=:valid,update_by=:actor,updater_id=:user, "
+            + "update_time=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",
+            args(principal).addValue("id", id).addValue("valid", validFlag));
+        if ("0".equals(validFlag)) {
+            // Disabling cascades to every descendant; codes are prefixes of the node's code.
+            jdbc.update("UPDATE dm_theme_domain SET valid_flag='0',update_by=:actor,updater_id=:user, "
+                + "update_time=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND del_flag='0' "
+                + "AND id<>:id AND code LIKE :prefix",
+                args(principal).addValue("id", id).addValue("prefix", current.code + "%"));
+        }
+    }
+
+    private record ThemeDomainRow(long id, long parentId, String code, String validFlag) {}
+
+    private static final String THEME_SELECT = "SELECT t.id, t.parent_id, t.code, t.name, t.eng_name, "
+        + "t.data_layer_id, l.name AS data_layer_name, t.owner_user_id, t.description, t.valid_flag, "
+        + "t.remark, t.create_by, t.create_time, t.update_by, t.update_time "
+        + "FROM dm_theme_domain t LEFT JOIN dm_data_layer l "
+        + "ON l.tenant_id=t.tenant_id AND l.id=t.data_layer_id AND l.del_flag='0' "
+        + "WHERE t.tenant_id=:tenant AND t.del_flag='0'";
+    private static final RowMapper<ThemeDomain> THEME_MAPPER = ModelingService::readTheme;
+
+    private static ThemeDomain readTheme(ResultSet rs, int rowNum) throws SQLException {
+        String dataLayerId = Long.toString(rs.getLong("data_layer_id"));
+        return new ThemeDomain(Long.toString(rs.getLong("id")), Long.toString(rs.getLong("parent_id")),
+            rs.getString("code"), rs.getString("name"), rs.getString("eng_name"), dataLayerId,
+            rs.getString("data_layer_name"), Long.toString(rs.getLong("owner_user_id")),
+            rs.getString("description"), rs.getString("valid_flag"), rs.getString("remark"),
+            rs.getString("create_by"), instant(rs, "create_time"), rs.getString("update_by"),
+            instant(rs, "update_time"), new java.util.ArrayList<>());
+    }
+
+    private ThemeDomainRow requireTheme(Principal principal, long id) {
+        ThemeDomainRow row = findTheme(principal, id);
+        if (row == null) throw notFound(THEME_NOT_FOUND);
+        return row;
+    }
+
+    private ThemeDomainRow findTheme(Principal principal, long id) {
+        try {
+            return jdbc.queryForObject("SELECT id, parent_id, code, valid_flag FROM dm_theme_domain "
+                + "WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",
+                args(principal).addValue("id", id),
+                (rs, rowNum) -> new ThemeDomainRow(rs.getLong("id"), rs.getLong("parent_id"),
+                    rs.getString("code"), rs.getString("valid_flag")));
+        } catch (EmptyResultDataAccessException ex) {
+            return null;
+        }
+    }
+
+    private void requireLayerRow(Principal principal, long layerId) {
+        Integer count = jdbc.queryForObject("SELECT count(*) FROM dm_data_layer "
+            + "WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",
+            args(principal).addValue("id", layerId), Integer.class);
+        if (count == null || count != 1) throw bad(THEME_LAYER_MISSING);
+    }
+
+    private boolean isDescendant(Principal principal, long ancestorId, long candidateId) {
+        // Walk up from the candidate; a cycle-safe bound keeps pathological data from looping forever.
+        long current = candidateId;
+        for (int depth = 0; depth < 64 && current != 0; depth++) {
+            ThemeDomainRow row = findTheme(principal, current);
+            if (row == null) return false;
+            if (row.parentId == ancestorId) return true;
+            current = row.parentId;
+        }
+        return false;
+    }
+
+    /** qData's YouBian hierarchical code: root "A01", child appends "A01", siblings increment, Z99 spills. */
+    private String nextThemeCode(Principal principal, long parentId) {
+        List<String> codes = jdbc.queryForList("SELECT code FROM dm_theme_domain "
+            + "WHERE tenant_id=:tenant AND parent_id=:parent AND del_flag='0' AND code <> '' "
+            + "ORDER BY code DESC LIMIT 1", args(principal).addValue("parent", parentId), String.class);
+        String last = codes.isEmpty() ? null : codes.get(0);
+        if (last != null) return nextSiblingCode(last);
+        if (parentId == 0) return "A01";
+        ThemeDomainRow parent = findTheme(principal, parentId);
+        if (parent == null) throw bad(THEME_NOT_FOUND);
+        return parent.code + "A01";
+    }
+
+    private static String nextSiblingCode(String code) {
+        String prefix = code.substring(0, code.length() - 3);
+        char letter = code.charAt(code.length() - 3);
+        int number = Integer.parseInt(code.substring(code.length() - 2));
+        if (number == 99) {
+            if (letter == 'Z') return code + "A01";
+            return prefix + (char) (letter + 1) + "01";
+        }
+        return prefix + letter + String.format("%02d", number + 1);
+    }
+
+    /** After a parent change the subtree codes are rebuilt level by level, order kept by id. */
+    private void renameSubtree(Principal principal, long parentId, String parentCode) {
+        List<Long> childIds = jdbc.queryForList("SELECT id FROM dm_theme_domain "
+            + "WHERE tenant_id=:tenant AND parent_id=:parent AND del_flag='0' ORDER BY id",
+            args(principal).addValue("parent", parentId), Long.class);
+        String previous = null;
+        for (Long childId : childIds) {
+            String childCode = previous == null ? parentCode + "A01" : nextSiblingCode(previous);
+            jdbc.update("UPDATE dm_theme_domain SET code=:code, update_by=:actor, updater_id=:user, "
+                + "update_time=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",
+                args(principal).addValue("id", childId).addValue("code", childCode));
+            renameSubtree(principal, childId, childCode);
+            previous = childCode;
+        }
+    }
+
+    private static long parseId(String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException ex) {
+            throw bad("表单字段无效，请检查后重试");
+        }
     }
 
     private void requireLayer(Principal principal, long id) {
