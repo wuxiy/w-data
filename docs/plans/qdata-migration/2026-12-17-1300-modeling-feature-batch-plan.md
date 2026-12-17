@@ -120,7 +120,10 @@ Skill: `none`
 Targets: `/services/wdata-server`、`apps/web`、Admin 覆盖层
 Skill: `none`
 
-- [ ] Add: 切片 7 — 数据元与代码表（通用页面）。表 `dp_data_elem`、`dp_data_elem_code`、`dp_code_map`（菜单 2315 与 2771 及按钮）：列表按类型（数据元 / 代码表）、类目、状态筛选；新增与修改对话框（编码、名称、英文名称、类目、类型、字段类型、责任人、联系电话、状态、备注）；详情含代码字典与代码映射两个页签。代码字典与代码映射的端点对应隐藏菜单 2390、2383 名下的能力，权限并入数据元。权限 `dp:dataElem:*`。
+- [x] Add: 切片 7 — 数据元与代码表（通用页面）。表 `dp_data_elem`、`dp_data_elem_code`、`dp_code_map`（菜单 2315 与 2771 及按钮）：列表按类型（数据元 / 代码表）、类目、状态筛选；新增与修改对话框（编码、名称、英文名称、类目、类型、字段类型、责任人、联系电话、状态、备注）；详情含代码字典与代码映射两个页签。代码字典与代码映射的端点对应隐藏菜单 2390、2383 名下的能力，权限并入数据元。权限 `dp:dataElem:*`。
+  - 做了什么：迁移 `012-modeling-data-element.sql`（数据元、代码字典、代码映射三张表，各自的部分唯一索引）；`DataElementService`（类目树过滤的列表、详情、新增、修改、启停；类型创建后不可改；类目必须存在且启用；字段类型按 qData 字典的 15 个值校验）与 `DataElementCodeService`（代码字典与映射的增删改查，只对代码表开放；被映射引用的代码值不能改值或删除；删除是逻辑删除）；菜单种子 `modeling-menu-007`（只建「标准数据元」一个入口）；前端 `/modeling/data-element` 页面（左侧类目树、筛选、分页列表、新增/修改抽屉、带页签的详情抽屉）、共享的类目树面板与可编辑子表；域文档、能力清单（三行：数据元页面、代码表入口、代码字典与映射）与 feature-inventory 同步。切片 5 留下的「类目树选择」落成 `category-tree.tsx`。
+  - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'Modeling*PostgresTest,ModuleBoundaryTest'` 首轮 exit=1（我方用例的两处错，加上服务里一个真实缺陷——代码表检查的 SQL 参数名写错，4 个用例报错），第二轮 exit=0（Tests run: 49, Failures: 0, Errors: 0, Skipped: 0）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test-compile` exit=0；`pnpm exec vite build`、`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check` 均 exit=0；`pnpm exec vitest run tests/modeling-api.test.ts` exit=0（8 项）。
+  - 留给下一片：切片 8 在同一个详情抽屉里加「规则关联」「资产关联」两个页签，子表组件 `element-sub-table.tsx` 可直接复用；切片 9 给表单加「引用标准」并把 `document_id` 接上；切片 13 的引用保护要覆盖「被模型字段引用的数据元不可删」。
 - [ ] Add: 切片 8 — 规则关联与资产关联。表 `dp_data_elem_rule_rel` 与 `dp_data_elem_asset_rel`：数据元详情的稽核 / 清洗规则页签（按规则编码登记关联并保存快照，对应隐藏菜单 2376 名下的能力）与资产页签（带当前项目，经数据源域的公开服务面选数据源、表、字段；对应停用菜单 2368）。两个页签的端点都不设自己的权限串，查询要 `dp:dataElem:query`，写入要 `dp:dataElem:edit`；资产关联随数据元的权限可见是有意并入，域文档写明。
 
 ## Phase 3 — 标准登记与逻辑模型（M6-WI25）
@@ -169,6 +172,8 @@ Exit Criteria:
 - 决定记录（切片 5）：类目编码创建后不可修改——数据元、标准与逻辑模型按类目编码引用类目，改编码会让引用悬空；qData 的类目可改编码，差异记入能力清单。类目表没有负责人列（批次单写的是「编码、名称、上级、排序的树」），启停不级联。
 
 - 决定记录（切片 6）：qData 业务分类表上不迁的列——`owner_phone`（负责人电话由人员目录查询取得，与分层、主题域、数据分域一致）、`domain_id`（qData 页面的多选写的是关联表，这一列页面不写）；关联表上不迁的列——两个冗余的名称列（读取时关联取名称）与逐条关联的排序、描述、启停、删除标记和更新审计列（qData 页面对每条关联只保存数据分域编号）。关联的数据分域在保存时整体替换：被移除的关联行在同一事务内直接删除——关联行不是用户单独删除的记录，不适用切片 13 的逻辑删除。层级编码的逻辑从主题域代码里抽到包内的 `HierarchyCodes`，数字格式固定用 `Locale.ROOT`。
+
+- 决定记录（切片 7）：qData 数据元表里页面不写的列不迁——`code`（表单没有编码字段、服务不生成，批次单表单里列的「编码」据此去掉）、`valid_flag`（页面用的是 `status`）、`person_charge` 与 `contact_number`（责任人存用户编号，电话由人员目录取得，与分层、主题域、数据分域一致）；代码映射不存代码名称，读取时从字典行取，所以被映射引用的代码值不能改值或删除（qData 没有这条保护）。代码与映射的删除是逻辑删除，属于所有者批准的「逻辑删除加引用保护」。字段类型不走 Admin 字典，按 qData 字典 `column_type` 的 15 个值在服务端校验、前端用同一份常量。
 
 ## Draft Review Record
 

@@ -319,3 +319,171 @@ export function changeBusinessCategoryStatus(id: string, validFlag: '0' | '1') {
     { ...modelingRequest, silent: true }
   )
 }
+
+export type DataElementType = '1' | '2'
+
+export const dataElementTypeLabels: Record<DataElementType, string> = {
+  '1': '数据元',
+  '2': '代码表'
+}
+
+/** qData's `column_type` dictionary, as the server validates it. */
+export const dataElementColumnTypes: readonly string[] = [
+  'TINYINT',
+  'INTEGER',
+  'BIGINT',
+  'DECIMAL',
+  'NUMERIC',
+  'FLOAT',
+  'DOUBLE',
+  'NUMBER',
+  'CHAR',
+  'VARCHAR',
+  'VARCHAR2',
+  'TEXT',
+  'DATE',
+  'TIMESTAMP',
+  'DATETIME'
+] as const
+
+export type DataElementInput = {
+  name: string
+  engName: string
+  catCode: string
+  type: DataElementType
+  columnType: string | null
+  status: '0' | '1' | null
+  ownerUserId: string | null
+  description: string | null
+  remark: string | null
+}
+
+export type DataElement = {
+  id: string
+  name: string
+  engName: string
+  catCode: string
+  categoryName: string | null
+  type: DataElementType
+  columnType: string | null
+  status: '0' | '1'
+  description: string | null
+  documentId: string | null
+  ownerUserId: string | null
+  remark: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+}
+
+export type DataElementListQuery = {
+  page: number
+  size: number
+  name?: string
+  engName?: string
+  type?: DataElementType
+  catCode?: string
+  status?: '0' | '1'
+  sort?: 'id,asc' | 'id,desc' | 'createTime,asc' | 'createTime,desc' | 'updateTime,asc' | 'updateTime,desc'
+}
+
+export function listDataElements(query: DataElementListQuery, signal?: AbortSignal) {
+  return http.get<Page<DataElement>>('/wdata/modeling/data-elements', { ...modelingRequest, query, signal })
+}
+
+export function getDataElement(id: string, signal?: AbortSignal) {
+  return http.get<DataElement>(`/wdata/modeling/data-elements/${encodeURIComponent(id)}`, {
+    ...modelingRequest,
+    signal
+  })
+}
+
+export function createDataElement(input: DataElementInput) {
+  return http.post<{ id: string }>('/wdata/modeling/data-elements', input, modelingRequest)
+}
+
+export function updateDataElement(id: string, input: DataElementInput) {
+  return http.put<void>(`/wdata/modeling/data-elements/${encodeURIComponent(id)}`, input, modelingRequest)
+}
+
+export function changeDataElementStatus(id: string, status: '0' | '1') {
+  return http.patch<void>(
+    `/wdata/modeling/data-elements/${encodeURIComponent(id)}/status`,
+    { validFlag: status },
+    { ...modelingRequest, silent: true }
+  )
+}
+
+export type CodeInput = {
+  codeValue: string
+  codeName: string
+  remark: string | null
+}
+
+export type CodeRow = {
+  id: string
+  dataElementId: string
+  codeValue: string
+  codeName: string
+  remark: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+}
+
+export type CodeMapInput = {
+  originalValue: string
+  codeValue: string
+  remark: string | null
+}
+
+export type CodeMap = {
+  id: string
+  dataElementId: string
+  originalValue: string
+  codeValue: string
+  codeName: string | null
+  remark: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+}
+
+function elementPath(id: string, suffix: string) {
+  return `/wdata/modeling/data-elements/${encodeURIComponent(id)}${suffix}`
+}
+
+export function listElementCodes(elementId: string, signal?: AbortSignal) {
+  return http.get<CodeRow[]>(elementPath(elementId, '/codes'), { ...modelingRequest, signal })
+}
+
+export function addElementCode(elementId: string, input: CodeInput) {
+  return http.post<{ id: string }>(elementPath(elementId, '/codes'), input, modelingRequest)
+}
+
+export function updateElementCode(elementId: string, codeId: string, input: CodeInput) {
+  return http.put<void>(elementPath(elementId, `/codes/${encodeURIComponent(codeId)}`), input, modelingRequest)
+}
+
+export function deleteElementCode(elementId: string, codeId: string) {
+  return http.del<void>(elementPath(elementId, `/codes/${encodeURIComponent(codeId)}`), modelingRequest)
+}
+
+export function listElementCodeMaps(elementId: string, signal?: AbortSignal) {
+  return http.get<CodeMap[]>(elementPath(elementId, '/code-maps'), { ...modelingRequest, signal })
+}
+
+export function addElementCodeMap(elementId: string, input: CodeMapInput) {
+  return http.post<{ id: string }>(elementPath(elementId, '/code-maps'), input, modelingRequest)
+}
+
+export function updateElementCodeMap(elementId: string, mapId: string, input: CodeMapInput) {
+  return http.put<void>(elementPath(elementId, `/code-maps/${encodeURIComponent(mapId)}`), input, modelingRequest)
+}
+
+export function deleteElementCodeMap(elementId: string, mapId: string) {
+  return http.del<void>(elementPath(elementId, `/code-maps/${encodeURIComponent(mapId)}`), modelingRequest)
+}

@@ -63,3 +63,17 @@ VALUES
 (900000000000000058,'业务分类新增',900000000000000055,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:businesscategory:add',3,1,1,NOW()),
 (900000000000000059,'业务分类修改',900000000000000055,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:businesscategory:edit',4,1,1,NOW()),
 (900000000000000060,'业务分类删除',900000000000000055,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:businesscategory:remove',5,1,1,NOW());
+
+-- changeset wdata:modeling-menu-007
+-- qData menus 2315 (标准数据元) and 2316-2321 (buttons). qData's second entry 2771 (标准代码表) reuses the
+-- same permission strings and the same page shape, so w-data keeps one entry with a type filter. Export and
+-- import buttons are not seeded. The code dictionary and mapping endpoints of the hidden qData menus 2390
+-- and 2383 carry no permission strings of their own: reading needs dp:dataElem:query, writing dp:dataElem:edit.
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000061,'标准数据元',900000000000000030,2,'/modeling/data-element','ModelingDataElement',NULL,NULL,'book',false,false,false,NULL,6,1,1,NOW()),
+(900000000000000062,'数据元列表',900000000000000061,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:dataElem:list',1,1,1,NOW()),
+(900000000000000063,'数据元查询',900000000000000061,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:dataElem:query',2,1,1,NOW()),
+(900000000000000064,'数据元新增',900000000000000061,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:dataElem:add',3,1,1,NOW()),
+(900000000000000065,'数据元修改',900000000000000061,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:dataElem:edit',4,1,1,NOW()),
+(900000000000000066,'数据元删除',900000000000000061,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:dataElem:remove',5,1,1,NOW());

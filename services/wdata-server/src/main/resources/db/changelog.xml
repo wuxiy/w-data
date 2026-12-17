@@ -35,4 +35,7 @@
   <changeSet id="011-modeling-business-category" author="wdata">
     <sqlFile path="db/migration/011-modeling-business-category.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="012-modeling-data-element" author="wdata">
+    <sqlFile path="db/migration/012-modeling-data-element.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

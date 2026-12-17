@@ -1,14 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  addElementCode,
   changeThemeDomainStatus,
   createBusinessCategory,
   createCategory,
+  deleteElementCodeMap,
   getBusinessCategory,
   getCategoryTree,
   getLayerTree,
   getThemeDomainTree,
   listDataDomains,
+  listDataElements,
   listDataLayers
 } from '@/lib/api/modeling'
 import { setForbiddenHandler } from '@/lib/http'
@@ -135,5 +138,30 @@ describe('modeling business-category requests', () => {
 
     await getBusinessCategory('7')
     expect(String(fetch.mock.calls[1][0])).toBe('/wdata/modeling/business-categories/7')
+  })
+})
+
+describe('modeling data-element requests', () => {
+  it('sends the list filters and writes a code row under its element', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () =>
+        Response.json({ success: true, code: '0', msg: '成功', data: { list: [], total: 0 } })
+      )
+    vi.stubGlobal('fetch', fetch)
+
+    await listDataElements({ page: 1, size: 10, type: '2', catCode: 'trade' })
+    const url = new URL(String(fetch.mock.calls[0][0]), 'http://localhost')
+    expect(url.pathname).toBe('/wdata/modeling/data-elements')
+    expect(url.searchParams.get('type')).toBe('2')
+    expect(url.searchParams.get('catCode')).toBe('trade')
+
+    await addElementCode('7', { codeValue: '1', codeName: '男', remark: null })
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/modeling/data-elements/7/codes')
+
+    await deleteElementCodeMap('7', '9')
+    const [, init] = fetch.mock.calls[2]
+    expect(String(fetch.mock.calls[2][0])).toBe('/wdata/modeling/data-elements/7/code-maps/9')
+    expect(init?.method).toBe('DELETE')
   })
 })

@@ -50,6 +50,24 @@
 
 qData 1.6.11 的业务分类详情页另有「资产」页签（该分类名下的资产表）：资产目录属于数据治理域，不在本批范围，随后续批次补；「名下模型」随后在逻辑模型可用后补进详情。导入、导出按钮不迁移（见「范围」）；删除入口随本批「删除与引用保护」切片实现。
 
+## 标准数据元与代码表
+
+数据元与代码表是同一张表 `dp_data_elem` 的两类记录（`type` 为 `'1'` 数据元、`'2'` 代码表），共用一套页面。每条带名称、英文名称、类目（按建模域的类目编码引用）、字段类型、状态（启用 / 停用）、责任人（可空）、描述与备注。qData 的「标准数据元」与「标准代码表」是两个菜单、同一套权限串、近乎相同的两份页面，w-data 只建「标准数据元」一个菜单，用类型筛选区分。
+
+列表 `GET /wdata/modeling/data-elements` 要求 `dp:dataElem:list`，服务端分页（`page`、`size`、`name` 模糊筛选、`engName` 模糊筛选、`type`、`catCode` 精确匹配、`status`、单列排序 `sort`，默认 `createTime,desc`），只返回本租户未删除的记录，并带类目名称；分页与筛选的边界和错误信息同数仓分层。页面左侧是类目树，选中一个类目按类目编码精确过滤，不含下级类目（与 qData 一致）。详情 `GET /wdata/modeling/data-elements/{id}` 要求 `dp:dataElem:query`，不存在或跨租户返回 404「数据元不存在或无权访问」。
+
+新增 `POST /wdata/modeling/data-elements` 要求 `dp:dataElem:add`：名称与英文名称 trim 后非空且各不超过 128；类目必须是本租户未删除且启用的类目的编码，否则返回 400「所选类目不存在或已停用」；类型取数据元或代码表，创建后不可修改（修改时带上不同的类型返回 409「数据元类型创建后不可修改」，与 qData 编辑时锁定类型一致）；字段类型取 qData 字典 `column_type` 的 15 个值之一（TINYINT、INTEGER、BIGINT、DECIMAL、NUMERIC、FLOAT、DOUBLE、NUMBER、CHAR、VARCHAR、VARCHAR2、TEXT、DATE、TIMESTAMP、DATETIME），大小写不敏感、落库为大写，其他值返回 400「字段类型无效」；状态缺省为启用；责任人可空，填写时必须是身份服务中存在的用户；描述与备注可空且各不超过 512。
+
+修改 `PUT /wdata/modeling/data-elements/{id}` 要求 `dp:dataElem:edit`，除类型外的字段都可改；类目不变时不重新校验类目，所以类目事后被停用不影响数据元改其他字段。启停走 `PATCH /wdata/modeling/data-elements/{id}/status`，目标状态与当前相同时不写入。
+
+代码字典（表 `dp_data_elem_code`）与代码映射（表 `dp_code_map`）只属于代码表，对数据元类型的记录读写都返回 400「只有代码表类型的数据元可以维护代码字典与代码映射」：
+
+- 代码字典 `GET`、`POST /wdata/modeling/data-elements/{id}/codes` 与 `PUT`、`DELETE /wdata/modeling/data-elements/{id}/codes/{codeId}`：读取要 `dp:dataElem:query`，写入要 `dp:dataElem:edit`。每条带代码值（不超过 32）、代码名称（不超过 128）与备注；代码值在一张代码表内唯一（部分唯一索引 `dp_data_elem_code_active_value_uq`，重复返回 409「代码值已存在」）。
+- 代码映射 `GET`、`POST /wdata/modeling/data-elements/{id}/code-maps` 与 `PUT`、`DELETE /wdata/modeling/data-elements/{id}/code-maps/{mapId}`，权限同上。每条把一个原始值（不超过 32）对应到字典里的一个代码值，代码值必须在该代码表的字典里（否则 400「代码字典里没有这个代码值」）；代码名称不落库，读取时从字典行取，所以改代码名称后映射跟着变；原始值在一张代码表内唯一（409「原始值已存在」）。
+- 引用保护：被映射引用的代码值不能改值也不能删除（409「该代码值已被代码映射引用，请先删除对应的映射或只修改代码名称」），可以改代码名称与备注。删除代码或映射是逻辑删除（`del_flag`），删掉的代码值可以重新添加。
+
+与 qData 的差异：qData 把代码字典与代码映射做成两个隐藏菜单下的独立页面，后端端点没有生效的权限注解；w-data 把它们并入数据元详情的页签，权限并入数据元。qData 的映射保存代码名称文本，w-data 只存代码值。qData 表里页面不写的列不迁：数据元的 `code`（页面没有编码字段、服务不生成）、`valid_flag`（页面用的是 `status`）、`person_charge` 与 `contact_number`（责任人存用户编号，电话由人员目录取得）。「引用标准」（`document_id`）随标准登记可用后接上；导入、导出不迁移（见「范围」）；删除入口随本批「删除与引用保护」切片实现。
+
 ## 配置与权限
 
 - 一级菜单「数据建模」（路径 `/modeling`）与其名下页面、按钮权限登记在 Admin 覆盖层 `db/changelog/wdata/modeling-menu.sql`，菜单 id 从 `900000000000000030` 起；需在 Admin 的角色菜单管理中显式授予平台角色，新增权限不会自动授予普通角色。

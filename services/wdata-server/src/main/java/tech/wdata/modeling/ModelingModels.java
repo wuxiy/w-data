@@ -102,4 +102,40 @@ public final class ModelingModels {
         int sortOrder, String ownerUserId, String description, String validFlag, String remark,
         String createBy, Instant createTime, String updateBy, Instant updateTime,
         List<DataDomainRef> dataDomains, List<BusinessCategory> children) {}
+
+    public record DataElementInput(
+        @NotBlank @Size(max = 128) String name,
+        @NotBlank @Size(max = 128) String engName,
+        @NotBlank @Pattern(regexp = "[A-Za-z0-9_-]{1,64}") String catCode,
+        @NotNull @Pattern(regexp = "[12]") String type,
+        @Size(max = 128) String columnType,
+        /** Absent keeps the element enabled on create and unchanged on update. */
+        @Pattern(regexp = "[01]") String status,
+        /** Optional; a null owner is allowed on data elements. */
+        @Pattern(regexp = "[0-9]{1,19}") String ownerUserId,
+        @Size(max = 512) String description,
+        @Size(max = 512) String remark) {}
+
+    public record DataElement(String id, String name, String engName, String catCode, String categoryName,
+        String type, String columnType, String status, String description, String documentId, String ownerUserId,
+        String remark, String createBy, Instant createTime, String updateBy, Instant updateTime) {}
+
+    public record DataElementQuery(String name, String engName, String type, String catCode, String status,
+        int page, int size, String sort) {}
+
+    public record CodeInput(
+        @NotBlank @Size(max = 32) String codeValue,
+        @NotBlank @Size(max = 128) String codeName,
+        @Size(max = 512) String remark) {}
+
+    public record CodeRow(String id, String dataElementId, String codeValue, String codeName, String remark,
+        String createBy, Instant createTime, String updateBy, Instant updateTime) {}
+
+    public record CodeMapInput(
+        @NotBlank @Size(max = 32) String originalValue,
+        @NotBlank @Size(max = 32) String codeValue,
+        @Size(max = 512) String remark) {}
+
+    public record CodeMap(String id, String dataElementId, String originalValue, String codeValue, String codeName,
+        String remark, String createBy, Instant createTime, String updateBy, Instant updateTime) {}
 }
