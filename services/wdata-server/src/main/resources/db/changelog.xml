@@ -20,4 +20,7 @@
   <changeSet id="006-doris-datasource" author="wdata">
     <sqlFile path="db/migration/006-doris-datasource.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="007-modeling-data-layer" author="wdata">
+    <sqlFile path="db/migration/007-modeling-data-layer.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

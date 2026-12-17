@@ -1,8 +1,97 @@
 import { http } from '@/lib/http'
+import type { Page } from '@/lib/api/project'
 
 const modelingRequest = { handleForbiddenLocally: true } as const
 
-/** The warehouse-layer slice replaces the skeleton item type; the endpoint returns an empty list today. */
-export function listDataLayers(signal?: AbortSignal) {
-  return http.get<unknown[]>('/wdata/modeling/data-layers', { ...modelingRequest, signal })
+export type DataLayerCategory = '1' | '2' | '3'
+
+/** qData dict `dm_data_layer_category`: 1 source, 2 common, 3 application. */
+export const dataLayerCategories: readonly DataLayerCategory[] = ['1', '2', '3'] as const
+
+export const dataLayerCategoryLabels: Record<DataLayerCategory, string> = {
+  '1': '贴源层',
+  '2': '公共层',
+  '3': '应用层'
+}
+
+export type DataLayerInput = {
+  name: string
+  engName: string
+  category: DataLayerCategory
+  ownerUserId: string
+  description: string | null
+  remark: string | null
+}
+
+export type DataLayerSpecification = {
+  id: string
+  dataLayerId: string
+  prefixName: string
+  businessEngName: string
+  ownerUserId: string
+  status: '0' | '1'
+  description: string | null
+}
+
+export type DataLayerSpecificationInput = {
+  prefixName: string
+  businessEngName: string
+  ownerUserId: string
+  status: '0' | '1'
+  description: string | null
+}
+
+export type DataLayer = {
+  id: string
+  name: string
+  engName: string
+  category: DataLayerCategory
+  ownerUserId: string
+  description: string | null
+  validFlag: '0' | '1'
+  remark: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+  specification: DataLayerSpecification | null
+}
+
+export type DataLayerListQuery = {
+  page: number
+  size: number
+  name?: string
+  category?: DataLayerCategory
+  sort?: 'id,asc' | 'id,desc' | 'createTime,asc' | 'createTime,desc' | 'updateTime,asc' | 'updateTime,desc'
+}
+
+export function listDataLayers(query: DataLayerListQuery, signal?: AbortSignal) {
+  return http.get<Page<DataLayer>>('/wdata/modeling/data-layers', { ...modelingRequest, query, signal })
+}
+
+export function createDataLayer(input: DataLayerInput) {
+  return http.post<{ id: string }>('/wdata/modeling/data-layers', input, modelingRequest)
+}
+
+export function updateDataLayer(id: string, input: DataLayerInput) {
+  return http.put<void>(`/wdata/modeling/data-layers/${encodeURIComponent(id)}`, input, modelingRequest)
+}
+
+export function changeDataLayerStatus(id: string, validFlag: '0' | '1') {
+  return http.patch<void>(
+    `/wdata/modeling/data-layers/${encodeURIComponent(id)}/status`,
+    { validFlag },
+    { ...modelingRequest, silent: true }
+  )
+}
+
+export function getDataLayerSpecification(id: string, signal?: AbortSignal) {
+  return http.get<DataLayerSpecification>(`/wdata/modeling/data-layers/${encodeURIComponent(id)}/specification`, {
+    ...modelingRequest,
+    signal
+  })
+}
+
+export function updateDataLayerSpecification(id: string, input: DataLayerSpecificationInput) {
+  return http.put<void>(`/wdata/modeling/data-layers/${encodeURIComponent(id)}/specification`, input, modelingRequest)
 }

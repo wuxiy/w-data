@@ -1,0 +1,44 @@
+package tech.wdata.modeling;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.List;
+
+/** Named request and response shapes of the modeling domain. */
+public final class ModelingModels {
+    private ModelingModels() {}
+
+    public record LayerInput(
+        @NotBlank @Size(max = 64) String name,
+        @NotBlank @Size(max = 32) String engName,
+        @NotBlank @Pattern(regexp = "[123]") String category,
+        @NotBlank @Pattern(regexp = "[0-9]{1,19}") String ownerUserId,
+        @Size(max = 1024) String description,
+        @Size(max = 1024) String remark) {}
+
+    public record SpecificationInput(
+        @NotBlank @Size(max = 32) String prefixName,
+        @NotBlank @Size(max = 32) String businessEngName,
+        @NotBlank @Pattern(regexp = "[0-9]{1,19}") String ownerUserId,
+        @NotBlank @Pattern(regexp = "[01]") String status,
+        @Size(max = 1024) String description) {}
+
+    public record StatusInput(@NotBlank @Pattern(regexp = "[01]") String validFlag) {}
+
+    public record Specification(String id, String dataLayerId, String prefixName, String businessEngName,
+        String ownerUserId, String status, String description) {}
+
+    public record Layer(String id, String name, String engName, String category, String ownerUserId,
+        String description, String validFlag, String remark, String createBy, Instant createTime,
+        String updateBy, Instant updateTime, Specification specification) {}
+
+    public record Id(String id) {}
+
+    public record Page<T>(List<T> list, long total) {}
+
+    public record LayerQuery(String name, String category, int page, int size, String sort) {}
+
+}

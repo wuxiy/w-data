@@ -19,7 +19,7 @@ import {
   type Project
 } from '@/lib/api/project'
 import { reportError } from '@/lib/http'
-import { PersonPicker } from './person-picker'
+import { PersonPicker } from '@/components/person-picker'
 import { ProjectMemberRoles } from './project-member-roles'
 import { ProjectRoles } from './project-roles'
 

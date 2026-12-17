@@ -19,7 +19,7 @@ import {
   type Person,
   type Project
 } from '@/lib/api/project'
-import { PersonPicker } from './person-picker'
+import { PersonPicker } from '@/components/person-picker'
 import { ProjectDetail } from './project-detail'
 import { ProjectForm } from './project-form'
 import { ProjectMembers } from './project-members'

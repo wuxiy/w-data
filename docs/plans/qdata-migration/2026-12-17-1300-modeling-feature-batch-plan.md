@@ -96,8 +96,11 @@ Skill: `none`
   - 做了什么：`tech.wdata.modeling` 骨架（`GET /wdata/modeling/data-layers`，权限 `dm:dataLayer:list`，空列表）；`ModuleBoundaryTest` 加 modeling 表归属与反向 import 两条守卫；运行器迁移清单改按 changelog.xml 解析并新增 `--backend-tests` 模式（替身测试 29 → 43 项）、放行 modeling 浏览器套件；`verify-datasource-liquibase.sh` 截断点改为取最新变更集；Admin 覆盖层 `modeling-menu.sql`（一级菜单 id `900000000000000030`，登记进 `db.changelog-wdata-postgresql.yaml`）；前端 `lib/api/modeling.ts`、`/modeling` 路由与 2 项单测；域文档 `docs/design/modeling-management.md` 与能力清单 `docs/references/qdata-1.6.11/capabilities/modeling.md` 建档并登记，module-boundaries、roles-and-permissions、feature-inventory、domain-design-guidelines、codebase-map、project-context 同步。
   - 自检：`bash /Users/wuxi/workspace/w-project/w-data/scripts/test-isolated-doris-stack.sh` exit=0（43 项）；`bash /Users/wuxi/workspace/w-project/w-data/scripts/isolated-doris-stack.sh --backend-tests 'ModuleBoundaryTest'` exit=0（Tests run: 6, Failures: 0, Errors: 0, Skipped: 0）；`bash /Users/wuxi/workspace/w-project/w-data/scripts/verify-datasource-liquibase.sh` exit=0（29 断言五段全过）；`pnpm typecheck`、`pnpm lint`、`pnpm exec vitest run tests/modeling-api.test.ts`、`pnpm fmt:check`、`pnpm build` 均 exit=0。
   - 留给下一片：切片 2 用 `007` 变更集建 `dm_data_layer` 与 `dm_data_layer_specification`（字段清单已从 `qdata-1.6.11-schema-fields.csv` 行 1448–1484 取得）；分层页替换 `/modeling` 骨架路由并把一级菜单 redirect 指向子页面；「新增分层时带出默认规范」按建层时同事务带出一条默认规范实现，规范按每层一条管理（与 qData 每层多条的规范列表不同，已记入能力清单与域文档）。
-- [ ] Add: 切片 2 — 数仓分层。表 `dm_data_layer` 与 `dm_data_layer_specification`（菜单 2702 及按钮）：分层列表（卡片或表格，含启停开关）、新增与修改对话框（名称、英文缩写、贴源 / 公共 / 应用三类、负责人、描述）、分层规范详情对话框（表前缀、业务大类英文缩写、负责人、启停）；新增分层时按 qData 的规则带出默认规范。权限 `dm:dataLayer:*`。
+- [x] Add: 切片 2 — 数仓分层。表 `dm_data_layer` 与 `dm_data_layer_specification`（菜单 2702 及按钮）：分层列表（卡片或表格，含启停开关）、新增与修改对话框（名称、英文缩写、贴源 / 公共 / 应用三类、负责人、描述）、分层规范详情对话框（表前缀、业务大类英文缩写、负责人、启停）；新增分层时按 qData 的规则带出默认规范。权限 `dm:dataLayer:*`。
   自检：后端两类自检加前端自检。
+  - 做了什么：迁移 `007-modeling-data-layer.sql`（两张表 + 租户内未删除名称唯一索引 + 每层一条有效规范的部分唯一索引，登记 changelog.xml）；后端分层列表（服务端分页、name/category 筛选、单列排序）、新增（同事务带出默认规范：负责人沿用、规范开启、前缀留空）、修改、启停（同值不写）、规范查询与保存（负责人经 IdentityClient 核验）；`ModelingDataLayerPostgresTest` 七个隔离 PostgreSQL 用例；菜单种子 `modeling-menu-002`（C 菜单 900000000000000031 与五个按钮，无导出/导入按钮）；前端 `/modeling/data-layer` 页面（列表、新增/修改抽屉、规范抽屉、人员目录降级），`PersonPicker` 上移到 `apps/web/src/components/` 供跨域复用；域文档、能力清单、feature-inventory、codebase-map 同步。
+  - 自检：`mvn -q test -Dtest='ModuleBoundaryTest'` exit=0；`bash /scripts/isolated-doris-stack.sh --backend-tests 'ModuleBoundaryTest,ModelingDataLayerPostgresTest'` 首轮 exit=1（我方测试断言写错，修正测试），修正后 `bash /scripts/isolated-doris-stack.sh --backend-tests 'ModelingDataLayerPostgresTest'` exit=0（Tests run: 7, Failures: 0；同轮 ModuleBoundaryTest 在隔离环境 6/6）；`bash /scripts/verify-datasource-liquibase.sh` 前两轮 exit=1（切片 1 的截断点泛化遗留两处 005 状态假设，修正脚本），终轮 exit=0（29 断言五段全过）；`pnpm typecheck`、`pnpm lint`、`pnpm exec vitest run tests/modeling-api.test.ts`（2 项）、`pnpm fmt:check`、`pnpm build` 均 exit=0。
+  - 留给下一片：切片 3 主题域用迁移 `008-modeling-theme-domain.sql`（已写好未提交），需要新增 `GET /wdata/modeling/data-layers/tree`（三类分组的层树，供「所属数仓分层」选择）；规范「每层一条」与 qData 每层多条的差异已记入能力清单，切片 13 的引用保护要覆盖「被模型引用的分层不可删」。
 - [ ] Add: 切片 3 — 主题规划。表 `dm_theme_domain`（菜单 2716 及按钮）：树（层级编码、上级）、所属数仓分层、负责人、启停。权限 `dm:themeDomain:*`。
 - [ ] Add: 切片 4 — 数据分域。表 `dm_data_domain`（菜单 2695 及按钮）：列表、新增与修改对话框、启停。权限 `dm:dataDomain:*`。
 - [ ] Add: 切片 5 — 简单类目。建模域内的类目表（编码、名称、上级、排序、启停）与「类目管理」页（权限 `dm:category:*`，菜单为本域新增，不在 qData 种子里），以及供其他表单使用的类目树选择。
@@ -147,6 +150,7 @@ Exit Criteria:
 
 - Executor: s-batchA-exec-01
 - 协调者派发说明（2026-12-17）：执行者从切片 1 起按序做，每片自检后本地提交并勾选；做到切片 10 之后停下，等「待所有者决定」里的物化凭据一项有了答复再继续。
+- 决定记录（切片 2）：`verify-datasource-liquibase.sh` 的截断点泛化后，「升级前」状态从「005 之前」变为「最新变更集之前」并从切片 2 起包含 006——脚本里三处「006 尚未应用」的断言（Doris 连接索引为 f、合法 Doris 行插入被 23514 拒绝）相应改写：索引断言改为 t，合法 Doris 行改为在升级前状态插入成功并随演练全程存在，对应重复插入与恢复阶段的断言改为 23505 名称冲突；「最新变更集未应用」由 history 计数与故障注入后 `id=<last_id>` 计数为 0 守住。命令与退出码见切片 2 小结。
 - 决定记录（切片 1）：「新增分层时按 qData 的规则带出默认规范」落为——w-data 建层数据流在创建分层时按 qData 规范表单的默认值（负责人沿用分层负责人、状态取规范列默认 `1` 开启）同事务带出一条默认规范；规范按每层一条管理（详情对话框查看与修改），不再提供 qData 的每层多条规范列表与规范独立增删。qData 1.6.11 的分层页面本身没有分层新增入口（其树来自字典加既有行），w-data 的分层新增对话框是本批补齐的能力。
 ## Draft Review Record
 

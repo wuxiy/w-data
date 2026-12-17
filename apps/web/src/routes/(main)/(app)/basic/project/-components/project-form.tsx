@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/components/ui/toast'
 import { lookupPeople, saveProject, type Person, type Project, type ProjectInput } from '@/lib/api/project'
 import { reportError } from '@/lib/http'
-import { PersonPicker } from './person-picker'
+import { PersonPicker } from '@/components/person-picker'
 
 export function ProjectForm({ project, onClose }: { readonly project: Project | null; readonly onClose: () => void }) {
   const [form, setForm] = React.useState<ProjectInput>({

@@ -70,6 +70,8 @@ reject() {
 for dbname in fresh upgrade restore; do sql postgres "CREATE DATABASE $dbname"; done
 history="SELECT count(*) FROM databasechangelog WHERE author='wdata' AND md5sum IS NOT NULL AND exectype='EXECUTED'"
 index="SELECT position('datasource_type' in indexdef)>0 FROM pg_indexes WHERE indexname='da_datasource_active_connection_uq'"
+# The upgrade pre-state holds every changeset except the last one, so changes already shipped in
+# earlier changesets (006's Doris index) are present there and in the restored snapshot.
 row() {
   echo "INSERT INTO da_datasource(tenant_id,datasource_name,datasource_type,ip,port,datasource_config)
   VALUES (42,'$1','$2','localhost',9030,'{\"dbname\":\"fixture\",\"sid\":\"$3\",\"username\":\"reader\",\"sslMode\":\"disable\"}')"
@@ -85,7 +87,7 @@ echo "fresh install PASS ($checks assertions cumulative)"
 cp original.xml "$db/changelog.xml"
 migrate upgrade
 assert_sql upgrade "$history" "$pre_count"
-assert_sql upgrade "$index" f
+assert_sql upgrade "$index" t
 sql upgrade "$(row pg PostgreSQL fixture);
   INSERT INTO att_project(tenant_id,name,manager_id) VALUES(42,'fixture',24);
   INSERT INTO da_datasource_project_rel(tenant_id,project_id,datasource_id) VALUES(42,1,1);
@@ -96,17 +98,20 @@ fingerprint="SELECT md5(row_to_json(d)::text || row_to_json(s)::text || row_to_j
 before=$(sql upgrade "$fingerprint")
 [[ "$before" =~ ^[0-9a-f]{32}$ ]]
 reject upgrade "$(row duplicate PostgreSQL fixture)" 23505
-reject upgrade "$(row doris Doris fixture)" 23514
+# 006 is part of the pre-state, so a valid Doris row is accepted there and rides through the
+# upgrade, the injected fault and the snapshot restore.
+sql upgrade "$(row doris Doris fixture)"
+assert_sql upgrade "SELECT count(*) FROM da_datasource WHERE datasource_type='Doris'" 1
 docker exec "$id" pg_dump -U postgres -Fc upgrade > before.dump
-echo "005 snapshot PASS ($checks assertions cumulative)"
+echo "pre-upgrade snapshot PASS ($checks assertions cumulative)"
 
 cp full.xml "$db/changelog.xml"
 printf '\nSELECT 1 / 0;\n' >> "$sqlfile"
 if migrate upgrade || ! grep -q 'division by zero' startup.log; then echo 'unexpected fault result' >&2; exit 1; fi
 assert_sql upgrade "$history" "$pre_count"
 assert_sql upgrade "SELECT count(*) FROM databasechangelog WHERE id='$last_id'" 0
-assert_sql upgrade "$index" f
-reject upgrade "$(row doris Doris fixture)" 23514
+assert_sql upgrade "$index" t
+reject upgrade "$(row doris Doris fixture)" 23505
 assert_sql upgrade "$fingerprint" "$before"
 echo "injected fault rollback PASS ($checks assertions cumulative)"
 
@@ -115,7 +120,6 @@ migrate upgrade
 assert_sql upgrade "$history" "$total_changesets"
 assert_sql upgrade "$index" t
 assert_sql upgrade "$fingerprint" "$before"
-sql upgrade "$(row doris Doris fixture)"
 reject upgrade "$(row duplicate Doris fixture)" 23505
 reject upgrade "$(row duplicate PostgreSQL fixture)" 23505
 reject upgrade "$(row invalid Doris other)" 23514
@@ -131,7 +135,7 @@ reject upgrade "ALTER TABLE da_datasource ADD CHECK (datasource_type='PostgreSQL
 assert_sql upgrade "SELECT count(*) FROM da_datasource WHERE datasource_type='Doris'" 1
 docker exec -i "$id" pg_restore --exit-on-error -U postgres -d restore < before.dump
 assert_sql restore "$history" "$pre_count"
-assert_sql restore "$index" f
+assert_sql restore "$index" t
 assert_sql restore "$fingerprint" "$before"
-reject restore "$(row doris Doris fixture)" 23514
+reject restore "$(row doris Doris fixture)" 23505
 echo "downgrade guard + isolated restore PASS ($checks assertions cumulative)"

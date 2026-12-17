@@ -14,7 +14,6 @@ import { Route as mainappRouteRouteImport } from './routes/(main)/(app)/route'
 import { Route as mainAuthRouteRouteImport } from './routes/(main)/auth/route'
 import { Route as mainUnauthorizedRouteImport } from './routes/(main)/unauthorized'
 import { Route as mainappSplatRouteImport } from './routes/(main)/(app)/$'
-import { Route as mainappModelingRouteRouteImport } from './routes/(main)/(app)/modeling/route'
 import { Route as mainAuthLoginRouteRouteImport } from './routes/(main)/auth/login/route'
 import { Route as mainSocialCallbackRouteRouteImport } from './routes/(main)/social/callback/route'
 import { Route as mainappAssetDatasourceRouteRouteImport } from './routes/(main)/(app)/asset/datasource/route'
@@ -24,6 +23,7 @@ import { Route as mainappDashboardSplatRouteImport } from './routes/(main)/(app)
 import { Route as mainappDashboardAnalysisRouteRouteImport } from './routes/(main)/(app)/dashboard/analysis/route'
 import { Route as mainappDashboardProfileRouteRouteImport } from './routes/(main)/(app)/dashboard/profile/route'
 import { Route as mainappDashboardWorkplaceRouteRouteImport } from './routes/(main)/(app)/dashboard/workplace/route'
+import { Route as mainappModelingDataLayerRouteRouteImport } from './routes/(main)/(app)/modeling/data-layer/route'
 import { Route as mainappMonitorLogRouteRouteImport } from './routes/(main)/(app)/monitor/log/route'
 import { Route as mainappMonitorOnlineRouteRouteImport } from './routes/(main)/(app)/monitor/online/route'
 import { Route as mainappOpenAppRouteRouteImport } from './routes/(main)/(app)/open/app/route'
@@ -64,11 +64,6 @@ const mainUnauthorizedRoute = mainUnauthorizedRouteImport.update({
 const mainappSplatRoute = mainappSplatRouteImport.update({
   id: '/$',
   path: '/$',
-  getParentRoute: () => mainappRouteRoute,
-} as any)
-const mainappModelingRouteRoute = mainappModelingRouteRouteImport.update({
-  id: '/modeling',
-  path: '/modeling',
   getParentRoute: () => mainappRouteRoute,
 } as any)
 const mainAuthLoginRouteRoute = mainAuthLoginRouteRouteImport.update({
@@ -119,6 +114,12 @@ const mainappDashboardWorkplaceRouteRoute =
   mainappDashboardWorkplaceRouteRouteImport.update({
     id: '/dashboard/workplace',
     path: '/dashboard/workplace',
+    getParentRoute: () => mainappRouteRoute,
+  } as any)
+const mainappModelingDataLayerRouteRoute =
+  mainappModelingDataLayerRouteRouteImport.update({
+    id: '/modeling/data-layer',
+    path: '/modeling/data-layer',
     getParentRoute: () => mainappRouteRoute,
   } as any)
 const mainappMonitorLogRouteRoute = mainappMonitorLogRouteRouteImport.update({
@@ -217,7 +218,6 @@ export interface FileRoutesByFullPath {
   '/auth': typeof mainAuthRouteRouteWithChildren
   '/unauthorized': typeof mainUnauthorizedRoute
   '/': typeof externalIndexRoute
-  '/modeling': typeof mainappModelingRouteRoute
   '/auth/login': typeof mainAuthLoginRouteRoute
   '/social/callback': typeof mainSocialCallbackRouteRoute
   '/$': typeof mainappSplatRoute
@@ -226,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/analysis': typeof mainappDashboardAnalysisRouteRoute
   '/dashboard/profile': typeof mainappDashboardProfileRouteRoute
   '/dashboard/workplace': typeof mainappDashboardWorkplaceRouteRoute
+  '/modeling/data-layer': typeof mainappModelingDataLayerRouteRoute
   '/monitor/log': typeof mainappMonitorLogRouteRoute
   '/monitor/online': typeof mainappMonitorOnlineRouteRoute
   '/open/app': typeof mainappOpenAppRouteRoute
@@ -250,7 +251,6 @@ export interface FileRoutesByTo {
   '/auth': typeof mainAuthRouteRouteWithChildren
   '/unauthorized': typeof mainUnauthorizedRoute
   '/': typeof externalIndexRoute
-  '/modeling': typeof mainappModelingRouteRoute
   '/auth/login': typeof mainAuthLoginRouteRoute
   '/social/callback': typeof mainSocialCallbackRouteRoute
   '/$': typeof mainappSplatRoute
@@ -259,6 +259,7 @@ export interface FileRoutesByTo {
   '/dashboard/analysis': typeof mainappDashboardAnalysisRouteRoute
   '/dashboard/profile': typeof mainappDashboardProfileRouteRoute
   '/dashboard/workplace': typeof mainappDashboardWorkplaceRouteRoute
+  '/modeling/data-layer': typeof mainappModelingDataLayerRouteRoute
   '/monitor/log': typeof mainappMonitorLogRouteRoute
   '/monitor/online': typeof mainappMonitorOnlineRouteRoute
   '/open/app': typeof mainappOpenAppRouteRoute
@@ -285,7 +286,6 @@ export interface FileRoutesById {
   '/(main)/auth': typeof mainAuthRouteRouteWithChildren
   '/(main)/unauthorized': typeof mainUnauthorizedRoute
   '/(external)/': typeof externalIndexRoute
-  '/(main)/(app)/modeling': typeof mainappModelingRouteRoute
   '/(main)/auth/login': typeof mainAuthLoginRouteRoute
   '/(main)/social/callback': typeof mainSocialCallbackRouteRoute
   '/(main)/(app)/$': typeof mainappSplatRoute
@@ -294,6 +294,7 @@ export interface FileRoutesById {
   '/(main)/(app)/dashboard/analysis': typeof mainappDashboardAnalysisRouteRoute
   '/(main)/(app)/dashboard/profile': typeof mainappDashboardProfileRouteRoute
   '/(main)/(app)/dashboard/workplace': typeof mainappDashboardWorkplaceRouteRoute
+  '/(main)/(app)/modeling/data-layer': typeof mainappModelingDataLayerRouteRoute
   '/(main)/(app)/monitor/log': typeof mainappMonitorLogRouteRoute
   '/(main)/(app)/monitor/online': typeof mainappMonitorOnlineRouteRoute
   '/(main)/(app)/open/app': typeof mainappOpenAppRouteRoute
@@ -320,7 +321,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/unauthorized'
     | '/'
-    | '/modeling'
     | '/auth/login'
     | '/social/callback'
     | '/$'
@@ -329,6 +329,7 @@ export interface FileRouteTypes {
     | '/dashboard/analysis'
     | '/dashboard/profile'
     | '/dashboard/workplace'
+    | '/modeling/data-layer'
     | '/monitor/log'
     | '/monitor/online'
     | '/open/app'
@@ -353,7 +354,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/unauthorized'
     | '/'
-    | '/modeling'
     | '/auth/login'
     | '/social/callback'
     | '/$'
@@ -362,6 +362,7 @@ export interface FileRouteTypes {
     | '/dashboard/analysis'
     | '/dashboard/profile'
     | '/dashboard/workplace'
+    | '/modeling/data-layer'
     | '/monitor/log'
     | '/monitor/online'
     | '/open/app'
@@ -387,7 +388,6 @@ export interface FileRouteTypes {
     | '/(main)/auth'
     | '/(main)/unauthorized'
     | '/(external)/'
-    | '/(main)/(app)/modeling'
     | '/(main)/auth/login'
     | '/(main)/social/callback'
     | '/(main)/(app)/$'
@@ -396,6 +396,7 @@ export interface FileRouteTypes {
     | '/(main)/(app)/dashboard/analysis'
     | '/(main)/(app)/dashboard/profile'
     | '/(main)/(app)/dashboard/workplace'
+    | '/(main)/(app)/modeling/data-layer'
     | '/(main)/(app)/monitor/log'
     | '/(main)/(app)/monitor/online'
     | '/(main)/(app)/open/app'
@@ -462,13 +463,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof mainappSplatRouteImport
       parentRoute: typeof mainappRouteRoute
     }
-    '/(main)/(app)/modeling': {
-      id: '/(main)/(app)/modeling'
-      path: '/modeling'
-      fullPath: '/modeling'
-      preLoaderRoute: typeof mainappModelingRouteRouteImport
-      parentRoute: typeof mainappRouteRoute
-    }
     '/(main)/auth/login': {
       id: '/(main)/auth/login'
       path: '/login'
@@ -530,6 +524,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard/workplace'
       fullPath: '/dashboard/workplace'
       preLoaderRoute: typeof mainappDashboardWorkplaceRouteRouteImport
+      parentRoute: typeof mainappRouteRoute
+    }
+    '/(main)/(app)/modeling/data-layer': {
+      id: '/(main)/(app)/modeling/data-layer'
+      path: '/modeling/data-layer'
+      fullPath: '/modeling/data-layer'
+      preLoaderRoute: typeof mainappModelingDataLayerRouteRouteImport
       parentRoute: typeof mainappRouteRoute
     }
     '/(main)/(app)/monitor/log': {
@@ -655,13 +656,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface mainappRouteRouteChildren {
-  mainappModelingRouteRoute: typeof mainappModelingRouteRoute
   mainappSplatRoute: typeof mainappSplatRoute
   mainappAssetDatasourceRouteRoute: typeof mainappAssetDatasourceRouteRoute
   mainappBasicProjectRouteRoute: typeof mainappBasicProjectRouteRoute
   mainappDashboardAnalysisRouteRoute: typeof mainappDashboardAnalysisRouteRoute
   mainappDashboardProfileRouteRoute: typeof mainappDashboardProfileRouteRoute
   mainappDashboardWorkplaceRouteRoute: typeof mainappDashboardWorkplaceRouteRoute
+  mainappModelingDataLayerRouteRoute: typeof mainappModelingDataLayerRouteRoute
   mainappMonitorLogRouteRoute: typeof mainappMonitorLogRouteRoute
   mainappMonitorOnlineRouteRoute: typeof mainappMonitorOnlineRouteRoute
   mainappOpenAppRouteRoute: typeof mainappOpenAppRouteRoute
@@ -684,13 +685,13 @@ interface mainappRouteRouteChildren {
 }
 
 const mainappRouteRouteChildren: mainappRouteRouteChildren = {
-  mainappModelingRouteRoute: mainappModelingRouteRoute,
   mainappSplatRoute: mainappSplatRoute,
   mainappAssetDatasourceRouteRoute: mainappAssetDatasourceRouteRoute,
   mainappBasicProjectRouteRoute: mainappBasicProjectRouteRoute,
   mainappDashboardAnalysisRouteRoute: mainappDashboardAnalysisRouteRoute,
   mainappDashboardProfileRouteRoute: mainappDashboardProfileRouteRoute,
   mainappDashboardWorkplaceRouteRoute: mainappDashboardWorkplaceRouteRoute,
+  mainappModelingDataLayerRouteRoute: mainappModelingDataLayerRouteRoute,
   mainappMonitorLogRouteRoute: mainappMonitorLogRouteRoute,
   mainappMonitorOnlineRouteRoute: mainappMonitorOnlineRouteRoute,
   mainappOpenAppRouteRoute: mainappOpenAppRouteRoute,

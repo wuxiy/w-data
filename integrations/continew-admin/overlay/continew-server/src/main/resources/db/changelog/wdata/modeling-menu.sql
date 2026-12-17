@@ -4,3 +4,17 @@
 INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
 VALUES
 (900000000000000030,'数据建模',0,1,'/modeling','Modeling','Layout',NULL,'layers',false,false,false,NULL,3,1,1,NOW());
+
+-- changeset wdata:modeling-menu-002
+-- qData menus 2702 (数仓分层) and 2703-2708 (buttons). Export and import buttons are not seeded:
+-- those qData endpoints are deliberately not migrated (no frontend callers in 1.6.11).
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000031,'数仓分层',900000000000000030,2,'/modeling/data-layer','ModelingDataLayer',NULL,NULL,'layers',false,false,false,NULL,1,1,1,NOW()),
+(900000000000000032,'数仓分层列表',900000000000000031,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataLayer:list',1,1,1,NOW()),
+(900000000000000033,'数仓分层查询',900000000000000031,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataLayer:query',2,1,1,NOW()),
+(900000000000000034,'数仓分层新增',900000000000000031,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataLayer:add',3,1,1,NOW()),
+(900000000000000035,'数仓分层修改',900000000000000031,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataLayer:edit',4,1,1,NOW()),
+(900000000000000036,'数仓分层删除',900000000000000031,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataLayer:remove',5,1,1,NOW());
+
+UPDATE sys_menu SET redirect='/modeling/data-layer' WHERE id=900000000000000030 AND redirect IS NULL;
