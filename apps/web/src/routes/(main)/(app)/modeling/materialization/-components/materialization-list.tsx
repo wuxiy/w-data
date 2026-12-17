@@ -67,8 +67,8 @@ const SKELETON_WIDTHS: Record<string, string> = {
 }
 
 const FIELD_CLASS = 'h-9 w-full rounded-lg border bg-background px-2 text-sm'
-/** Enough options for a personal research platform. */
-const OPTIONS = 200
+/** The largest page the server accepts; the picker offers the first hundred models by name. */
+const OPTIONS = 100
 
 const PRE_STYLE = 'max-h-64 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-xs whitespace-pre'
 

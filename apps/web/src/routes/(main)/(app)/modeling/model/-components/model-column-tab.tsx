@@ -37,8 +37,8 @@ const STATUS = [
   { value: '0', label: '停用' }
 ]
 
-/** Enough elements for the picker of a personal research platform. */
-const ELEMENT_OPTIONS = 200
+/** The largest page the server accepts; the picker offers the first hundred elements. */
+const ELEMENT_OPTIONS = 100
 
 function text(value: string | null | undefined) {
   return value === null || value === undefined || value === '' ? '—' : value
