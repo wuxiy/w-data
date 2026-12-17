@@ -161,3 +161,53 @@ export function changeThemeDomainStatus(id: string, validFlag: '0' | '1') {
     { ...modelingRequest, silent: true }
   )
 }
+
+export type DataDomainInput = {
+  name: string
+  engName: string
+  ownerUserId: string
+  description: string | null
+  remark: string | null
+}
+
+export type DataDomain = {
+  id: string
+  name: string
+  engName: string
+  ownerUserId: string
+  description: string | null
+  validFlag: '0' | '1'
+  remark: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+}
+
+export type DataDomainListQuery = {
+  page: number
+  size: number
+  name?: string
+  engName?: string
+  sort?: 'id,asc' | 'id,desc' | 'createTime,asc' | 'createTime,desc' | 'updateTime,asc' | 'updateTime,desc'
+}
+
+export function listDataDomains(query: DataDomainListQuery, signal?: AbortSignal) {
+  return http.get<Page<DataDomain>>('/wdata/modeling/data-domains', { ...modelingRequest, query, signal })
+}
+
+export function createDataDomain(input: DataDomainInput) {
+  return http.post<{ id: string }>('/wdata/modeling/data-domains', input, modelingRequest)
+}
+
+export function updateDataDomain(id: string, input: DataDomainInput) {
+  return http.put<void>(`/wdata/modeling/data-domains/${encodeURIComponent(id)}`, input, modelingRequest)
+}
+
+export function changeDataDomainStatus(id: string, validFlag: '0' | '1') {
+  return http.patch<void>(
+    `/wdata/modeling/data-domains/${encodeURIComponent(id)}/status`,
+    { validFlag },
+    { ...modelingRequest, silent: true }
+  )
+}

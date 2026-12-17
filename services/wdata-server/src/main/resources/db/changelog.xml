@@ -26,4 +26,7 @@
   <changeSet id="008-modeling-theme-domain" author="wdata">
     <sqlFile path="db/migration/008-modeling-theme-domain.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="009-modeling-data-domain" author="wdata">
+    <sqlFile path="db/migration/009-modeling-data-domain.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

@@ -24,6 +24,12 @@
 
 新增 `POST /wdata/modeling/theme-domains` 要求 `dm:themeDomain:add`：上级填 `0` 表示一级；上级与所属分层必须是本租户未删除的记录（分别返回 404「主题域不存在或无权访问」与 400「所属数仓分层无效」），负责人经身份服务核验，新增落为启用。修改 `PUT /wdata/modeling/theme-domains/{id}` 要求 `dm:themeDomain:edit`；上级可以改，但不能选自身或自己的后代（409「上级主题域不能选择自身或其后代」），换上级后该节点及其整个子树的层级编码按新上级重新派生，子级按创建先后顺序编号。启停走 `PATCH /wdata/modeling/theme-domains/{id}/status`：停用会同时停用全部下级；启用时上级必须已启用（否则 409「上级主题域未启用，请先启用上级」）；重新启用上级不会自动启用被级联停用的下级；目标状态与当前相同时不写入。表单上的「所属数仓分层」下拉来自 `GET /wdata/modeling/data-layers/tree`（要 `dm:dataLayer:list`，按贴源、公共、应用三类分组返回全部分层，供建模表单复用，已停用的分层在下拉里标出且不可选）。qData 1.6.11 的主题规划页面带导入、导出按钮，w-data 不迁移（见「范围」）；删除入口随本批「删除与引用保护」切片实现。
 
+## 数据分域
+
+数据分域（表 `dm_data_domain`）是按租户管理的平面列表，每条带名称、英文缩写、负责人、描述、备注与启停状态，没有层级。列表 `GET /wdata/modeling/data-domains` 为服务端分页（`page`、`size`、`name` 模糊筛选、`engName` 精确筛选、单列排序 `sort`，默认 `createTime,desc`），要求 `dm:dataDomain:list`，只返回本租户未删除的记录；分页与筛选的边界和错误信息同数仓分层。
+
+新增 `POST /wdata/modeling/data-domains` 要求 `dm:dataDomain:add`：名称不超过 64、英文缩写不超过 32（trim 后非空），负责人必填且经身份服务核验，描述与备注可空且各不超过 1024，新增一律落为启用。名称在本租户未删除记录内唯一（部分唯一索引 `dm_data_domain_active_name_uq`），命中时新增或修改返回 409「已存在同名数据分域，请修改名称」。修改 `PUT /wdata/modeling/data-domains/{id}` 要求 `dm:dataDomain:edit`，不存在或跨租户返回 404「数据分域不存在或无权访问」。启停走 `PATCH /wdata/modeling/data-domains/{id}/status`，目标状态与当前相同时不写入。qData 1.6.11 的数据分域页面另有独立的详情弹窗与导入、导出按钮：详情的全部字段已由编辑抽屉展示，导入、导出不迁移（见「范围」）；删除入口随本批「删除与引用保护」切片实现。
+
 ## 配置与权限
 
 - 一级菜单「数据建模」（路径 `/modeling`）与其名下页面、按钮权限登记在 Admin 覆盖层 `db/changelog/wdata/modeling-menu.sql`，菜单 id 从 `900000000000000030` 起；需在 Admin 的角色菜单管理中显式授予平台角色，新增权限不会自动授予普通角色。

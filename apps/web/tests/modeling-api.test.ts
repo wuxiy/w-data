@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { changeThemeDomainStatus, getLayerTree, getThemeDomainTree, listDataLayers } from '@/lib/api/modeling'
+import {
+  changeThemeDomainStatus,
+  getLayerTree,
+  getThemeDomainTree,
+  listDataDomains,
+  listDataLayers
+} from '@/lib/api/modeling'
 import { setForbiddenHandler } from '@/lib/http'
 
 afterEach(() => {
@@ -60,5 +66,22 @@ describe('modeling theme-domain requests', () => {
     expect(String(url)).toBe('/wdata/modeling/theme-domains/12/status')
     expect(init?.method).toBe('PATCH')
     expect(JSON.parse(String(init?.body))).toEqual({ validFlag: '0' })
+  })
+})
+
+describe('modeling data-domain requests', () => {
+  it('sends the name and abbreviation filters with the page', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () =>
+        Response.json({ success: true, code: '0', msg: '成功', data: { list: [], total: 0 } })
+      )
+    vi.stubGlobal('fetch', fetch)
+
+    await listDataDomains({ page: 1, size: 10, name: '客户', engName: 'customer' })
+    const url = new URL(String(fetch.mock.calls[0][0]), 'http://localhost')
+    expect(url.pathname).toBe('/wdata/modeling/data-domains')
+    expect(url.searchParams.get('name')).toBe('客户')
+    expect(url.searchParams.get('engName')).toBe('customer')
   })
 })

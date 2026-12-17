@@ -29,3 +29,14 @@ VALUES
 (900000000000000040,'主题规划新增',900000000000000037,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:themeDomain:add',3,1,1,NOW()),
 (900000000000000041,'主题规划修改',900000000000000037,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:themeDomain:edit',4,1,1,NOW()),
 (900000000000000042,'主题规划删除',900000000000000037,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:themeDomain:remove',5,1,1,NOW());
+
+-- changeset wdata:modeling-menu-004
+-- qData menu 2695 (数据分域) and 2696-2701 (buttons). Export and import buttons are not seeded.
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000043,'数据分域',900000000000000030,2,'/modeling/data-domain','ModelingDataDomain',NULL,NULL,'box',false,false,false,NULL,3,1,1,NOW()),
+(900000000000000044,'数据分域列表',900000000000000043,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataDomain:list',1,1,1,NOW()),
+(900000000000000045,'数据分域查询',900000000000000043,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataDomain:query',2,1,1,NOW()),
+(900000000000000046,'数据分域新增',900000000000000043,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataDomain:add',3,1,1,NOW()),
+(900000000000000047,'数据分域修改',900000000000000043,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataDomain:edit',4,1,1,NOW()),
+(900000000000000048,'数据分域删除',900000000000000043,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dm:dataDomain:remove',5,1,1,NOW());
