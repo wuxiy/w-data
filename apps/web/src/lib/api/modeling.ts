@@ -487,3 +487,102 @@ export function updateElementCodeMap(elementId: string, mapId: string, input: Co
 export function deleteElementCodeMap(elementId: string, mapId: string) {
   return http.del<void>(elementPath(elementId, `/code-maps/${encodeURIComponent(mapId)}`), modelingRequest)
 }
+
+export type RuleType = '1' | '2'
+
+export const ruleTypeLabels: Record<RuleType, string> = {
+  '1': '稽核规则',
+  '2': '清洗规则'
+}
+
+/** A rule is registered by code with a snapshot; the rule itself belongs to the rule domain. */
+export type RuleRelInput = {
+  type: RuleType
+  ruleCode: string
+  ruleName: string
+  /** `1` online, `0` offline. */
+  status: '0' | '1'
+  dimensionType: string | null
+  ruleDescription: string | null
+  errDescription: string | null
+  suggestion: string | null
+  whereClause: string | null
+  ruleType: string | null
+  remark: string | null
+}
+
+export type RuleRel = RuleRelInput & {
+  id: string
+  dataElementId: string
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+}
+
+export type DiscoverableDatasource = {
+  id: string
+  name: string
+  type: string
+}
+
+export type AssetRelInput = {
+  projectId: string
+  datasourceId: string
+  tableName: string
+  columnName: string
+  remark: string | null
+}
+
+export type AssetRel = {
+  id: string
+  dataElementId: string
+  datasourceId: string
+  datasourceName: string
+  datasourceType: string
+  tableName: string
+  columnName: string
+  columnType: string | null
+  remark: string | null
+  createBy: string | null
+  createTime: string
+}
+
+export function listElementRules(elementId: string, signal?: AbortSignal) {
+  return http.get<RuleRel[]>(elementPath(elementId, '/rules'), { ...modelingRequest, signal })
+}
+
+export function addElementRule(elementId: string, input: RuleRelInput) {
+  return http.post<{ id: string }>(elementPath(elementId, '/rules'), input, modelingRequest)
+}
+
+export function updateElementRule(elementId: string, relId: string, input: RuleRelInput) {
+  return http.put<void>(elementPath(elementId, `/rules/${encodeURIComponent(relId)}`), input, modelingRequest)
+}
+
+export function deleteElementRule(elementId: string, relId: string) {
+  return http.del<void>(elementPath(elementId, `/rules/${encodeURIComponent(relId)}`), modelingRequest)
+}
+
+/** The datasources the caller may discover in the project, decided by the datasource domain. */
+export function listDiscoverableDatasources(elementId: string, projectId: string, signal?: AbortSignal) {
+  return http
+    .get<{ id: number | string; name: string; type: string }[]>(elementPath(elementId, '/assets/discoverable'), {
+      ...modelingRequest,
+      query: { projectId },
+      signal
+    })
+    .then(items => items.map(item => ({ id: String(item.id), name: item.name, type: item.type })))
+}
+
+export function listElementAssets(elementId: string, signal?: AbortSignal) {
+  return http.get<AssetRel[]>(elementPath(elementId, '/assets'), { ...modelingRequest, signal })
+}
+
+export function addElementAsset(elementId: string, input: AssetRelInput) {
+  return http.post<{ id: string }>(elementPath(elementId, '/assets'), input, modelingRequest)
+}
+
+export function deleteElementAsset(elementId: string, relId: string) {
+  return http.del<void>(elementPath(elementId, `/assets/${encodeURIComponent(relId)}`), modelingRequest)
+}

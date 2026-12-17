@@ -38,4 +38,7 @@
   <changeSet id="012-modeling-data-element" author="wdata">
     <sqlFile path="db/migration/012-modeling-data-element.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="013-modeling-data-element-relations" author="wdata">
+    <sqlFile path="db/migration/013-modeling-data-element-relations.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

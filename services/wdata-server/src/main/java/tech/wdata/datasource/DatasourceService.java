@@ -414,6 +414,53 @@ public class DatasourceService {
         return found;
     }
 
+    /** A datasource of this tenant that the caller may discover metadata for inside a project. */
+    public record Discoverable(long id, String name, String type) {}
+
+    /** One column the caller is allowed to discover, with what another domain records about it. */
+    public record DiscoveredColumn(String datasourceName, String datasourceType, String tableName, String columnName,
+        String columnType) {}
+
+    /**
+     * The datasources another domain may offer for discovery in a project: enabled and validly assigned to
+     * it, behind the same project check as the discovery endpoints. Callers never read the datasource
+     * tables themselves.
+     */
+    public List<Discoverable> discoverable(Principal principal, long projectId) {
+        Project project = projects.require(principal, projectId, QUERY, false);
+        if (!"1".equals(project.validFlag())) throw notFound();
+        return jdbc.query("SELECT d.id, d.datasource_name, d.datasource_type FROM da_datasource d "
+            + "WHERE d.tenant_id=:tenant AND d.del_flag='0' AND d.valid_flag='1' AND EXISTS (SELECT 1 "
+            + "FROM da_datasource_project_rel r WHERE r.tenant_id=d.tenant_id AND r.datasource_id=d.id "
+            + "AND r.project_id=:project AND r.valid_flag='1') ORDER BY d.datasource_name, d.id",
+            args(principal).addValue("project", projectId),
+            (rs, row) -> new Discoverable(rs.getLong("id"), rs.getString("datasource_name"),
+                rs.getString("datasource_type")));
+    }
+
+    /**
+     * Whether the caller may discover {@code table.column} of a datasource in a project, answered with the
+     * column's type. Same checks as {@link #columns}, with the datasource's own configured schema, and the
+     * caller learns nothing about a column it may not discover: a refusal surfaces as the same 404.
+     */
+    public DiscoveredColumn discoverColumn(Principal principal, long projectId, long id, String table,
+        String column) {
+        Metadata metadata = metadata(principal, projectId, id);
+        String schema = metadata.source().schema();
+        requireSchema(metadata.source(), schema);
+        if (table == null || table.isBlank() || table.length() > 63 || hasControl(table)) throw bad("表名无效");
+        List<ColumnInfo> found = connectorFor(metadata.source().type()).columns(metadata.source().connection(),
+            metadata.password(), schema, table);
+        recheckMetadata(principal, projectId, metadata.source());
+        if (column == null || column.isBlank() || hasControl(column)
+            || found.stream().noneMatch(info -> info.name().equals(column))) {
+            throw notFound();
+        }
+        ColumnInfo info = found.stream().filter(item -> item.name().equals(column)).findFirst().orElseThrow();
+        return new DiscoveredColumn(metadata.source().name(), metadata.source().type(), table, column,
+            info.type());
+    }
+
     private Prepared prepareEdit(Principal principal, long id, Input input) {
         SecretSnapshot snapshot = secretSnapshot(principal, id);
         Source current = snapshot.source();

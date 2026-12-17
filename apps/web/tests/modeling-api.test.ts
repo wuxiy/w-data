@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  addElementAsset,
   addElementCode,
+  addElementRule,
   changeThemeDomainStatus,
   createBusinessCategory,
   createCategory,
@@ -12,6 +14,7 @@ import {
   getThemeDomainTree,
   listDataDomains,
   listDataElements,
+  listDiscoverableDatasources,
   listDataLayers
 } from '@/lib/api/modeling'
 import { setForbiddenHandler } from '@/lib/http'
@@ -163,5 +166,57 @@ describe('modeling data-element requests', () => {
     const [, init] = fetch.mock.calls[2]
     expect(String(fetch.mock.calls[2][0])).toBe('/wdata/modeling/data-elements/7/code-maps/9')
     expect(init?.method).toBe('DELETE')
+  })
+})
+
+describe('modeling data-element relation requests', () => {
+  it('asks for discoverable datasources in the project and posts relations under the element', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async url => {
+      const target = String(url)
+      const data = target.includes('/assets/discoverable')
+        ? [{ id: 31, name: '订单库', type: 'PostgreSQL' }]
+        : { id: '9' }
+      return Response.json({ success: true, code: '0', msg: '成功', data })
+    })
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(listDiscoverableDatasources('7', '5')).resolves.toEqual([
+      { id: '31', name: '订单库', type: 'PostgreSQL' }
+    ])
+    const discoverable = new URL(String(fetch.mock.calls[0][0]), 'http://localhost')
+    expect(discoverable.pathname).toBe('/wdata/modeling/data-elements/7/assets/discoverable')
+    expect(discoverable.searchParams.get('projectId')).toBe('5')
+
+    const rule = {
+      type: '1' as const,
+      ruleCode: 'NOT_NULL',
+      ruleName: '非空校验',
+      status: '1' as const,
+      dimensionType: null,
+      ruleDescription: null,
+      errDescription: null,
+      suggestion: null,
+      whereClause: null,
+      ruleType: null,
+      remark: null
+    }
+    await addElementRule('7', rule)
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/modeling/data-elements/7/rules')
+
+    await addElementAsset('7', {
+      projectId: '5',
+      datasourceId: '31',
+      tableName: 'orders',
+      columnName: 'amount',
+      remark: null
+    })
+    expect(String(fetch.mock.calls[2][0])).toBe('/wdata/modeling/data-elements/7/assets')
+    expect(JSON.parse(String(fetch.mock.calls[2][1]?.body))).toEqual({
+      projectId: '5',
+      datasourceId: '31',
+      tableName: 'orders',
+      columnName: 'amount',
+      remark: null
+    })
   })
 })

@@ -8,8 +8,10 @@ import { usePermission } from '@/hooks/use-permission'
 import { dataElementTypeLabels, getDataElement } from '@/lib/api/modeling'
 import { DIRECTORY_PERMISSIONS, lookupPeople } from '@/lib/api/project'
 
+import { AssetRelTab } from './asset-rel-tab'
 import { CodeDictTab } from './code-dict-tab'
 import { CodeMapTab } from './code-map-tab'
+import { RuleRelTab } from './rule-rel-tab'
 
 function text(value: string | null | undefined) {
   return value === null || value === undefined || value === '' ? '—' : value
@@ -21,6 +23,8 @@ function formatTime(value: string | null | undefined) {
 
 const TABS = [
   { value: 'info', label: '基本信息' },
+  { value: 'rules', label: '规则关联' },
+  { value: 'assets', label: '资产关联' },
   { value: 'codes', label: '代码字典' },
   { value: 'maps', label: '代码映射' }
 ] as const
@@ -58,7 +62,7 @@ export function DataElementDetail({
       title="数据元详情"
       icon={<BookOpen />}
       badge={element ? `${element.name}（${dataElementTypeLabels[element.type]}）` : undefined}
-      description="基本信息与代码表专有的代码字典、代码映射"
+      description="基本信息、规则关联与资产关联；代码表另有代码字典与代码映射"
       width={48}
     >
       {query.isPending ? (
@@ -70,7 +74,7 @@ export function DataElementDetail({
       ) : (
         <Tabs defaultValue="info" className="min-h-0 gap-0">
           <TabsList variant="line" className="w-full justify-start gap-4 px-5 *:data-[slot=tabs-trigger]:flex-none">
-            {TABS.filter(tab => tab.value === 'info' || isCodeTable).map(tab => (
+            {TABS.filter(tab => !['codes', 'maps'].includes(tab.value) || isCodeTable).map(tab => (
               <TabsTrigger key={tab.value} value={tab.value} className="gap-2 after:hidden">
                 {tab.label}
               </TabsTrigger>
@@ -94,6 +98,12 @@ export function DataElementDetail({
                 {text(element.updateBy)} · {formatTime(element.updateTime)}
               </DetailField>
             </DetailGrid>
+          </TabsContent>
+          <TabsContent value="rules" className="p-5">
+            <RuleRelTab elementId={element.id} canEdit={canEdit} />
+          </TabsContent>
+          <TabsContent value="assets" className="p-5">
+            <AssetRelTab elementId={element.id} canEdit={canEdit} />
           </TabsContent>
           {isCodeTable ? (
             <>

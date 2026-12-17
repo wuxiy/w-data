@@ -138,4 +138,35 @@ public final class ModelingModels {
 
     public record CodeMap(String id, String dataElementId, String originalValue, String codeValue, String codeName,
         String remark, String createBy, Instant createTime, String updateBy, Instant updateTime) {}
+
+    /** A rule registered by code: qData's rule types are '1' audit and '2' cleansing, status '0' offline / '1' online. */
+    public record RuleRelInput(
+        @NotBlank @Pattern(regexp = "[12]") String type,
+        @NotBlank @Size(max = 32) String ruleCode,
+        @NotBlank @Size(max = 128) String ruleName,
+        @NotBlank @Pattern(regexp = "[01]") String status,
+        @Size(max = 32) String dimensionType,
+        @Size(max = 512) String ruleDescription,
+        @Size(max = 512) String errDescription,
+        @Size(max = 512) String suggestion,
+        @Size(max = 512) String whereClause,
+        @Size(max = 32) String ruleType,
+        @Size(max = 512) String remark) {}
+
+    public record RuleRel(String id, String dataElementId, String type, String ruleCode, String ruleName,
+        String status, String dimensionType, String ruleDescription, String errDescription, String suggestion,
+        String whereClause, String ruleType, String remark, String createBy, Instant createTime,
+        String updateBy, Instant updateTime) {}
+
+    /** The project the discovery is checked in, plus the column to relate, as the picker found it. */
+    public record AssetRelInput(
+        @NotNull @Min(1) Long projectId,
+        @NotBlank @Pattern(regexp = "[0-9]{1,19}") String datasourceId,
+        @NotBlank @Size(max = 63) String tableName,
+        @NotBlank @Size(max = 63) String columnName,
+        @Size(max = 512) String remark) {}
+
+    public record AssetRel(String id, String dataElementId, String datasourceId, String datasourceName,
+        String datasourceType, String tableName, String columnName, String columnType, String remark,
+        String createBy, Instant createTime) {}
 }
