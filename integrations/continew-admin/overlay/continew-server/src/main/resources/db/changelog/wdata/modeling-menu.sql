@@ -107,3 +107,11 @@ VALUES
 (900000000000000081,'模型字段新增',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:modelcolumn:add',8,1,1,NOW()),
 (900000000000000082,'模型字段修改',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:modelcolumn:edit',9,1,1,NOW()),
 (900000000000000083,'模型字段删除',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:modelcolumn:remove',10,1,1,NOW());
+
+-- changeset wdata:modeling-menu-010
+-- qData menu 2731 (发布模型) carries no buttons in the seed; reading the records needs dp:releaseModel:list,
+-- and starting, retrying and rechecking need dp:model:edit like every other write on a model.
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000084,'发布模型',900000000000000030,2,'/modeling/materialization','ModelingMaterialization',NULL,NULL,'rocket',false,false,false,NULL,9,1,1,NOW()),
+(900000000000000085,'发布模型列表',900000000000000084,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:releaseModel:list',1,1,1,NOW());

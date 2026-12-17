@@ -5,10 +5,16 @@ import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLInvalidAuthorizationSpecException;
+import java.sql.SQLNonTransientConnectionException;
+import java.sql.SQLRecoverableException;
+import java.sql.SQLTimeoutException;
+import java.sql.SQLTransientConnectionException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -106,6 +112,64 @@ public class DorisDatasourceConnector implements DatasourceConnector {
             return List.copyOf(result);
         });
     }
+    /** How one CREATE TABLE ended. */
+    public enum Outcome {
+        /** The database confirmed the statement. */
+        DONE,
+        /** The database answered with an error, or nothing was ever sent: the table was not created. */
+        REFUSED,
+        /** The driver reported a timeout or a lost connection after sending: whether the table exists is unknown. */
+        UNKNOWN
+    }
+
+    /** The outcome with a reason that is safe to show: fixed wording plus the vendor code, never the driver text. */
+    public record Execution(Outcome outcome, String reason) {}
+
+    private static final int CREATE_TIMEOUT_SECONDS = 30;
+
+    /**
+     * Runs one CREATE TABLE statement. The driver's own messages are dropped: they can carry user names,
+     * hosts and SQL text. Only a timeout or a connection loss after the statement was sent leaves the
+     * outcome unknown; an error answered by the database means the table was not created.
+     */
+    public Execution executeCreateTable(ConnectionInfo info, String password, String ddl) {
+        try {
+            return policy.withWriteConnection(info, password, connection -> {
+                try (Statement statement = connection.createStatement()) {
+                    statement.setQueryTimeout(CREATE_TIMEOUT_SECONDS);
+                    statement.execute(ddl);
+                    return new Execution(Outcome.DONE, "建表语句已执行");
+                } catch (SQLTimeoutException ex) {
+                    return new Execution(Outcome.UNKNOWN, "执行超时，结果待核对");
+                } catch (SQLTransientConnectionException | SQLNonTransientConnectionException
+                    | SQLRecoverableException ex) {
+                    return new Execution(Outcome.UNKNOWN, "连接中断，结果待核对");
+                } catch (SQLException ex) {
+                    String state = ex.getSQLState() == null ? "" : ex.getSQLState();
+                    if (state.startsWith("08")) return new Execution(Outcome.UNKNOWN, "连接中断，结果待核对");
+                    return new Execution(Outcome.REFUSED, refused(ex));
+                }
+            }, provider);
+        } catch (PgDatasourceConnector.OpenFailed ex) {
+            return new Execution(Outcome.REFUSED, "无法连接数据源，建表语句未执行");
+        } catch (SQLException ex) {
+            // Unreachable in practice: the operation above reports every SQL error as an Execution.
+            return new Execution(Outcome.REFUSED, refused(ex));
+        }
+    }
+
+    /** The driver text is inspected for its kind only; none of it reaches the caller. */
+    private static String refused(SQLException ex) {
+        int code = ex.getErrorCode();
+        String text = ex.getMessage() == null ? "" : ex.getMessage().toLowerCase(Locale.ROOT);
+        boolean denied = ex instanceof SQLInvalidAuthorizationSpecException || code == 1044 || code == 1045
+            || code == 1142 || code == 1227 || text.contains("access denied")
+            || text.contains("permission denied") || text.contains("privilege");
+        if (denied) return "数据源账号没有执行建表的权限";
+        if (code == 1050 || code == 1062 || text.contains("already exist")) return "目标表已存在";
+        return "数据库拒绝了建表语句（错误代码 " + code + "）";
+    }
+
     private <T> T with(ConnectionInfo info, String password, PgDatasourceConnector.Operation<T> op) {
         return policy.withConnection(info, password, op, provider);
     }

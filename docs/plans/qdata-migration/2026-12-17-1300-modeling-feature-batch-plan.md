@@ -148,8 +148,11 @@ Skill: `none`
 Targets: `/services/wdata-server`、`apps/web`、Admin 覆盖层、`/scripts/isolated-doris-stack.mjs`、`docs/architecture/integration-and-transaction-patterns.md`
 Skill: `none`
 
-- [ ] Add: 切片 11 — 发布模型与物化记录。表 `dp_model_materialized`（菜单 2731 及按钮）：已发布模型列表（模型编码、名称、状态、数据源、执行日志）；物化对话框（带当前项目，选当前项目内可用的 Doris 数据源；目标库只读显示为该数据源配置的库；预览将要执行的 DDL，只读）；日志对话框（执行 SQL 与结果信息）；「核对」入口只对「创建中」的记录可用。入口权限 `dp:releaseModel:list`，动作权限 `dp:model:edit`。
-- [ ] Add: 切片 12 — Doris 物化链。按「批次决定」的物化契约实现：DDL 生成（字段类型到 Doris 类型的映射写进域文档）、数据源域新增一个经授权的建表执行入口（授权判定复用发现类方法的同一套规则）、存在性预检、五态状态机、租户内（数据源，表名）唯一、超时与中断后的「核对」只查询、重试不重发、成功与已存在后的列核对。运行器为真实用例准备一个有建表权限的 Doris 账号与一次性库（凭据只经环境注入），把该用例加进 `--backend` 的派发，并把同一账号经环境提供给浏览器套件。故障用例：SQL 出错记「失败」并保留脱敏信息；响应丢失停在「创建中」、重试不重发、核对后落定；目标表已存在记「已存在」且不发布、不执行；列不一致记「失败」；无建表权限的账号记「失败」且错误里不出现凭据；跨租户同名表第二个租户只得到「已存在」。契约写进 `docs/architecture/integration-and-transaction-patterns.md` 与两份域文档。
+- [x] Add: 切片 11 — 发布模型与物化记录。表 `dp_model_materialized`（菜单 2731 及按钮）：已发布模型列表（模型编码、名称、状态、数据源、执行日志）；物化对话框（带当前项目，选当前项目内可用的 Doris 数据源；目标库只读显示为该数据源配置的库；预览将要执行的 DDL，只读）；日志对话框（执行 SQL 与结果信息）；「核对」入口只对「创建中」的记录可用。入口权限 `dp:releaseModel:list`，动作权限 `dp:model:edit`。
+- [x] Add: 切片 12 — Doris 物化链。按「批次决定」的物化契约实现：DDL 生成（字段类型到 Doris 类型的映射写进域文档）、数据源域新增一个经授权的建表执行入口（授权判定复用发现类方法的同一套规则）、存在性预检、五态状态机、租户内（数据源，表名）唯一、超时与中断后的「核对」只查询、重试不重发、成功与已存在后的列核对。运行器为真实用例准备一个有建表权限的 Doris 账号与一次性库（凭据只经环境注入），把该用例加进 `--backend` 的派发，并把同一账号经环境提供给浏览器套件。故障用例：SQL 出错记「失败」并保留脱敏信息；响应丢失停在「创建中」、重试不重发、核对后落定；目标表已存在记「已存在」且不发布、不执行；列不一致记「失败」；无建表权限的账号记「失败」且错误里不出现凭据；跨租户同名表第二个租户只得到「已存在」。契约写进 `docs/architecture/integration-and-transaction-patterns.md` 与两份域文档。
+  - 做了什么（切片 11、12 合为一次提交：记录表、页面与物化链共用同一批服务与自检）：迁移 `016-modeling-materialization.sql`（物化记录表，租户内（数据源，表名）在有效记录上唯一）；数据源域三个新的公开方法——`discoverable` 多带所配置的库、`tableShape`（只读的表形状核对，类型带精度与小数位）、`createTable`（只接受针对本数据源库的恰一条 `CREATE TABLE`），以及连接器策略的写连接 `withWriteConnection` 与 `DorisDatasourceConnector.executeCreateTable`（把驱动原文丢弃，只分「已执行 / 被拒绝 / 结果未知」）；建模域 `Ddl`（语句生成）与 `ModelMaterializationService`（认领在短事务里完成、预检与执行在事务外、核对只读、重试只在未创建或失败时发送、成功后列核对并发布）；运行器新增 `wi18_writer`（可建表）与 `wi18_viewer`（只读）两个账号和一次性库 `wi18_modeling`，`--backend` 派发里加 `ModelingMaterializationDorisLiveTest`；前端 `/modeling/materialization` 页面（记录列表、发布对话框、日志、核对与重试）；菜单种子 `modeling-menu-010`；架构文档的未知结果归属、事务与凭据边界、测试归属，两份域文档、能力清单与 feature-inventory 同步。
+  - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'Model*PostgresTest,*DiscoverPostgresTest,Module*Test,DdlTest,Doris*Exec*Test'` exit=0（Tests run: 80, Failures: 0, Errors: 0, Skipped: 0；其中物化状态机 6 例、语句生成 4 例、执行结果分类 5 例）；`bash scripts/isolated-doris-stack.sh --backend-tests 'ModelingMaterial*DorisLiveTest'` exit=0（真实 Doris 4 例）；`bash scripts/test-isolated-doris-stack.sh` exit=0（43 项）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test-compile` exit=0；`pnpm exec vite build`、`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check` 均 exit=0；`pnpm exec vitest run tests/modeling-api.test.ts` exit=0（13 项）。真实 Doris 抓到两处替身没露出的问题：物化记录插入时模型编号按字符串绑定到 bigint 列，以及驱动报告的列类型不带精度与小数位（`DECIMAL`、`VARCHAR`），列核对改为用元数据里的长度与小数位拼回类型后再比。前几轮失败均为我方夹具与笔误（`--backend-tests` 的类名模式有 80 个字符上限、主题域缺必填的分层、只读账号连库都看不到）。
+  - 留给下一片：切片 13 的引用保护要覆盖「有物化记录的模型不可删」；切片 14 的浏览器套件用运行器给的 `WDATA_E2E_DORIS_WRITER_*` 在界面上登记 Doris 数据源并走通发布。
   自检：`bash /scripts/isolated-doris-stack.sh --backend-tests '<物化用例模式>'` 加纯单测。
 - [ ] Add: 切片 13 — 删除与引用保护（所有者 2026-12-17 批准）：各实体的删除端点与删除按钮，逻辑删除加引用保护，引用保护的每一条都有用例。
 
@@ -189,6 +192,8 @@ Exit Criteria:
 - 决定记录（切片 9）：qData 的标准表单带文件上传，w-data 没有文件存储，改为文件名称与文件地址两个文本字段（附件上传待 M1-WI4）；qData 这四个菜单名下没有按钮权限，w-data 按本域其他页面的惯例登记五个按钮权限 `dp:document:list`、`query`、`add`、`edit`、`remove`；编码在租户内唯一且落库为大写（qData 没有这条约束）；`valid_flag` 列不迁。数据元表单的引用标准下拉取该类型按编码排序的前 100 条。
 
 - 决定记录（切片 10）：qData 表里不迁的列——模型的 `table_case`（按分层规范生成表名建议的下拉，w-data 不做）、字段表的 `authority_dept`（权威部门）；`nullable_flag` 实际记录「是否必填」，w-data 的列名改为 `required_flag`。模型编码在租户内唯一、字段名称在模型内唯一（qData 没有这两条约束）。qData 的两个菜单指向同一页面，w-data 合为一个入口，字段的按钮权限沿用 qData 的权限串。业务分类与主题域的层级编码在模型上各存一份快照。
+
+- 决定记录（切片 11、12）：qData 物化记录表里不迁的列——`datasource_type`（w-data 只支持 Doris）、`asset_id`、`valid_flag`（状态已经说明一切）、`release_mode`（只有手动发布）。建表语句是重复键表、按首列哈希分桶一个桶、单副本；默认值不进语句；主键列在最前并作为键，没有主键时取第一个启用的字段。结果未知的判定只认驱动明确报告的超时与发送后的连接异常，其余数据库错误都记「失败」（Doris 的建表对客户端是原子的）。数据源域对建表语句的防护：恰一条 `CREATE TABLE`、库名必须等于数据源登记的库、去掉注释后不得含建表以外的关键字。失败原因里的「没有建表权限」「目标表已存在」除了错误代码还按驱动文本识别，但文本本身不出数据源域。隔离运行器多建两个账号：`wi18_writer`（`wi18_modeling` 库的建表与查询）与 `wi18_viewer`（只读），环境变量前缀 `WDATA_E2E_DORIS_WRITER_`、`WDATA_E2E_DORIS_VIEWER_`。
 
 ## Draft Review Record
 

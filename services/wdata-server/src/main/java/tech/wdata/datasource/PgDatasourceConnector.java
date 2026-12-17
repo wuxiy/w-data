@@ -168,6 +168,38 @@ public class PgDatasourceConnector implements DatasourceConnector {
         }
     }
 
+    /** The connection could not be opened, so nothing was sent. */
+    static final class OpenFailed extends RuntimeException {
+        OpenFailed(SQLException cause) { super(cause); }
+    }
+
+    /**
+     * A write-capable connection for the one statement the datasource domain executes itself. Unlike
+     * {@link #withConnection} it does not force read-only and lets SQL errors reach the caller, who alone
+     * knows whether a failed statement left the target changed. Validation, the host allow-list and the
+     * connection permit are the same.
+     */
+    <T> T withWriteConnection(ConnectionInfo info, String password, Operation<T> operation,
+        ConnectionProvider selectedProvider) throws SQLException {
+        ConnectionInfo safe = validate(info, password);
+        if (!permits.tryAcquire()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "数据源连接繁忙，请稍后重试");
+        }
+        try (Connection connection = openOrFail(safe, password, selectedProvider)) {
+            return operation.apply(connection);
+        } finally {
+            permits.release();
+        }
+    }
+
+    private static Connection openOrFail(ConnectionInfo safe, String password, ConnectionProvider selectedProvider) {
+        try {
+            return selectedProvider.open(safe, password);
+        } catch (SQLException ex) {
+            throw new OpenFailed(ex);
+        }
+    }
+
     private ConnectionInfo validate(ConnectionInfo info, String password) {
         if (info == null || password == null || password.length() > 4096
             || info.port() < 1 || info.port() > 65535 || info.sslMode() == null

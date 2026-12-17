@@ -28,6 +28,7 @@ import { Route as mainappModelingCategoryRouteRouteImport } from './routes/(main
 import { Route as mainappModelingDataDomainRouteRouteImport } from './routes/(main)/(app)/modeling/data-domain/route'
 import { Route as mainappModelingDataElementRouteRouteImport } from './routes/(main)/(app)/modeling/data-element/route'
 import { Route as mainappModelingDataLayerRouteRouteImport } from './routes/(main)/(app)/modeling/data-layer/route'
+import { Route as mainappModelingMaterializationRouteRouteImport } from './routes/(main)/(app)/modeling/materialization/route'
 import { Route as mainappModelingModelRouteRouteImport } from './routes/(main)/(app)/modeling/model/route'
 import { Route as mainappModelingStandardRouteRouteImport } from './routes/(main)/(app)/modeling/standard/route'
 import { Route as mainappModelingThemeDomainRouteRouteImport } from './routes/(main)/(app)/modeling/theme-domain/route'
@@ -151,6 +152,12 @@ const mainappModelingDataLayerRouteRoute =
   mainappModelingDataLayerRouteRouteImport.update({
     id: '/modeling/data-layer',
     path: '/modeling/data-layer',
+    getParentRoute: () => mainappRouteRoute,
+  } as any)
+const mainappModelingMaterializationRouteRoute =
+  mainappModelingMaterializationRouteRouteImport.update({
+    id: '/modeling/materialization',
+    path: '/modeling/materialization',
     getParentRoute: () => mainappRouteRoute,
   } as any)
 const mainappModelingModelRouteRoute =
@@ -280,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/modeling/data-domain': typeof mainappModelingDataDomainRouteRoute
   '/modeling/data-element': typeof mainappModelingDataElementRouteRoute
   '/modeling/data-layer': typeof mainappModelingDataLayerRouteRoute
+  '/modeling/materialization': typeof mainappModelingMaterializationRouteRoute
   '/modeling/model': typeof mainappModelingModelRouteRoute
   '/modeling/standard': typeof mainappModelingStandardRouteRoute
   '/modeling/theme-domain': typeof mainappModelingThemeDomainRouteRoute
@@ -320,6 +328,7 @@ export interface FileRoutesByTo {
   '/modeling/data-domain': typeof mainappModelingDataDomainRouteRoute
   '/modeling/data-element': typeof mainappModelingDataElementRouteRoute
   '/modeling/data-layer': typeof mainappModelingDataLayerRouteRoute
+  '/modeling/materialization': typeof mainappModelingMaterializationRouteRoute
   '/modeling/model': typeof mainappModelingModelRouteRoute
   '/modeling/standard': typeof mainappModelingStandardRouteRoute
   '/modeling/theme-domain': typeof mainappModelingThemeDomainRouteRoute
@@ -362,6 +371,7 @@ export interface FileRoutesById {
   '/(main)/(app)/modeling/data-domain': typeof mainappModelingDataDomainRouteRoute
   '/(main)/(app)/modeling/data-element': typeof mainappModelingDataElementRouteRoute
   '/(main)/(app)/modeling/data-layer': typeof mainappModelingDataLayerRouteRoute
+  '/(main)/(app)/modeling/materialization': typeof mainappModelingMaterializationRouteRoute
   '/(main)/(app)/modeling/model': typeof mainappModelingModelRouteRoute
   '/(main)/(app)/modeling/standard': typeof mainappModelingStandardRouteRoute
   '/(main)/(app)/modeling/theme-domain': typeof mainappModelingThemeDomainRouteRoute
@@ -404,6 +414,7 @@ export interface FileRouteTypes {
     | '/modeling/data-domain'
     | '/modeling/data-element'
     | '/modeling/data-layer'
+    | '/modeling/materialization'
     | '/modeling/model'
     | '/modeling/standard'
     | '/modeling/theme-domain'
@@ -444,6 +455,7 @@ export interface FileRouteTypes {
     | '/modeling/data-domain'
     | '/modeling/data-element'
     | '/modeling/data-layer'
+    | '/modeling/materialization'
     | '/modeling/model'
     | '/modeling/standard'
     | '/modeling/theme-domain'
@@ -485,6 +497,7 @@ export interface FileRouteTypes {
     | '/(main)/(app)/modeling/data-domain'
     | '/(main)/(app)/modeling/data-element'
     | '/(main)/(app)/modeling/data-layer'
+    | '/(main)/(app)/modeling/materialization'
     | '/(main)/(app)/modeling/model'
     | '/(main)/(app)/modeling/standard'
     | '/(main)/(app)/modeling/theme-domain'
@@ -652,6 +665,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof mainappModelingDataLayerRouteRouteImport
       parentRoute: typeof mainappRouteRoute
     }
+    '/(main)/(app)/modeling/materialization': {
+      id: '/(main)/(app)/modeling/materialization'
+      path: '/modeling/materialization'
+      fullPath: '/modeling/materialization'
+      preLoaderRoute: typeof mainappModelingMaterializationRouteRouteImport
+      parentRoute: typeof mainappRouteRoute
+    }
     '/(main)/(app)/modeling/model': {
       id: '/(main)/(app)/modeling/model'
       path: '/modeling/model'
@@ -807,6 +827,7 @@ interface mainappRouteRouteChildren {
   mainappModelingDataDomainRouteRoute: typeof mainappModelingDataDomainRouteRoute
   mainappModelingDataElementRouteRoute: typeof mainappModelingDataElementRouteRoute
   mainappModelingDataLayerRouteRoute: typeof mainappModelingDataLayerRouteRoute
+  mainappModelingMaterializationRouteRoute: typeof mainappModelingMaterializationRouteRoute
   mainappModelingModelRouteRoute: typeof mainappModelingModelRouteRoute
   mainappModelingStandardRouteRoute: typeof mainappModelingStandardRouteRoute
   mainappModelingThemeDomainRouteRoute: typeof mainappModelingThemeDomainRouteRoute
@@ -844,6 +865,8 @@ const mainappRouteRouteChildren: mainappRouteRouteChildren = {
   mainappModelingDataDomainRouteRoute: mainappModelingDataDomainRouteRoute,
   mainappModelingDataElementRouteRoute: mainappModelingDataElementRouteRoute,
   mainappModelingDataLayerRouteRoute: mainappModelingDataLayerRouteRoute,
+  mainappModelingMaterializationRouteRoute:
+    mainappModelingMaterializationRouteRoute,
   mainappModelingModelRouteRoute: mainappModelingModelRouteRoute,
   mainappModelingStandardRouteRoute: mainappModelingStandardRouteRoute,
   mainappModelingThemeDomainRouteRoute: mainappModelingThemeDomainRouteRoute,

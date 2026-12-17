@@ -145,7 +145,7 @@ class ModelingDataElementRelationPostgresTest {
     @Test
     void theDiscoverableListIsTheDatasourceDomainsAnswerForTheElementOwner() {
         when(datasources.discoverable(any(), anyLong())).thenReturn(List.of(
-            new DatasourceService.Discoverable(31L, "订单库", "PostgreSQL")));
+            new DatasourceService.Discoverable(31L, "订单库", "PostgreSQL", "wi18_target")));
         assertEquals(1, service.discoverable(owner, element, 7L).size());
         assertEquals(404, status(() -> service.discoverable(owner, element + 1000, 7L)));
 

@@ -47,4 +47,7 @@
   <changeSet id="015-modeling-model" author="wdata">
     <sqlFile path="db/migration/015-modeling-model.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="016-modeling-materialization" author="wdata">
+    <sqlFile path="db/migration/016-modeling-materialization.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

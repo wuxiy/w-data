@@ -204,6 +204,7 @@ export class Stack {
       try { this.docker(['exec', pg.id, 'pg_isready', '-h', loopback, '-U', 'postgres']); return true } catch { return false }
     }, 60)
     const adminPassword = hex(), businessPassword = hex(), targetPassword = hex(), dorisPassword = hex()
+    const writerPassword = hex(), viewerPassword = hex()
     const psql = db => ['exec', '-i', pg.id, 'psql', '-X', '-U', 'postgres', '-d', db, '-tA', '-v', 'ON_ERROR_STOP=1']
     this.docker(psql('postgres'), `
 CREATE ROLE wi18_admin LOGIN PASSWORD '${adminPassword}';
@@ -242,8 +243,13 @@ CREATE VIEW doris_summary AS SELECT doris_id FROM doris_orders;
 CREATE USER 'wi18_reader' IDENTIFIED BY '${dorisPassword}';
 GRANT SELECT_PRIV ON wi18_doris.doris_orders TO 'wi18_reader';
 GRANT SELECT_PRIV ON wi18_doris.doris_summary TO 'wi18_reader';
+CREATE DATABASE wi18_modeling;
+CREATE USER 'wi18_writer' IDENTIFIED BY '${writerPassword}';
+GRANT CREATE_PRIV, SELECT_PRIV ON wi18_modeling.* TO 'wi18_writer';
+CREATE USER 'wi18_viewer' IDENTIFIED BY '${viewerPassword}';
+GRANT SELECT_PRIV ON wi18_modeling.* TO 'wi18_viewer';
 `)
-    return { pg, redis, fe, redisPassword, adminPassword, businessPassword, targetPassword, dorisPassword, psql }
+    return { pg, redis, fe, redisPassword, adminPassword, businessPassword, targetPassword, dorisPassword, writerPassword, viewerPassword, psql }
   }
 
   async service(java, jar, port, config) {
@@ -319,6 +325,14 @@ GRANT SELECT_PRIV ON wi18_doris.doris_summary TO 'wi18_reader';
       WDATA_E2E_TARGET_SCHEMA: 'public', WDATA_E2E_TARGET_USERNAME: 'wi18_ro', WDATA_E2E_TARGET_PASSWORD: db.targetPassword,
       WDATA_E2E_DORIS_HOST: loopback, WDATA_E2E_DORIS_PORT: db.fe.port, WDATA_E2E_DORIS_DATABASE: 'wi18_doris',
       WDATA_E2E_DORIS_USERNAME: 'wi18_reader', WDATA_E2E_DORIS_PASSWORD: db.dorisPassword,
+      // The one account that may create tables: what the modeling materialization chain runs with.
+      WDATA_E2E_DORIS_WRITER_HOST: loopback, WDATA_E2E_DORIS_WRITER_PORT: db.fe.port,
+      WDATA_E2E_DORIS_WRITER_DATABASE: 'wi18_modeling', WDATA_E2E_DORIS_WRITER_USERNAME: 'wi18_writer',
+      WDATA_E2E_DORIS_WRITER_PASSWORD: db.writerPassword,
+      // Sees the same database but may not create tables: the refused-account case.
+      WDATA_E2E_DORIS_VIEWER_HOST: loopback, WDATA_E2E_DORIS_VIEWER_PORT: db.fe.port,
+      WDATA_E2E_DORIS_VIEWER_DATABASE: 'wi18_modeling', WDATA_E2E_DORIS_VIEWER_USERNAME: 'wi18_viewer',
+      WDATA_E2E_DORIS_VIEWER_PASSWORD: db.viewerPassword,
       WDATA_DORIS_STACK_ID: this.id, WDATA_PROBE_SQL_COMMAND: JSON.stringify(['docker', ...db.psql('wi18_biz')])
     }
     if (backend) {
@@ -408,6 +422,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA fixture TO wi18_ro;
       }
       await this.tests('mvn', ['verify'], 'services/wdata-server', env)
       await this.tests('mvn', ['-Dtest=DorisDatasourceConnectorLiveTest', 'test'], 'services/wdata-server', env)
+      await this.tests('mvn', ['-Dtest=ModelingMaterializationDorisLiveTest', 'test'], 'services/wdata-server', env)
       return
     }
     if (mode.probe) await this.tests('node', [mode.probe], '.', env)
@@ -438,7 +453,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA fixture TO wi18_ro;
       // The two real DolphinScheduler cases belong to a different, non-provisioned integration.
       if (args[0] === 'verify') {
         ensure(total.endsWith('Skipped: 2') && /Skipped: 2, .*SchedulerProjectDolphinTest/.test(output))
-        for (const name of ['PgDatasourceConnectorLiveTest', 'DorisDatasourceConnectorLiveTest', 'DatasourceServicePostgresTest']) {
+        for (const name of ['PgDatasourceConnectorLiveTest', 'DorisDatasourceConnectorLiveTest', 'ModelingMaterializationDorisLiveTest', 'DatasourceServicePostgresTest']) {
           ensure(output.split('\n').some(line => line.includes(name) && line.includes('Skipped: 0,')))
         }
       } else ensure(total.endsWith('Skipped: 0'))

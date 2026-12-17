@@ -36,6 +36,12 @@ public class ModelColumnService {
         this.jdbc = jdbc;
     }
 
+    /** The undeleted columns of one model in Doris order, for whoever generates the model's statement. */
+    static List<ModelColumn> activeColumns(NamedParameterJdbcTemplate jdbc, Principal principal, long modelId) {
+        return jdbc.query(SELECT + " ORDER BY c.sort_order, c.id",
+            ModelingSupport.args(principal).addValue("model", modelId), ModelColumnService::read);
+    }
+
     public List<ModelColumn> columns(Principal principal, long modelId) {
         principal.require("dp:model:modelcolumn:list");
         requireModel(principal, modelId);

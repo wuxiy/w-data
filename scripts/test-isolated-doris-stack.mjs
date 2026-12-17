@@ -244,7 +244,8 @@ test('tests accepts the scheduler contract summary alone and rejects wrong or mi
 
 const childrenOf = {
   backend: [['mvn', ['verify'], 'services/wdata-server'],
-    ['mvn', ['-Dtest=DorisDatasourceConnectorLiveTest', 'test'], 'services/wdata-server']],
+    ['mvn', ['-Dtest=DorisDatasourceConnectorLiveTest', 'test'], 'services/wdata-server'],
+    ['mvn', ['-Dtest=ModelingMaterializationDorisLiveTest', 'test'], 'services/wdata-server']],
   backendTests: [['mvn', ['-Dtest=ModuleBoundaryTest', 'test'], 'services/wdata-server']],
   probe: [['node', ['scripts/verify-datasource-association.mjs'], '.']],
   probeAndPermissions: [['node', ['scripts/verify-datasource-association.mjs'], '.'],

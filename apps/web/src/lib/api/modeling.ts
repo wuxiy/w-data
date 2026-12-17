@@ -526,6 +526,8 @@ export type DiscoverableDatasource = {
   id: string
   name: string
   type: string
+  /** The one database the datasource is registered with. */
+  database: string
 }
 
 export type AssetRelInput = {
@@ -569,12 +571,13 @@ export function deleteElementRule(elementId: string, relId: string) {
 /** The datasources the caller may discover in the project, decided by the datasource domain. */
 export function listDiscoverableDatasources(elementId: string, projectId: string, signal?: AbortSignal) {
   return http
-    .get<{ id: number | string; name: string; type: string }[]>(elementPath(elementId, '/assets/discoverable'), {
-      ...modelingRequest,
-      query: { projectId },
-      signal
-    })
-    .then(items => items.map(item => ({ id: String(item.id), name: item.name, type: item.type })))
+    .get<{ id: number | string; name: string; type: string; database: string }[]>(
+      elementPath(elementId, '/assets/discoverable'),
+      { ...modelingRequest, query: { projectId }, signal }
+    )
+    .then(items =>
+      items.map(item => ({ id: String(item.id), name: item.name, type: item.type, database: item.database }))
+    )
 }
 
 export function listElementAssets(elementId: string, signal?: AbortSignal) {
@@ -848,4 +851,96 @@ export function listStandardModels(standardId: string, signal?: AbortSignal) {
     ...modelingRequest,
     signal
   })
+}
+
+export type MaterializationStatus = '1' | '2' | '3' | '4' | '5'
+
+/** qData's five values: not created, creating, succeeded, failed, already exists. */
+export const materializationStatusLabels: Record<MaterializationStatus, string> = {
+  '1': '未创建',
+  '2': '创建中',
+  '3': '成功',
+  '4': '失败',
+  '5': '已存在'
+}
+
+export type Materialization = {
+  id: string
+  modelId: string
+  modelName: string
+  modelAlias: string
+  datasourceId: string
+  datasourceName: string
+  datasourceDatabase: string
+  status: MaterializationStatus
+  message: string | null
+  sqlCommand: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+}
+
+export type MaterializationInput = {
+  modelId: string
+  datasourceId: string
+  projectId: string
+}
+
+export type MaterializationPreview = {
+  database: string
+  table: string
+  ddl: string
+  present: boolean
+}
+
+export function listMaterializations(query: { page: number; size: number }, signal?: AbortSignal) {
+  return http.get<Page<Materialization>>('/wdata/modeling/model-materializations', {
+    ...modelingRequest,
+    query,
+    signal
+  })
+}
+
+export function getMaterialization(id: string, signal?: AbortSignal) {
+  return http.get<Materialization>(`/wdata/modeling/model-materializations/${encodeURIComponent(id)}`, {
+    ...modelingRequest,
+    signal
+  })
+}
+
+/** The Doris datasources the caller may use in the project; each carries the database it is registered with. */
+export function listMaterializationDatasources(projectId: string, signal?: AbortSignal) {
+  return http
+    .get<{ id: number | string; name: string; type: string; database: string }[]>(
+      '/wdata/modeling/model-materializations/discoverable',
+      { ...modelingRequest, query: { projectId }, signal }
+    )
+    .then(items =>
+      items.map(item => ({ id: String(item.id), name: item.name, type: item.type, database: item.database }))
+    )
+}
+
+export function previewMaterialization(input: MaterializationInput) {
+  return http.post<MaterializationPreview>('/wdata/modeling/model-materializations/preview', input, modelingRequest)
+}
+
+export function createMaterialization(input: MaterializationInput) {
+  return http.post<{ id: string }>('/wdata/modeling/model-materializations', input, modelingRequest)
+}
+
+export function retryMaterialization(id: string, projectId: string) {
+  return http.post<Materialization>(
+    `/wdata/modeling/model-materializations/${encodeURIComponent(id)}/retry`,
+    { projectId },
+    modelingRequest
+  )
+}
+
+export function recheckMaterialization(id: string, projectId: string) {
+  return http.post<Materialization>(
+    `/wdata/modeling/model-materializations/${encodeURIComponent(id)}/recheck`,
+    { projectId },
+    modelingRequest
+  )
 }

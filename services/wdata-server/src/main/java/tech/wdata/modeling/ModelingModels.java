@@ -249,4 +249,20 @@ public final class ModelingModels {
     /** What a business category's or a standard's detail shows about a model that refers to it. */
     public record ModelRef(String id, String modelName, String modelComment, String tableType, String status,
         String validFlag) {}
+
+    /** Start one materialization: the model, the Doris datasource, and the project the caller acts in. */
+    public record MaterializationInput(
+        @NotBlank @Pattern(regexp = "[0-9]{1,19}") String modelId,
+        @NotBlank @Pattern(regexp = "[0-9]{1,19}") String datasourceId,
+        @NotNull @Min(1) Long projectId) {}
+
+    /** Retry and recheck act in a project too; the datasource domain decides again inside it. */
+    public record ProjectInput(@NotNull @Min(1) Long projectId) {}
+
+    public record Materialization(String id, String modelId, String modelName, String modelAlias,
+        String datasourceId, String datasourceName, String datasourceDatabase, String status, String message,
+        String sqlCommand, String createBy, Instant createTime, String updateBy, Instant updateTime) {}
+
+    /** What the dialog shows before starting: the target, the statement that will run, and whether the table is there. */
+    public record MaterializationPreview(String database, String table, String ddl, boolean present) {}
 }

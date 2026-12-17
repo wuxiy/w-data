@@ -415,7 +415,15 @@ public class DatasourceService {
     }
 
     /** A datasource of this tenant that the caller may discover metadata for inside a project. */
-    public record Discoverable(long id, String name, String type) {}
+    public record Discoverable(long id, String name, String type, String database) {}
+
+    /** Whether a table exists in the datasource's database and, if so, its columns by name and type. */
+    public record TableShape(boolean present, List<ColumnShape> columns) {}
+
+    public record ColumnShape(String name, String type) {}
+
+    /** How a CREATE TABLE ended, with a reason that never carries credentials or driver text. */
+    public record CreateTableResult(DorisDatasourceConnector.Outcome outcome, String reason) {}
 
     /** One column the caller is allowed to discover, with what another domain records about it. */
     public record DiscoveredColumn(String datasourceName, String datasourceType, String tableName, String columnName,
@@ -429,13 +437,14 @@ public class DatasourceService {
     public List<Discoverable> discoverable(Principal principal, long projectId) {
         Project project = projects.require(principal, projectId, QUERY, false);
         if (!"1".equals(project.validFlag())) throw notFound();
-        return jdbc.query("SELECT d.id, d.datasource_name, d.datasource_type FROM da_datasource d "
-            + "WHERE d.tenant_id=:tenant AND d.del_flag='0' AND d.valid_flag='1' AND EXISTS (SELECT 1 "
-            + "FROM da_datasource_project_rel r WHERE r.tenant_id=d.tenant_id AND r.datasource_id=d.id "
-            + "AND r.project_id=:project AND r.valid_flag='1') ORDER BY d.datasource_name, d.id",
+        return jdbc.query("SELECT d.id, d.datasource_name, d.datasource_type, d.datasource_config->>'dbname' "
+            + "AS dbname FROM da_datasource d WHERE d.tenant_id=:tenant AND d.del_flag='0' "
+            + "AND d.valid_flag='1' AND EXISTS (SELECT 1 FROM da_datasource_project_rel r "
+            + "WHERE r.tenant_id=d.tenant_id AND r.datasource_id=d.id AND r.project_id=:project "
+            + "AND r.valid_flag='1') ORDER BY d.datasource_name, d.id",
             args(principal).addValue("project", projectId),
             (rs, row) -> new Discoverable(rs.getLong("id"), rs.getString("datasource_name"),
-                rs.getString("datasource_type")));
+                rs.getString("datasource_type"), rs.getString("dbname")));
     }
 
     /**
@@ -459,6 +468,75 @@ public class DatasourceService {
         ColumnInfo info = found.stream().filter(item -> item.name().equals(column)).findFirst().orElseThrow();
         return new DiscoveredColumn(metadata.source().name(), metadata.source().type(), table, column,
             info.type());
+    }
+
+    /** Whether {@code table} exists in the datasource's own database, and its columns; read-only. */
+    public TableShape tableShape(Principal principal, long projectId, long id, String table) {
+        Metadata metadata = metadata(principal, projectId, id);
+        String schema = metadata.source().schema();
+        requireSchema(metadata.source(), schema);
+        if (table == null || table.isBlank() || table.length() > 63 || hasControl(table)) throw bad("表名无效");
+        DatasourceConnector connector = connectorFor(metadata.source().type());
+        boolean present = connector.tables(metadata.source().connection(), metadata.password(), schema).stream()
+            .anyMatch(info -> info.name().equals(table));
+        // Drivers report DECIMAL and VARCHAR without their precision; size and scale ride in other columns.
+        List<ColumnShape> columns = present
+            ? connector.columns(metadata.source().connection(), metadata.password(), schema, table).stream()
+                .map(info -> new ColumnShape(info.name(), shapedType(info))).toList()
+            : List.of();
+        recheckMetadata(principal, projectId, metadata.source());
+        return new TableShape(present, columns);
+    }
+
+    /** The type as a statement writes it: the bare name, with precision and scale where the type has them. */
+    static String shapedType(ColumnInfo info) {
+        String type = info.type() == null ? "" : info.type().toLowerCase(Locale.ROOT);
+        Integer size = info.size();
+        if (size == null) return type;
+        return switch (type) {
+            case "decimal", "decimalv3", "numeric" -> info.scale() == null ? type + "(" + size + ")"
+                : type + "(" + size + "," + info.scale() + ")";
+            case "char", "varchar", "character varying", "bpchar" -> type + "(" + size + ")";
+            default -> type;
+        };
+    }
+
+    /** A second statement, a statement for another database, or anything but a plain CREATE TABLE. */
+    private static final java.util.regex.Pattern CREATE_HEADER = java.util.regex.Pattern.compile(
+        "^CREATE\\s+TABLE\\s+`([^`]+)`\\.`([A-Za-z_][A-Za-z0-9_]{0,62})`\\s*\\(",
+        java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern FORBIDDEN = java.util.regex.Pattern.compile(
+        "\\b(DROP|DELETE|TRUNCATE|INSERT|UPDATE|ALTER|GRANT|REVOKE|SELECT|INTO|OUTFILE|LOAD|EXPORT|ADMIN|KILL|USE)\\b",
+        java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /**
+     * Runs one CREATE TABLE for the datasource's own database, behind the same checks as discovery and
+     * re-checked right before sending. The statement must create exactly one table in that database; the
+     * datasource domain never trusts the caller's SQL for anything else.
+     */
+    public CreateTableResult createTable(Principal principal, long projectId, long id, String ddl) {
+        Metadata metadata = metadata(principal, projectId, id);
+        if (!"Doris".equals(metadata.source().type())) throw bad("只有 Doris 数据源可以执行建表");
+        requireCreateStatement(ddl, metadata.source().database());
+        recheckMetadata(principal, projectId, metadata.source());
+        DorisDatasourceConnector.Execution execution = connectorFor("Doris").executeCreateTable(
+            metadata.source().connection(), metadata.password(), ddl.strip());
+        recheckMetadata(principal, projectId, metadata.source());
+        return new CreateTableResult(execution.outcome(), execution.reason());
+    }
+
+    private static void requireCreateStatement(String ddl, String database) {
+        String text = ddl == null ? "" : ddl.strip();
+        if (text.endsWith(";")) text = text.substring(0, text.length() - 1).stripTrailing();
+        if (text.contains(";") || text.length() > 20000) throw bad("只接受一条建表语句");
+        java.util.regex.Matcher header = CREATE_HEADER.matcher(text);
+        if (!header.find() || !header.group(1).equals(database)) throw bad("建表语句只能针对该数据源配置的库");
+        // Comments are free text; the statement outside them must contain nothing but the CREATE TABLE.
+        String outsideComments = text.replaceAll("\"(?:[^\"\\\\]|\\\\.)*\"", "");
+        if (FORBIDDEN.matcher(outsideComments).find()
+            || outsideComments.split("(?i)\\bCREATE\\b", -1).length != 2) {
+            throw bad("只接受建表语句");
+        }
     }
 
     private Prepared prepareEdit(Principal principal, long id, Input input) {

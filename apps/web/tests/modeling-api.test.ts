@@ -11,6 +11,11 @@ import {
   changeThemeDomainStatus,
   createBusinessCategory,
   createDataElement,
+  createMaterialization,
+  listMaterializationDatasources,
+  previewMaterialization,
+  recheckMaterialization,
+  retryMaterialization,
   createCategory,
   deleteElementCodeMap,
   getBusinessCategory,
@@ -304,5 +309,40 @@ describe('modeling model requests', () => {
     expect(String(fetch.mock.calls[2][0])).toBe('/wdata/modeling/business-categories/3/models')
     await listStandardModels('5')
     expect(String(fetch.mock.calls[3][0])).toBe('/wdata/modeling/standards/5/models')
+  })
+})
+
+describe('modeling materialization requests', () => {
+  it('previews, starts, retries and rechecks with the project on every request', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async url => {
+      const target = String(url)
+      const data = target.includes('/preview')
+        ? { database: 'analytics', table: 'dwd_order', ddl: 'CREATE TABLE `analytics`.`dwd_order` (', present: false }
+        : target.includes('/discoverable')
+          ? [{ id: 31, name: '分析库', type: 'Doris', database: 'analytics' }]
+          : { id: '9', status: '3' }
+      return Response.json({ success: true, code: '0', msg: '成功', data })
+    })
+    vi.stubGlobal('fetch', fetch)
+
+    const input = { modelId: '8', datasourceId: '31', projectId: '5' }
+    await expect(previewMaterialization(input)).resolves.toMatchObject({ database: 'analytics', present: false })
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/modeling/model-materializations/preview')
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual(input)
+
+    await expect(listMaterializationDatasources('5')).resolves.toEqual([
+      { id: '31', name: '分析库', type: 'Doris', database: 'analytics' }
+    ])
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/modeling/model-materializations/discoverable?projectId=5')
+
+    await createMaterialization(input)
+    expect(String(fetch.mock.calls[2][0])).toBe('/wdata/modeling/model-materializations')
+
+    await retryMaterialization('9', '5')
+    expect(String(fetch.mock.calls[3][0])).toBe('/wdata/modeling/model-materializations/9/retry')
+    expect(JSON.parse(String(fetch.mock.calls[3][1]?.body))).toEqual({ projectId: '5' })
+
+    await recheckMaterialization('9', '5')
+    expect(String(fetch.mock.calls[4][0])).toBe('/wdata/modeling/model-materializations/9/recheck')
   })
 })

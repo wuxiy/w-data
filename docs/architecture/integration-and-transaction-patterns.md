@@ -15,7 +15,7 @@
 
 Doris 契约与范围以 `docs/design/datasource-management.md` 为准。连接器按数据源类型分派，复用主机端口允许名单、连接并发上限、只读、超时、结果及扫描上限和异常脱敏要求。MySQL Connector/J 使用属性式连接配置，TLS 的 `disable`、`require`、`verify-full` 分别映射 `DISABLED`、`REQUIRED`、`VERIFY_IDENTITY`。
 
-使用 JDBC catalog 对应 Doris 配置库：列举 catalog 后精确限制配置库；表和列读取将库作为 catalog，并以返回行的 catalog、表名和普通表类型进行精确过滤。转义元数据 pattern，不能依赖 schema 参数约束 catalog。主键未知返回 null，不以模型键或 JDBC 空结果推断关系主键。外部元数据读取在本地事务之外，返回前沿用项目权限、有效关联和数据源版本复核；超限与异常返回明确错误。对不可区分的隐藏和不存在对象只报告没有可见结果。
+使用 JDBC catalog 对应 Doris 配置库：列举 catalog 后精确限制配置库；表和列读取将库作为 catalog，并以返回行的 catalog、表名和普通表类型进行精确过滤。转义元数据 pattern，不能依赖 schema 参数约束 catalog。主键未知返回 null，不以模型键或 JDBC 空结果推断关系主键。外部元数据读取在本地事务之外，返回前沿用项目权限、有效关联和数据源版本复核；超限与异常返回明确错误。对不可区分的隐藏和不存在对象只报告没有可见结果。只读是默认；唯一例外是建模物化的那一条建表语句，它经 `withWriteConnection` 发送，契约见下面的「建模物化」一条。
 
 ## Local-First Rule
 
@@ -36,13 +36,23 @@ Doris 契约与范围以 `docs/design/datasource-management.md` 为准。连接�
 - **创建结果不确定时保持未知。** `create()` 遇到任何运行时异常（超时、断连、响应丢失都表现为异常）、返回体与本次尝试不符、或 `get(code)` 二次确认不一致时，记录保持 `UNKNOWN`，原因分别为 `CREATE_UNCERTAIN`、`CREATE_RESPONSE_UNCONFIRMED`、`CODE_LOOKUP_MISMATCH`。代码不假设任何远端异常或 HTTP 状态能证明请求没有副作用。
 - **对账只认唯一匹配。** `reconcile()` 查询远端：没有匹配时保持 `UNKNOWN`（`NOT_FOUND`）；匹配到多条，或名称、标记不符时转 `FAILED`（`NAME_OR_MARKER_CONFLICT`）；唯一匹配且 `get(code)` 确认后才 `link` 为 `LINKED`；查询不可用时保持 `UNKNOWN`（`QUERY_UNAVAILABLE`）。
 - **未知或冲突状态阻止删除。** `ProjectService.delete` 只在 `att_project.code` 为空且关联记录恰为一条 `PENDING`（状态经 `SchedulerProjectLinks.statuses` 在持有项目行锁时读取）时放行，其余情况返回 HTTP `409`（“调度项目已关联或结果待确认，暂不能删除”）。任务发布功能尚未实现（见 `docs/design/project-management.md`），发布前的关联与权限复核属于目标态要求。
+- **建模物化：建表语句只发一次，结果不明时停在「创建中」。** `ModelMaterializationService` 把一条物化记录（表 `dp_model_materialized`）对应一次「把一个逻辑模型作为一个表建进一个 Doris 数据源」的尝试，状态沿用 qData 的五个取值。做法与调度项目关联同构：
+  - **语句只由模型生成。** `Ddl` 从模型启用的字段生成恰一条 `CREATE TABLE`（主键列在最前，重复键表，按首列哈希分桶一个桶，单副本）；标识符限定为字母、数字和下划线，注释转义引号与反斜杠并去掉控制字符。不接受用户 SQL，不建表结构以外的东西（默认值不进语句）。
+  - **先登记再发送。** 开始一次尝试时在一个短事务里把记录从「未创建」或「失败」改成「创建中」并保存这次要执行的语句（更新以状态为条件，恰好 1 行才算认领），事务提交之后才在事务外做存在性预检与执行。所以一条「创建中」的记录不可能被重试再次认领，建表语句不会被第二次发送。
+  - **预检与执行都经数据源域。** 存在性预检（`DatasourceService.tableShape`，只读）与执行（`DatasourceService.createTable`）都带当前项目，由数据源域按与元数据发现相同的规则判定（平台的数据源查询权限、项目成员身份与项目角色、项目有效、数据源启用且已分配给该项目），并在发送前后各复核一次。数据源域只接受针对该数据源所配置库的、恰一条不带其他语句的 `CREATE TABLE`，库名与表名由它自己核对。
+  - **结果分类。** 驱动明确报告超时或连接中断（语句已发出后的连接异常）才算结果未知；数据库返回的错误、以及连接根本没建立起来，都算「失败」——Doris 的建表对客户端是原子的，返回错误即表未建成。失败的原因只用固定文案加数据库错误代码，不带驱动原文（原文可能含用户名、主机或 SQL）。
+  - **落定。** 目标表已存在：记「已存在」，不执行、不发布。执行成功后按列名与类型核对目标表，一致才记「成功」并把模型置为已发布、记下数据源；不一致记「失败」。执行结果未知、或执行成功但核对没能完成（复核时被拒绝）：保持「创建中」，提示先核对。
+  - **核对只读。** 「核对」只读取目标表：不存在退回「未创建」（此后才能重试）；存在且列一致记「成功」并发布；存在但不一致记「失败」。被数据源域拒绝时原样返回，记录保持「创建中」。核对按模型当前的字段比对。
+  - **租户内唯一。** 同一租户里一个（数据源，表名）只有一条有效记录（部分唯一索引）。两个租户把同一个物理库登记成各自的数据源时，后到的一方预检会看到表已存在，只得到「已存在」。
 - **历史编号不自动认领。** 迁移 `/services/wdata-server/src/main/resources/db/migration/003-scheduler-projects.sql` 把升级时 `att_project.code` 已有值的旧项目标为 `LEGACY`；这类记录没有 `target_id`、`attempt_id` 与 `remote_code`，不会被自动创建或认领。
 
 ## Transaction And Credential Boundaries
 
 - **远程调用在数据库事务之外。** `SchedulerProjectSynchronizer` 只在认领（`claimPending`、`claimUnknown`）与最终绑定（`link`）时开启短事务，对 DS 的 HTTP 调用都发生在 `TransactionTemplate` 之外；`link` 里把关联行改为 `LINKED` 与回写 `att_project.code` 是同一个短事务里的两步：项目行锁由 `lockActiveCode` 在事务开头取得，回写只发生在关联行改为 `LINKED` 恰好 1 行之后。`DatasourceService` 同样在事务外执行连接测试（`connector.test`）与元数据读取，并在读取之后用 `recheckMetadata` 复核项目权限、数据源关联与配置版本，版本变化时返回 `409`。撤销或移除项目管理员时的「仍启用的管理员」判定在持有项目行锁之后调用身份服务，是这条规则的一个有界例外（最坏持锁时长是其他管理员数乘以 8 秒），原因是判定必须在锁后才能挡住并发卸任。
+- **物化同样遵守。** `ModelMaterializationService` 只在认领（改为「创建中」）、插入记录与落定（改状态、发布模型）时开短事务；存在性预检、建表执行与执行后的列核对都在 `TransactionTemplate` 之外，且都在请求线程里同步完成，没有后台任务。`PgDatasourceConnector.withWriteConnection` 是数据源域唯一的写连接入口：主机名单、校验与并发许可与只读连接相同，但不强制只读，并让 SQL 异常到达调用方——只有调用方知道失败的语句有没有可能改变目标。
 - **没有跨库事务。** 业务服务只有一个受 Spring 管理的本地数据源；与 Admin、DS 的交互只经 HTTP，Admin 数据库、w-data 业务库与 DS 数据库之间不存在分布式或跨库事务。`PgDatasourceConnector` 对外部数据源的只读连接单独建立，不参与本地事务。
 - **凭据只经环境注入。** DS 令牌（`WDATA_DS_TOKEN`）只用于组装 `token` 请求头；数据源主密钥（`WDATA_DATASOURCE_MASTER_KEY`）只用于派生 AES-GCM 密钥，密文存于 `wdata_datasource_secret`，接口只返回 `hasPassword` 布尔值；数据源密码只在连接目标数据库时使用。业务服务主代码只有一条日志语句（`SchedulerProjectSynchronizer` 的固定告警文案），不含凭据；`DatasourceModels.Input.toString()` 固定返回脱敏文本；`PgDatasourceConnector` 把驱动异常替换为固定文案后抛出，避免密码、URL 或 SQL 文本外泄。
+- **建表用的是已登记数据源的凭据（所有者 2026-12-17 决定）。** 物化不另存连接信息，账号有没有建表权限由登记数据源时决定；没有权限时记录记「失败」，原因是固定文案「数据源账号没有执行建表的权限」。`DorisDatasourceConnector.executeCreateTable` 丢弃驱动的异常文本，只返回「已执行 / 被拒绝 / 结果未知」与一句固定原因（可带数据库错误代码）；物化记录上保存的是生成的建表语句与这句原因，不含凭据。
 - **任务脚本中的凭据属于目标态要求。** `wdata-server` 当前不生成 DS 任务脚本；目标方案对 `rawScript` 等位置的要求见 `docs/analysis/2026-12-01-1000-w-data-target-architecture.md`。
 
 ## Test Ownership
@@ -56,4 +66,8 @@ Doris 契约与范围以 `docs/design/datasource-management.md` 为准。连接�
 | `SchedulerWiringTest` | 无门控，不连库 | `wdata.scheduler.enabled=false` 时关联存储的 Bean 存在而同步器的 Bean 不存在 |
 | `ProjectRolePostgresTest` | 需 `WDATA_TEST_DB_URL`（隔离 PostgreSQL） | 与调度关联相关的两项（其余用例见该测试类）：创建项目后把事务标记为仅回滚时项目行与关联行一并回滚；只有项目管理员可发起重新核验 |
 | `ModuleBoundaryTest` | 无门控，不连库 | 主代码包边界（见 `docs/architecture/module-boundaries.md`）：`project` 不引用关联表与调度包、`scheduler` 不引用项目表与项目包、`linkage` 不依赖 Spring / JDBC / 领域包、`datasource` 与 `security` 不引用关联表 |
+| `DorisCreateTableExecutionTest` | 无门控，不连 Doris（替身连接） | 建表结果的分类：成功；超时与发送后的连接异常算结果未知；数据库答错算被拒绝且原因不含驱动原文（含按文本识别的权限不足与表已存在）；连接打不开算未发送；名单外主机在连接前被拒；非 Doris 连接器拒绝建表 |
+| `DdlTest` | 无门控，不连库 | 语句的形状（主键在前、注释转义、停用字段不进语句、无主键时首列作键）、字段类型到 Doris 类型的映射、不能用作标识符的名称被拒、列核对如何点名差异 |
+| `ModelMaterializationPostgresTest` | 需 `WDATA_TEST_DB_URL`（隔离 PostgreSQL），数据源域为替身 | 状态机：成功并发布；已存在不执行不发布；被拒绝记失败；结果未知停在创建中且重试被拒；列不一致记失败；发送后的异常不能记为失败；发送前被拒绝记未执行；核对的三种落定与被拒绝时保持创建中；重试只在未创建或失败时发送；租户内唯一；权限 |
+| `ModelingMaterializationDorisLiveTest` | 隔离运行器 `--backend-tests 'ModelingMaterial*DorisLiveTest'` 或 `--backend`（一次性 Doris，账号与库由运行器建立） | 真实 Doris：模型建成表、列的类型与精度核对一致、模型置为已发布并记下数据源；另一个租户遇到同名表只得到「已存在」；只能看的账号记「失败」且信息里不含用户名与口令；同一张表建两次第二次被拒为已存在；针对别的库的语句被拒 |
 | `/scripts/verify-project-scheduler-contract.mjs` | 隔离 Admin、业务服务（调度集成关闭）与一次性库，经隔离运行器 | 真实登录会话下：新建项目的待关联记录与接口字段、`PENDING` 下重新核验被拒、`FAILED` 下重新核验成功、`UNKNOWN` 阻止删除而 `PENDING` 可删除 |
