@@ -149,14 +149,18 @@ function loadSnapshot() {
     const head10 = dirty.split('\n').slice(0, 10).join('\n');
     fail2('快照工作区不干净（git status --porcelain 非空）：\n' + head10);
   }
-  const out = runGitOut(dir, ['ls-tree', '-r', '-z', '-l', 'HEAD']);
+  // A blobless partial clone cannot answer `ls-tree -l` without fetching every blob of the whole
+  // repository; there the sizes come from the blobs where a command already reads them.
+  const promisor = spawnSync('git', ['-C', dir, 'config', '--get', 'remote.origin.promisor'], { encoding: 'utf8' });
+  const partial = promisor.status === 0 && promisor.stdout.trim() === 'true';
+  const out = runGitOut(dir, partial ? ['ls-tree', '-r', '-z', 'HEAD'] : ['ls-tree', '-r', '-z', '-l', 'HEAD']);
   const files = new Map();
   for (const entry of out.split('\0')) {
     if (!entry) continue;
     const tab = entry.indexOf('\t');
     if (tab < 0) continue;
     const meta = entry.slice(0, tab).trim().split(/\s+/);
-    files.set(entry.slice(tab + 1), { sha: meta[2], size: Number(meta[3]) });
+    files.set(entry.slice(tab + 1), { sha: meta[2], size: partial ? null : Number(meta[3]) });
   }
   return { dir, files, reader: new BlobReader(dir) };
 }
@@ -1116,7 +1120,8 @@ async function genInventory(snap) {
   const sameInit = latestSha === v169Sha;
   for (const p of sqlPaths) {
     const entry = snap.files.get(p);
-    const sha = sha256Buf(await snap.reader.get(entry.sha));
+    const blob = await snap.reader.get(entry.sha);
+    const sha = sha256Buf(blob);
     let note = '';
     if (p === 'sql/mysql/initialization/latest初始化.sql') {
       note = sameInit
@@ -1127,16 +1132,17 @@ async function genInventory(snap) {
         ? '与 latest初始化.sql 的 sha256 相同（同一 blob）。'
         : '与 latest初始化.sql 的 sha256 不同。';
     }
-    rows.push(['sql', p, sqlRoleFor(p), String(entry.size), sha, note]);
+    rows.push(['sql', p, sqlRoleFor(p), String(entry.size ?? blob.length), sha, note]);
   }
   for (const p of pom.pomPaths) {
     const info = pom.infos.get(p);
     const entry = snap.files.get(p);
-    const sha = sha256Buf(await snap.reader.get(entry.sha));
+    const blob = await snap.reader.get(entry.sha);
+    const sha = sha256Buf(blob);
     const c = pom.counts.get(p);
     const top = p === 'pom.xml' ? '(根)' : p.split('/')[0];
     const note = `顶层目录 ${top}；Java 主代码 ${c.javaMain}；测试 ${c.test}；Mapper XML ${c.mapperXml}`;
-    rows.push(['pom', p, info.role, String(entry.size), sha, note]);
+    rows.push(['pom', p, info.role, String(entry.size ?? blob.length), sha, note]);
   }
   // qdata-ui/src 一级条目
   const firstLevel = new Map();
@@ -1159,8 +1165,9 @@ async function genInventory(snap) {
   }
   for (const p of rootFiles.sort()) {
     const entry = snap.files.get(p);
-    const sha = sha256Buf(await snap.reader.get(entry.sha));
-    rows.push(['ui-dir', p, '根级文件', String(entry.size), sha, '源码文件 1']);
+    const blob = await snap.reader.get(entry.sha);
+    const sha = sha256Buf(blob);
+    rows.push(['ui-dir', p, '根级文件', String(entry.size ?? blob.length), sha, '源码文件 1']);
   }
   const header = ['kind', 'path', 'role', 'bytes', 'sha256', 'note'];
   return csvRow(header) + '\n' + rows.map((r) => csvRow(r)).join('\n') + '\n';
