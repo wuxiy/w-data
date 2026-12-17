@@ -245,7 +245,7 @@ GRANT SELECT_PRIV ON wi18_doris.doris_orders TO 'wi18_reader';
 GRANT SELECT_PRIV ON wi18_doris.doris_summary TO 'wi18_reader';
 CREATE DATABASE wi18_modeling;
 CREATE USER 'wi18_writer' IDENTIFIED BY '${writerPassword}';
-GRANT CREATE_PRIV, SELECT_PRIV ON wi18_modeling.* TO 'wi18_writer';
+GRANT CREATE_PRIV, SELECT_PRIV, DROP_PRIV ON wi18_modeling.* TO 'wi18_writer';
 CREATE USER 'wi18_viewer' IDENTIFIED BY '${viewerPassword}';
 GRANT SELECT_PRIV ON wi18_modeling.* TO 'wi18_viewer';
 `)

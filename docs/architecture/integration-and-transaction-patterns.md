@@ -69,5 +69,5 @@ Doris 契约与范围以 `docs/design/datasource-management.md` 为准。连接�
 | `DorisCreateTableExecutionTest` | 无门控，不连 Doris（替身连接） | 建表结果的分类：成功；超时与发送后的连接异常算结果未知；数据库答错算被拒绝且原因不含驱动原文（含按文本识别的权限不足与表已存在）；连接打不开算未发送；名单外主机在连接前被拒；非 Doris 连接器拒绝建表 |
 | `DdlTest` | 无门控，不连库 | 语句的形状（主键在前、注释转义、停用字段不进语句、无主键时首列作键）、字段类型到 Doris 类型的映射、不能用作标识符的名称被拒、列核对如何点名差异 |
 | `ModelMaterializationPostgresTest` | 需 `WDATA_TEST_DB_URL`（隔离 PostgreSQL），数据源域为替身 | 状态机：成功并发布；已存在不执行不发布；被拒绝记失败；结果未知停在创建中且重试被拒；列不一致记失败；发送后的异常不能记为失败；发送前被拒绝记未执行；核对的三种落定与被拒绝时保持创建中；重试只在未创建或失败时发送；租户内唯一；权限 |
-| `ModelingMaterializationDorisLiveTest` | 隔离运行器 `--backend-tests 'ModelingMaterial*DorisLiveTest'` 或 `--backend`（一次性 Doris，账号与库由运行器建立） | 真实 Doris：模型建成表、列的类型与精度核对一致、模型置为已发布并记下数据源；另一个租户遇到同名表只得到「已存在」；只能看的账号记「失败」且信息里不含用户名与口令；同一张表建两次第二次被拒为已存在；针对别的库的语句被拒 |
+| `ModelingMaterializationDorisLiveTest` | 隔离运行器 `--backend-tests 'ModelingMaterial*DorisLiveTest'` 或 `--backend`（一次性 Doris，账号与库由运行器建立；建表账号另有 `DROP_PRIV`，每个用例结束后删掉自己建的表，所以同一套栈里再跑一遍也成立） | 真实 Doris：模型建成表、列的类型与精度核对一致、模型置为已发布并记下数据源；另一个租户遇到同名表只得到「已存在」；只能看的账号记「失败」且信息里不含用户名与口令；同一张表建两次第二次被拒为已存在；针对别的库的语句被拒 |
 | `/scripts/verify-project-scheduler-contract.mjs` | 隔离 Admin、业务服务（调度集成关闭）与一次性库，经隔离运行器 | 真实登录会话下：新建项目的待关联记录与接口字段、`PENDING` 下重新核验被拒、`FAILED` 下重新核验成功、`UNKNOWN` 阻止删除而 `PENDING` 可删除 |

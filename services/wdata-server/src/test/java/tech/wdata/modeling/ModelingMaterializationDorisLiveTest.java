@@ -9,7 +9,11 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.mysql.cj.jdbc.MysqlDataSource;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +61,10 @@ class ModelingMaterializationDorisLiveTest {
         "da:dataSource:remove", "da:dataSource:test", "da:dataSource:assign", "dp:model:list", "dp:model:query",
         "dp:model:add", "dp:model:edit", "dp:model:modelcolumn:list", "dp:model:modelcolumn:add",
         "dp:releaseModel:list");
+
+    /** The tables this class builds in Doris. */
+    private static final List<String> DORIS_TABLES = List.of("dwd_live_order", "dwd_shared_name", "dwd_denied_order",
+        "dwd_twice");
 
     private final long tenant = ThreadLocalRandom.current().nextLong(1_000_000_000_000L, Long.MAX_VALUE - 1);
     private NamedParameterJdbcTemplate jdbc;
@@ -113,7 +121,7 @@ class ModelingMaterializationDorisLiveTest {
     }
 
     @AfterEach
-    void cleanup() {
+    void cleanup() throws SQLException {
         if (jdbc == null) return;
         MapSqlParameterSource tenants = new MapSqlParameterSource("tenants", List.of(tenant, tenant + 1));
         // The test owns these two randomly chosen tenants; no other tenant is touched.
@@ -121,6 +129,28 @@ class ModelingMaterializationDorisLiveTest {
                 "dm_category", "dm_data_layer", "wdata_datasource_secret", "da_datasource", "att_project_user_rel",
                 "att_project")) {
             jdbc.update("DELETE FROM " + table + " WHERE tenant_id IN (:tenants)", tenants);
+        }
+        dropDorisTables();
+    }
+
+    /**
+     * The tables must not outlive a test: the runner runs this class again on its own after {@code mvn verify},
+     * in the same Doris, and a table left behind would turn the next attempt into「已存在」.
+     */
+    private void dropDorisTables() throws SQLException {
+        MysqlDataSource source = new MysqlDataSource();
+        source.setServerName(writer.host());
+        source.setPortNumber(writer.port());
+        source.setDatabaseName(writer.database());
+        source.setDatabaseTerm("CATALOG");
+        source.setSslMode("DISABLED");
+        source.setConnectTimeout(3000);
+        source.setSocketTimeout(5000);
+        try (Connection connection = source.getConnection(writer.username(), writerPassword);
+             Statement statement = connection.createStatement()) {
+            for (String table : DORIS_TABLES) {
+                statement.execute("DROP TABLE IF EXISTS `" + writer.database() + "`.`" + table + "`");
+            }
         }
     }
 
