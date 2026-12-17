@@ -1,0 +1,162 @@
+---
+status: active
+mission: qdata-migration
+work-item: M6-WI25
+work-items: [M6-WI25, M6-WI26]
+review: risk-triggered
+verify: [web, runner, backend, migration, admin, browser, modeling-browser, ledger, docs]
+---
+
+# 2026-12-17-1300 建模域功能批次（M6-WI25 + M6-WI26）
+
+> Source: `docs/roadmaps/qdata-migration-roadmap.md` 的 Batches 节（批次 A 建模）；`docs/analysis/2026-12-17-1131-fast-migration-redesign.md` §2 与 §6
+> Related: `docs/references/qdata-1.6.11/ledgers/modeling/README.md`（对照来源）；`docs/design/datasource-management.md`（域文档的写法参照，也是本批借用数据源能力的出处）
+
+## Current Baseline
+
+- w-data 在建模域没有实现：台账 `docs/references/qdata-1.6.11/ledgers/modeling/` 的菜单 90 行全部未映射或待所有者裁定，接口 119 行全部未实现，字段 280 行全部待核对，页面 1136 行未实现或归属其他域。
+- qData 1.6.11 的建模域：15 张表（`dm_` 6 张、`dp_` 9 张）、15 个控制器 119 个端点、46 个视图文件、9 个接口文件；菜单树是「数据建模」下的数据分域、数仓分层、主题规划、业务分类、标准数据元、标准代码表，「标准登记」下的标准检索与国家 / 行业 / 地方 / 团体标准，「模型管理」下的创建模型与发布模型。
+- 可复用的底座：业务包 `tech.wdata.datasource`（PostgreSQL 与 Doris 连接器、凭据加密、受授权的元数据发现——发现类端点都带 `projectId` 参数，授权在服务内按平台权限、项目角色与有效关联判定）、`ProjectAccess` 与 `ProjectModels.Result`、`ModuleBoundaryTest`；前端组合组件 `apps/web/src/components/`（`user-picker.tsx`、`parent-tree-select.tsx`、`entity-drawer.tsx`、`list-page-card.tsx` 等）；一次性隔离运行器 `/scripts/isolated-doris-stack.mjs`（放行清单只有 5 种命令，迁移文件数写死为 6）。业务表迁移止于 `006-doris-datasource.sql`。
+- 数据源域对 Doris 的现行契约：登记时指定唯一的库，服务只允许所配置库；连接器只读元数据，不运行 SQL。对照目标锚定 qData 1.6.11。上游已有 v2.0.0 标签，立项时的信息性差分记在「增量待办」，不改变对照基线。
+- 批次基线：激活后的批次单所在的提交（切片 1 之前的 HEAD）；审计者按 `git diff <批次基线>..HEAD` 审全部切片。
+
+## Goals
+
+- M6-WI25：数仓分层（含分层规范）、主题规划、数据分域、业务分类与分类-域关联、简单类目、标准数据元与代码表、规则关联与资产关联、标准登记、逻辑模型与模型字段，在 w-data 可用——每个切片是后端、前端与测试的竖切。
+- M6-WI26：一条 Doris 物化链——发布模型、由模型字段生成建表 DDL、在真实隔离 Doris 上执行、核对物化状态与目标结果。物化只是建表，不含数据写入（数据同步归 M5）。
+- 每个切片自检后本地提交；批次末本单的验证键各跑一次、一次独立审计、一次推送。
+
+## Non-Goals
+
+- 不建独立入口：三个隐藏菜单 2376、2383、2390 不建菜单与独立页面，它们名下的能力（代码字典、代码映射、规则关联）只在数据元详情里触达，权限并入数据元；标准代码表不建独立页面（并入数据元页面）。
+- 不迁：接口函数 `save` 指向的不存在端点；公共类 qdata-ui/src/store/project/project.js 对模型接口的引入；导入导出端点（1.6.11 里没有前端调用方）。
+- 延后到优化阶段：由物化表反向生成模型（`create_type` 为 2）与「从已有表选字段」（接口函数指向域外的资产控制器）；标准登记的附件上传（文件存储未接入，M1-WI4）。
+- 不做：PostgreSQL 物化；逐项台账的全面结清（只同步本批实现的行）；qData 近克隆页面的逐元素复刻；更换对照基线。
+
+## 批次决定
+
+已由所有者确认：
+
+- 域边界（2026-12-17，重设计文档 §6）：可逆的默认值——三个隐藏菜单不建入口、标准代码表与标准数据元先做一套通用页面、`save` 指向的不存在端点不迁、公共类的引入不处理；临时裁定（翻转成本是一次数据迁移加页面改动）——规则关联表留在建模域、规则本体按编号引用（关联行保存规则编码、名称与配置快照，不建到规则表的外键），类目表在建模域内实现一份简单类目（编码、名称、上级、排序的树），不与基础管理域合并。
+- 删除（2026-12-17，原话「批准，在批次内的切片 13 实现」）：建模记录的删除按逻辑删除加引用保护实现——被主题域、模型引用的分层，被模型引用的主题域、数据分域、业务分类，被模型字段引用的数据元，有物化记录的模型都不可删。
+
+待所有者决定（切片 11、12 的前置；决定前执行者做到切片 10 为止）：
+
+- 物化执行 DDL 用哪份凭据。方案甲（默认）：用已登记 Doris 数据源的凭据，账号有没有建表权限由登记时决定，没有权限时物化记「失败」并显示脱敏后的数据库错误，不新增凭据面；方案乙：照 qData 在物化对话框另填连接信息并加密保存在物化记录上，这会新增一处凭据处理（凭据与密钥区域）。数据源域文档写明「后续任务执行仍必须依赖目标库权限并单独验收」，所以这一项不由协调者默认。
+
+协调者定下的做法（执行者按此做，偏离先写进本节的 Execution 记录）：
+
+- 包与依赖：新业务包 `tech.wdata.modeling`，允许 import `tech.wdata.project`（复用 `ProjectAccess` 与 `ProjectModels.Result`）、`tech.wdata.security` 和 `tech.wdata.datasource` 的公开服务面；`modeling` 的代码里不得出现 `da_`、`att_`、`wdata_scheduler_project` 的 SQL；其他业务包不得 import `modeling`。`ModuleBoundaryTest` 扩到新包。
+- 表：沿用 qData 表名（`dm_*`、`dp_*`）并按现有业务表惯例加 `tenant_id` 与审计列；字段清单以 `docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv` 的 280 行为准，去掉 `create_by` 一类的冗余列时在本节 Execution 记一行。Liquibase 变更集 `007` 起只追加，每个切片最多一个变更集文件，登记进 `services/wdata-server/src/main/resources/db/changelog.xml`。
+- 租户与项目范围：建模记录按租户管理，不带项目列（与 qData 一致）；对建模记录的访问由平台权限决定。凡是要用到数据源的地方（资产关联选表选字段、物化），请求都带当前项目（工作台当前项目，与数据源页面的 `projectId` 同一个来源），再经 `tech.wdata.datasource` 的公开服务面判定——与数据源页面的元数据发现同一套规则（平台权限、项目角色、有效的项目关联），不放宽；物化的候选数据源是当前项目内该用户可发现元数据的 Doris 数据源；核对与重试同样带项目并重新判定。`modeling` 不直接读写数据源域的表。
+- 菜单与权限：新增一级菜单「数据建模」（路径 `/modeling`），权限串沿用 qData 种子原文（`dm:*`、`dp:*`），三处例外——标准登记的五个菜单并成一个页面，权限取 `dp:document:list`、`query`、`add`、`edit`、`remove`；隐藏菜单名下的代码字典、代码映射、规则关联、资产关联端点不设自己的权限串，查询要 `dp:dataElem:query`，写入要 `dp:dataElem:edit`；类目是本域新增的入口，权限取 `dm:category:*`。菜单 id 从 `900000000000000030` 起。菜单需要显式授予平台角色（与数据连接菜单相同）。种子写在 Admin 覆盖层的 `db/changelog/wdata/modeling-menu.sql`（Liquibase formatted SQL，每个切片一个变更集），并登记进 `db.changelog-wdata-postgresql.yaml`。
+- 物化契约（M6-WI26）：只对 Doris，目标库就是数据源登记时配置的那个库，不允许另选；DDL 只由模型字段生成，不接受用户 SQL；执行前先查目标表是否存在——不存在才把状态置为「创建中」并执行一条建表语句；存在时不执行，记「已存在」。状态沿用 qData 的五个取值（未创建、创建中、成功、失败、已存在），只有「成功」把模型置为已发布。执行请求超时或连接中断时状态停在「创建中」并提示待核对，「核对」只查询不执行：目标表存在且列与本记录的 DDL 一致落「成功」，存在但不一致落「失败」，不存在退回「未创建」可重试；重试与核对都不重新发送已经发过的建表语句，除非状态已退回「未创建」。成功与已存在都要按列名与类型核对目标表并记录结果；物化、核对、重试三个端点在后端都校验 `dp:model:edit`。「已存在」不是成功：同一租户内一个（数据源，表名）只允许一条有效的物化记录；两个租户登记同一个物理库时同名表仍会相撞，页面与域文档都写明不建议跨租户共享物理库。
+- 人员字段（负责人、联系人）：复用现有的人员选择组件及其目录不可用时的降级行为，不新增身份调用路径。
+
+第 1 轮评审后的修订（五条 P1 的处置）：跨租户同名目标表——「已存在」不算成功、不发布、w-data 不读写该表的数据（本批只建表，核对只用只读的元数据发现），并在租户内保证（数据源，表名）唯一；DDL 凭据——从协调者做法改为待所有者决定，切片 11、12 以它为前置；隐藏菜单——统一为不建入口、权限并入数据元，原先「权限串登记在父菜单下」的写法作废；目标库——改为只能是数据源所配置的库，与数据源域契约一致；项目口径——每个用到的数据源的请求都带当前项目并经数据源域的同一套授权判定，核对与重试不例外。
+
+## Task Route
+
+- Type: `app-layer design change`（新业务域的行为）+ `architecture change`（新业务包与跨包依赖）+ `implementation-only change`（各切片）
+- Owner Docs: 新建 docs/design/modeling-management.md（本批的域文档，第一个切片建档，之后每个切片更新对应段落）；`docs/design/datasource-management.md`（物化借用数据源能力处补一句指向）；同步 `docs/architecture/module-boundaries.md`（包表与跨包契约）、`docs/architecture/integration-and-transaction-patterns.md`（物化的未知结果对账）、`docs/design/domain-design-guidelines.md`（归属表）、`docs/design/feature-inventory.md`、`docs/design/roles-and-permissions.md`、`docs/context/codebase-map.md`、`docs/context/project-context.md`（新验证键）
+- Skill Selection Basis: 切片实现遵循 `docs/guides/coding-conventions.md`；提交遵循 nop-git 技能的消息格式（切片提交不带 `AGE-Plan` 尾注）
+
+## Infrastructure And Config Prereqs
+
+批内长驻的开发环境由执行者用隔离运行器按需建立，只用隔离容器与合成数据。自检（L0）命令：
+
+- 后端纯单测：`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test -Dtest='<类名模式>'`
+- 后端需要 PostgreSQL 或 Doris 的用例：`bash /scripts/isolated-doris-stack.sh --backend-tests '<类名模式>'`——这是切片 1 给运行器新加的放行模式（只起一次性数据库、按顺序应用全部迁移、运行指定用例；模式只接受不超过 80 个字符的类名模式——字母、数字、星号、逗号、点、井号、方括号、美元符，其余一律拒绝）。
+- 运行器改动：`bash /scripts/test-isolated-doris-stack.sh`
+- 前端：`cd apps/web && pnpm typecheck && pnpm lint && pnpm exec vitest run <本片的测试文件>`；提交前 `pnpm fmt:check`。
+
+批次末验证键（L1，各跑一次，结果写进本单 Verification）：
+
+| 键 | 命令 |
+| --- | --- |
+| `web` | `cd apps/web && pnpm check` |
+| `runner` | `bash /scripts/test-isolated-doris-stack.sh` |
+| `backend` | `bash /scripts/isolated-doris-stack.sh --backend`（隔离库 `mvn verify` 加 Doris 真实用例；切片 12 起加建模物化的 Doris 真实用例） |
+| `migration` | `bash /scripts/verify-datasource-liquibase.sh`（应用实际 Liquibase 升级与备份恢复演练：仍然从头全量应用变更日志，只是把「升级前」的截断点从 `006` 挪到最新的变更集，切片 1 起改） |
+| `admin` | 按 `docs/guides/runtime-environment.md` 重放覆盖层到新的空目录并以 JDK 21 执行 `mvn -pl :continew-server -am -Pfat-jar verify`；运行器经 `WDATA_ADMIN_JAR` 指向新包 |
+| `browser` | `bash /scripts/isolated-doris-stack.sh bash -c 'node scripts/verify-datasource-association.mjs && cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'` |
+| `modeling-browser` | `bash /scripts/isolated-doris-stack.sh bash -c 'cd apps/web && pnpm exec playwright test -c playwright.modeling.config.ts'`（切片 14 新增的套件，切片 1 起登记为放行命令） |
+| `ledger` | `fnm exec --using=22 node scripts/qdata-reference/ledger.mjs --check --domain modeling && fnm exec --using=22 node scripts/qdata-reference/ledger.mjs --check --domain datasource && fnm exec --using=22 node scripts/qdata-reference/anchors.mjs --check --domain modeling && fnm exec --using=22 node scripts/qdata-reference/anchors.mjs --check --domain datasource`（设 `QDATA_SNAPSHOT_DIR`） |
+| `docs` | `fnm exec --using=22 node tools/check-doc-timeliness.mjs`、`fnm exec --using=22 node tools/check-doc-references.mjs`（带 `AGE_ALLOW_LINE_REFS=1` 与点名本单和路线图的 `AGE_ACTIVE_DOC_FILES`）、`fnm exec --using=22 node tools/plan-status.mjs --roadmap docs/roadmaps/qdata-migration-roadmap.md`、临时索引下的 `fnm exec --using=22 node tools/check-docs-garbled.mjs --blocking` |
+
+每片的对照来源在台账 `docs/references/qdata-1.6.11/ledgers/modeling/` 的 menus.csv（菜单 id）、apis.csv（端点）与 pages.csv（按视图文件名检索）；视图与控制器的原文在 1.6.11 快照里按 pages.csv、apis.csv 的证据列取。每个切片提交时在能力清单 docs/references/qdata-1.6.11/capabilities/modeling.md 增加自己的行（菜单或页面 → 实现位置 → 测试），并更新域文档的对应段落。
+
+## Phase 1 — 数仓规划（M6-WI25）
+
+Targets: `/services/wdata-server`、`/scripts/isolated-doris-stack.mjs`、`/scripts/verify-datasource-liquibase.sh`、`/integrations/continew-admin` 的覆盖层、`apps/web`
+Skill: `none`
+
+- [ ] Add: 切片 1 — 骨架与运行器。业务包 `tech.wdata.modeling` 的第一个只读端点（空列表即可）与 `ModuleBoundaryTest` 扩展；域文档建档（范围、配置与权限两节）；Admin 覆盖层登记一级菜单「数据建模」与 modeling-menu.sql 的第一个变更集；前端 API 客户端 apps/web/src/lib/api/modeling.ts 与一级路由；能力清单建档；运行器放开迁移文件数并新增 `--backend-tests` 模式，`verify-datasource-liquibase.sh` 的截断点改为最新变更集；两者的一次性用例与替身测试更新。
+  自检：`bash /scripts/test-isolated-doris-stack.sh`、`bash /scripts/isolated-doris-stack.sh --backend-tests 'ModuleBoundaryTest'`、`bash /scripts/verify-datasource-liquibase.sh`、前端自检。
+- [ ] Add: 切片 2 — 数仓分层。表 `dm_data_layer` 与 `dm_data_layer_specification`（菜单 2702 及按钮）：分层列表（卡片或表格，含启停开关）、新增与修改对话框（名称、英文缩写、贴源 / 公共 / 应用三类、负责人、描述）、分层规范详情对话框（表前缀、业务大类英文缩写、负责人、启停）；新增分层时按 qData 的规则带出默认规范。权限 `dm:dataLayer:*`。
+  自检：后端两类自检加前端自检。
+- [ ] Add: 切片 3 — 主题规划。表 `dm_theme_domain`（菜单 2716 及按钮）：树（层级编码、上级）、所属数仓分层、负责人、启停。权限 `dm:themeDomain:*`。
+- [ ] Add: 切片 4 — 数据分域。表 `dm_data_domain`（菜单 2695 及按钮）：列表、新增与修改对话框、启停。权限 `dm:dataDomain:*`。
+- [ ] Add: 切片 5 — 简单类目。建模域内的类目表（编码、名称、上级、排序、启停）与「类目管理」页（权限 `dm:category:*`，菜单为本域新增，不在 qData 种子里），以及供其他表单使用的类目树选择。
+- [ ] Add: 切片 6 — 业务分类与分类-域关联。表 `dm_business_category` 与 `dm_business_domain_rel`（菜单 2750 及按钮）：树（名称、英文缩写、上级、负责人）、详情（基本信息、关联的数据分域、名下模型）。权限 `dm:businesscategory:*`。
+
+## Phase 2 — 数据标准（M6-WI25）
+
+Targets: `/services/wdata-server`、`apps/web`、Admin 覆盖层
+Skill: `none`
+
+- [ ] Add: 切片 7 — 数据元与代码表（通用页面）。表 `dp_data_elem`、`dp_data_elem_code`、`dp_code_map`（菜单 2315 与 2771 及按钮）：列表按类型（数据元 / 代码表）、类目、状态筛选；新增与修改对话框（编码、名称、英文名称、类目、类型、字段类型、责任人、联系电话、状态、备注）；详情含代码字典与代码映射两个页签。代码字典与代码映射的端点对应隐藏菜单 2390、2383 名下的能力，权限并入数据元。权限 `dp:dataElem:*`。
+- [ ] Add: 切片 8 — 规则关联与资产关联。表 `dp_data_elem_rule_rel` 与 `dp_data_elem_asset_rel`：数据元详情的稽核 / 清洗规则页签（按规则编码登记关联并保存快照，对应隐藏菜单 2376 名下的能力）与资产页签（带当前项目，经数据源域的公开服务面选数据源、表、字段；对应停用菜单 2368）。两个页签的端点都不设自己的权限串，查询要 `dp:dataElem:query`，写入要 `dp:dataElem:edit`；资产关联随数据元的权限可见是有意并入，域文档写明。
+
+## Phase 3 — 标准登记与逻辑模型（M6-WI25）
+
+Targets: `/services/wdata-server`、`apps/web`、Admin 覆盖层
+Skill: `none`
+
+- [ ] Add: 切片 9 — 标准登记。表 `dp_document`（菜单 2675 至 2679 并成一个页面）：四类标准的页签、按编码与名称检索、新增与修改对话框（编码、名称、类目、类型、状态、发布机构、版本、发布 / 实施 / 废止日期、文件地址文本）、详情（基本信息、引用该标准的数据元、模型）。权限 `dp:document:*`。
+- [ ] Add: 切片 10 — 逻辑模型与模型字段。表 `dp_model` 与 `dp_model_column`（菜单 2307、2354 及按钮）：按类目的树与列表、按表类型 / 创建方式 / 发布状态筛选；新增与修改对话框（模型编码、模型名称、类目、表类型；非应用表选数仓分层、数据分域、业务分类，应用表选主题域；数据源、联系人、联系电话、描述、备注）；模型详情的字段页签（字段列表、新增与修改对话框、主键、必填、类型 / 长度 / 小数位、默认值、排序、关联数据元、启停）；启停开关。权限 `dp:model:*`、`dp:model:modelcolumn:*`。
+  做到这里停下：下面的 Phase 4 要等所有者对「物化用哪份凭据」的决定，由协调者写进「批次决定」后继续。
+
+## Phase 4 — 发布与 Doris 物化链（M6-WI26）
+
+Targets: `/services/wdata-server`、`apps/web`、Admin 覆盖层、`/scripts/isolated-doris-stack.mjs`、`docs/architecture/integration-and-transaction-patterns.md`
+Skill: `none`
+
+- [ ] Add: 切片 11 — 发布模型与物化记录。表 `dp_model_materialized`（菜单 2731 及按钮）：已发布模型列表（模型编码、名称、状态、数据源、执行日志）；物化对话框（带当前项目，选当前项目内可用的 Doris 数据源；目标库只读显示为该数据源配置的库；预览将要执行的 DDL，只读）；日志对话框（执行 SQL 与结果信息）；「核对」入口只对「创建中」的记录可用。入口权限 `dp:releaseModel:list`，动作权限 `dp:model:edit`。
+- [ ] Add: 切片 12 — Doris 物化链。按「批次决定」的物化契约实现：DDL 生成（字段类型到 Doris 类型的映射写进域文档）、数据源域新增一个经授权的建表执行入口（授权判定复用发现类方法的同一套规则）、存在性预检、五态状态机、租户内（数据源，表名）唯一、超时与中断后的「核对」只查询、重试不重发、成功与已存在后的列核对。运行器为真实用例准备一个有建表权限的 Doris 账号与一次性库（凭据只经环境注入），把该用例加进 `--backend` 的派发，并把同一账号经环境提供给浏览器套件。故障用例：SQL 出错记「失败」并保留脱敏信息；响应丢失停在「创建中」、重试不重发、核对后落定；目标表已存在记「已存在」且不发布、不执行；列不一致记「失败」；无建表权限的账号记「失败」且错误里不出现凭据；跨租户同名表第二个租户只得到「已存在」。契约写进 `docs/architecture/integration-and-transaction-patterns.md` 与两份域文档。
+  自检：`bash /scripts/isolated-doris-stack.sh --backend-tests '<物化用例模式>'` 加纯单测。
+- [ ] Add: 切片 13 — 删除与引用保护（所有者 2026-12-17 批准）：各实体的删除端点与删除按钮，逻辑删除加引用保护，引用保护的每一条都有用例。
+
+## Phase 5 — 批次收尾
+
+Targets: `docs/`、`apps/web/e2e`
+Skill: `none`
+
+- [ ] Add: 切片 14 — 建模浏览器套件与文档对齐。Playwright 套件 apps/web/e2e/modeling.spec.ts（配置 playwright.modeling.config.ts，真实 Admin 与业务服务）：有权限的管理员看得到「数据建模」菜单并走通分层 → 主题域 → 数据分域 → 业务分类 → 类目 → 数据元 → 标准 → 模型 → 发布到 Doris 的主流程，物化后目标表存在；无权限的成员看不到菜单且直接调用接口被拒绝。能力清单补齐本批全部行；台账里本批实现的行同步状态与证据，三个隐藏菜单及其 18 条按钮、标准登记的五个旧权限串按「有意不同」落定并写明去向，「已存在」不发布模型与 qData 不同的地方也记进台账；域文档与各跨域文档对齐。
+
+Exit Criteria:
+
+- [ ] 全部切片本地提交，每片的勾选处有三行小结（做了什么、自检命令与退出码、留给下一片的事）。
+- [ ] 上述验证键各跑一次并把结果写进 Verification；失败按新提交返修，不回滚切片。
+- [ ] 域文档、能力清单与台账同步，或写明「无需更新」的原因。
+
+## Execution
+
+- Executor: s-batchA-exec-01
+- 协调者派发说明（2026-12-17）：执行者从切片 1 起按序做，每片自检后本地提交并勾选；做到切片 10 之后停下，等「待所有者决定」里的物化凭据一项有了答复再继续。
+## Draft Review Record
+
+- dispatch review #review-batchA-2026-12-17-1300-modeling-feature-batch-plan-1-7769fd57 to s-batchA-review-01
+- 2026-12-17：iteration 1，共识 reject #review-batchA-2026-12-17-1300-modeling-feature-batch-plan-1-7769fd57
+- dispatch review #review-batchA-2026-12-17-1300-modeling-feature-batch-plan-2-5e9e089c to s-batchA-review-01
+- 2026-12-17：iteration 2，共识 pass #review-batchA-2026-12-17-1300-modeling-feature-batch-plan-2-5e9e089c
+
+## Verification
+
+## Closure
+
+## Deferred But Adjudicated
+
+## 增量待办
+
+上游 v2.0.0 相对 1.6.11 在建模域的变化，立项时由信息性差分得出，只作信息；涉及本批能力的在批次内看一眼，其余留到优化阶段或所有者决定换基线时处理。差分结果由协调者在评审前补记在这里。
