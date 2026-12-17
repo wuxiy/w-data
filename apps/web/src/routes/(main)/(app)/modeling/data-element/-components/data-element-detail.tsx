@@ -5,7 +5,7 @@ import { DetailField, DetailGrid } from '@/components/detail-field'
 import { EntityDrawer } from '@/components/entity-drawer'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { usePermission } from '@/hooks/use-permission'
-import { dataElementTypeLabels, getDataElement } from '@/lib/api/modeling'
+import { dataElementTypeLabels, getDataElement, getStandard } from '@/lib/api/modeling'
 import { DIRECTORY_PERMISSIONS, lookupPeople } from '@/lib/api/project'
 
 import { AssetRelTab } from './asset-rel-tab'
@@ -53,6 +53,13 @@ export function DataElementDetail({
     retry: false
   })
   const ownerName = ownerQuery.data?.[0]?.nickname || ownerQuery.data?.[0]?.username
+  const standardQuery = useQuery({
+    queryKey: ['modeling-standard', element?.documentId ?? ''],
+    queryFn: ({ signal }) => getStandard(element?.documentId ?? '', signal),
+    enabled: Boolean(element?.documentId) && hasPermission('dp:document:query'),
+    retry: false
+  })
+  const standardLabel = standardQuery.data ? `${standardQuery.data.code} ${standardQuery.data.name}` : null
   const isCodeTable = element?.type === '2'
 
   return (
@@ -89,6 +96,7 @@ export function DataElementDetail({
               <DetailField label="字段类型">{text(element.columnType)}</DetailField>
               <DetailField label="状态">{element.status === '1' ? '启用' : '停用'}</DetailField>
               <DetailField label="责任人">{ownerName ?? text(element.ownerUserId)}</DetailField>
+              <DetailField label="引用标准">{standardLabel ?? text(element.documentId)}</DetailField>
               <DetailField label="描述">{text(element.description)}</DetailField>
               <DetailField label="备注">{text(element.remark)}</DetailField>
               <DetailField label="创建人 / 时间">

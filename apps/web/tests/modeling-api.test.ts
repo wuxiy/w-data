@@ -6,6 +6,7 @@ import {
   addElementRule,
   changeThemeDomainStatus,
   createBusinessCategory,
+  createDataElement,
   createCategory,
   deleteElementCodeMap,
   getBusinessCategory,
@@ -15,7 +16,9 @@ import {
   listDataDomains,
   listDataElements,
   listDiscoverableDatasources,
-  listDataLayers
+  listDataLayers,
+  listStandardElements,
+  listStandards
 } from '@/lib/api/modeling'
 import { setForbiddenHandler } from '@/lib/http'
 
@@ -218,5 +221,46 @@ describe('modeling data-element relation requests', () => {
       columnName: 'amount',
       remark: null
     })
+  })
+})
+
+describe('modeling standard requests', () => {
+  it('lists standards by kind with a code sort and reads the elements that refer to one', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () =>
+        Response.json({ success: true, code: '0', msg: '成功', data: { list: [], total: 0 } })
+      )
+    vi.stubGlobal('fetch', fetch)
+
+    await listStandards({ page: 1, size: 10, type: '2', sort: 'code,asc' })
+    const list = new URL(String(fetch.mock.calls[0][0]), 'http://localhost')
+    expect(list.pathname).toBe('/wdata/modeling/standards')
+    expect(list.searchParams.get('type')).toBe('2')
+    expect(list.searchParams.get('sort')).toBe('code,asc')
+
+    await listStandardElements('8')
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/modeling/standards/8/elements')
+  })
+
+  it('sends the standard reference with the data element', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () => Response.json({ success: true, code: '0', msg: '成功', data: { id: '9' } }))
+    vi.stubGlobal('fetch', fetch)
+
+    await createDataElement({
+      name: '性别',
+      engName: 'gender',
+      catCode: 'trade',
+      type: '1',
+      columnType: null,
+      status: null,
+      ownerUserId: null,
+      description: null,
+      remark: null,
+      documentId: '8'
+    })
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ documentId: '8' })
   })
 })

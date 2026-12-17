@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   findCategory,
@@ -7,6 +7,7 @@ import {
   toCategoryNodes
 } from '@/routes/(main)/(app)/modeling/-components/category-tree'
 import { EntityDrawer } from '@/components/entity-drawer'
+import { usePermission } from '@/hooks/use-permission'
 import { ParentTreeSelect } from '@/components/parent-tree-select'
 import { PersonPicker } from '@/components/person-picker'
 import { Button } from '@/components/ui/button'
@@ -18,11 +19,15 @@ import {
   createDataElement,
   dataElementColumnTypes,
   dataElementTypeLabels,
+  getStandard,
+  listStandards,
+  standardTypeLabels,
   updateDataElement,
   type Category,
   type DataElement,
   type DataElementInput,
-  type DataElementType
+  type DataElementType,
+  type StandardType
 } from '@/lib/api/modeling'
 import { reportError } from '@/lib/http'
 
@@ -35,6 +40,9 @@ type FormState = {
   status: '0' | '1'
   ownerUserId: string
   ownerName: string
+  /** The kind of the referenced standard; the empty string means no standard. */
+  standardType: string
+  documentId: string
   description: string
   remark: string
 }
@@ -49,6 +57,8 @@ function initialForm(element: DataElement | null, categories: readonly Category[
     status: element?.status ?? '1',
     ownerUserId: element?.ownerUserId ?? '',
     ownerName: '',
+    standardType: '',
+    documentId: element?.documentId ?? '',
     description: element?.description ?? '',
     remark: element?.remark ?? ''
   }
@@ -68,7 +78,29 @@ export function DataElementForm({
   const [choosing, setChoosing] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const queryClient = useQueryClient()
+  const { hasPermission } = usePermission()
+  const canPickStandard = hasPermission('dp:document:list')
   const valid = Boolean(form.name.trim() && form.engName.trim() && form.catId)
+
+  // An element that already refers to a standard opens with that standard's kind selected.
+  const referenced = useQuery({
+    queryKey: ['modeling-standard', element?.documentId ?? ''],
+    queryFn: ({ signal }) => getStandard(element?.documentId ?? '', signal),
+    enabled: Boolean(element?.documentId) && form.standardType === '',
+    retry: false
+  })
+  React.useEffect(() => {
+    // Only the first answer is needed; later choices in the select are the user's.
+    if (referenced.data && form.standardType === '') update('standardType', referenced.data.type)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [referenced.data])
+  const standardOptions = useQuery({
+    queryKey: ['modeling-standards', 'options', form.standardType],
+    queryFn: ({ signal }) =>
+      listStandards({ page: 1, size: 100, type: form.standardType as StandardType, sort: 'code,asc' }, signal),
+    enabled: form.standardType !== '' && canPickStandard,
+    retry: false
+  })
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm(current => ({ ...current, [key]: value }))
@@ -86,6 +118,7 @@ export function DataElementForm({
       columnType: form.columnType || null,
       status: form.status,
       ownerUserId: form.ownerUserId || null,
+      documentId: form.documentId || null,
       description: form.description.trim() || null,
       remark: form.remark.trim() || null
     }
@@ -242,6 +275,47 @@ export function DataElementForm({
                 }}
               />
             )}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="data-element-standard-type">引用标准的类型</Label>
+              <select
+                id="data-element-standard-type"
+                className="h-9 w-full rounded-lg border bg-background px-2 text-sm"
+                value={form.standardType}
+                onChange={e => {
+                  update('standardType', e.target.value)
+                  update('documentId', '')
+                }}
+              >
+                <option value="">不引用标准</option>
+                {(Object.keys(standardTypeLabels) as StandardType[]).map(value => (
+                  <option key={value} value={value}>
+                    {standardTypeLabels[value]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="data-element-standard">引用标准</Label>
+              <select
+                id="data-element-standard"
+                className="h-9 w-full rounded-lg border bg-background px-2 text-sm"
+                value={form.documentId}
+                disabled={form.standardType === ''}
+                onChange={e => update('documentId', e.target.value)}
+              >
+                <option value="">不引用</option>
+                {(standardOptions.data?.list ?? []).map(item => (
+                  <option key={item.id} value={item.id}>
+                    {item.code} {item.name}
+                  </option>
+                ))}
+              </select>
+              {form.standardType !== '' && !canPickStandard ? (
+                <p className="text-xs text-muted-foreground">没有查看标准的权限，只能保留或清除已有的引用</p>
+              ) : null}
+            </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="data-element-description">描述</Label>

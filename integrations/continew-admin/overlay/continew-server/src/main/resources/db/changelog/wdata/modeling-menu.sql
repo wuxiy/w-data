@@ -77,3 +77,15 @@ VALUES
 (900000000000000064,'数据元新增',900000000000000061,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:dataElem:add',3,1,1,NOW()),
 (900000000000000065,'数据元修改',900000000000000061,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:dataElem:edit',4,1,1,NOW()),
 (900000000000000066,'数据元删除',900000000000000061,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:dataElem:remove',5,1,1,NOW());
+
+-- changeset wdata:modeling-menu-008
+-- qData menus 2675-2679 (标准检索, 国家标准, 行业标准, 地方标准, 团体标准) and their buttons are one page
+-- with a kind filter, behind the permission strings dp:document:* (qData seeds no buttons for these menus).
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000067,'标准登记',900000000000000030,2,'/modeling/standard','ModelingStandard',NULL,NULL,'book',false,false,false,NULL,7,1,1,NOW()),
+(900000000000000068,'标准列表',900000000000000067,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:document:list',1,1,1,NOW()),
+(900000000000000069,'标准查询',900000000000000067,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:document:query',2,1,1,NOW()),
+(900000000000000070,'标准新增',900000000000000067,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:document:add',3,1,1,NOW()),
+(900000000000000071,'标准修改',900000000000000067,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:document:edit',4,1,1,NOW()),
+(900000000000000072,'标准删除',900000000000000067,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:document:remove',5,1,1,NOW());

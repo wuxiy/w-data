@@ -112,11 +112,13 @@ public class DataElementService {
         String columnType = columnType(input.columnType());
         Long owner = ownerOf(principal, input.ownerUserId());
         String status = input.status() == null ? "1" : input.status();
+        Long document = documentOf(principal, input.documentId());
         Long id = jdbc.queryForObject("INSERT INTO dp_data_elem (tenant_id,name,eng_name,cat_code,type,"
-            + "column_type,status,description,owner_user_id,remark,create_by,creator_id,update_by,updater_id) "
-            + "VALUES (:tenant,:name,:engName,:catCode,:type,:columnType,:status,:description,:owner,:remark,"
-            + ":actor,:user,:actor,:user) RETURNING id",
-            values(principal, input, owner).addValue("type", input.type()).addValue("status", status), Long.class);
+            + "column_type,status,description,owner_user_id,document_id,remark,create_by,creator_id,"
+            + "update_by,updater_id) VALUES (:tenant,:name,:engName,:catCode,:type,:columnType,:status,"
+            + ":description,:owner,:document,:remark,:actor,:user,:actor,:user) RETURNING id",
+            values(principal, input, owner).addValue("type", input.type()).addValue("status", status)
+                .addValue("document", document), Long.class);
         if (id == null) throw new IllegalStateException("Data element insert returned no id");
         return id;
     }
@@ -131,11 +133,22 @@ public class DataElementService {
         columnType(input.columnType());
         Long owner = ownerOf(principal, input.ownerUserId());
         String status = input.status() == null ? previous.status() : input.status();
+        // An unchanged reference is kept as it is, so a standard that was removed afterwards does not lock
+        // the element's other fields; a new reference must exist; no reference clears it.
+        Long document;
+        if (input.documentId() == null) {
+            document = null;
+        } else if (input.documentId().equals(previous.documentId())) {
+            document = Long.parseLong(previous.documentId());
+        } else {
+            document = documentOf(principal, input.documentId());
+        }
         int updated = jdbc.update("UPDATE dp_data_elem SET name=:name, eng_name=:engName, cat_code=:catCode, "
             + "column_type=:columnType, status=:status, description=:description, owner_user_id=:owner, "
-            + "remark=:remark, update_by=:actor, updater_id=:user, update_time=CURRENT_TIMESTAMP "
-            + "WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",
-            values(principal, input, owner).addValue("id", id).addValue("status", status));
+            + "document_id=:document, remark=:remark, update_by=:actor, updater_id=:user, "
+            + "update_time=CURRENT_TIMESTAMP WHERE tenant_id=:tenant AND id=:id AND del_flag='0'",
+            values(principal, input, owner).addValue("id", id).addValue("status", status)
+                .addValue("document", document));
         if (updated != 1) throw ModelingSupport.notFound(NOT_FOUND);
     }
 
@@ -161,6 +174,16 @@ public class DataElementService {
         } catch (EmptyResultDataAccessException ex) {
             throw ModelingSupport.notFound(NOT_FOUND);
         }
+    }
+
+    /** The standard a new reference names must exist; no reference is fine. */
+    private Long documentOf(Principal principal, String documentId) {
+        if (documentId == null || documentId.isBlank()) return null;
+        long id = ModelingSupport.parseId(documentId);
+        Integer count = jdbc.queryForObject("SELECT count(*) FROM dp_document WHERE tenant_id=:tenant "
+            + "AND id=:id AND del_flag='0'", ModelingSupport.args(principal).addValue("id", id), Integer.class);
+        if (count == null || count != 1) throw ModelingSupport.bad(StandardService.INVALID_REFERENCE);
+        return id;
     }
 
     /** The category must exist, be undeleted and be enabled. */

@@ -28,6 +28,7 @@ import { Route as mainappModelingCategoryRouteRouteImport } from './routes/(main
 import { Route as mainappModelingDataDomainRouteRouteImport } from './routes/(main)/(app)/modeling/data-domain/route'
 import { Route as mainappModelingDataElementRouteRouteImport } from './routes/(main)/(app)/modeling/data-element/route'
 import { Route as mainappModelingDataLayerRouteRouteImport } from './routes/(main)/(app)/modeling/data-layer/route'
+import { Route as mainappModelingStandardRouteRouteImport } from './routes/(main)/(app)/modeling/standard/route'
 import { Route as mainappModelingThemeDomainRouteRouteImport } from './routes/(main)/(app)/modeling/theme-domain/route'
 import { Route as mainappMonitorLogRouteRouteImport } from './routes/(main)/(app)/monitor/log/route'
 import { Route as mainappMonitorOnlineRouteRouteImport } from './routes/(main)/(app)/monitor/online/route'
@@ -151,6 +152,12 @@ const mainappModelingDataLayerRouteRoute =
     path: '/modeling/data-layer',
     getParentRoute: () => mainappRouteRoute,
   } as any)
+const mainappModelingStandardRouteRoute =
+  mainappModelingStandardRouteRouteImport.update({
+    id: '/modeling/standard',
+    path: '/modeling/standard',
+    getParentRoute: () => mainappRouteRoute,
+  } as any)
 const mainappModelingThemeDomainRouteRoute =
   mainappModelingThemeDomainRouteRouteImport.update({
     id: '/modeling/theme-domain',
@@ -266,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/modeling/data-domain': typeof mainappModelingDataDomainRouteRoute
   '/modeling/data-element': typeof mainappModelingDataElementRouteRoute
   '/modeling/data-layer': typeof mainappModelingDataLayerRouteRoute
+  '/modeling/standard': typeof mainappModelingStandardRouteRoute
   '/modeling/theme-domain': typeof mainappModelingThemeDomainRouteRoute
   '/monitor/log': typeof mainappMonitorLogRouteRoute
   '/monitor/online': typeof mainappMonitorOnlineRouteRoute
@@ -304,6 +312,7 @@ export interface FileRoutesByTo {
   '/modeling/data-domain': typeof mainappModelingDataDomainRouteRoute
   '/modeling/data-element': typeof mainappModelingDataElementRouteRoute
   '/modeling/data-layer': typeof mainappModelingDataLayerRouteRoute
+  '/modeling/standard': typeof mainappModelingStandardRouteRoute
   '/modeling/theme-domain': typeof mainappModelingThemeDomainRouteRoute
   '/monitor/log': typeof mainappMonitorLogRouteRoute
   '/monitor/online': typeof mainappMonitorOnlineRouteRoute
@@ -344,6 +353,7 @@ export interface FileRoutesById {
   '/(main)/(app)/modeling/data-domain': typeof mainappModelingDataDomainRouteRoute
   '/(main)/(app)/modeling/data-element': typeof mainappModelingDataElementRouteRoute
   '/(main)/(app)/modeling/data-layer': typeof mainappModelingDataLayerRouteRoute
+  '/(main)/(app)/modeling/standard': typeof mainappModelingStandardRouteRoute
   '/(main)/(app)/modeling/theme-domain': typeof mainappModelingThemeDomainRouteRoute
   '/(main)/(app)/monitor/log': typeof mainappMonitorLogRouteRoute
   '/(main)/(app)/monitor/online': typeof mainappMonitorOnlineRouteRoute
@@ -384,6 +394,7 @@ export interface FileRouteTypes {
     | '/modeling/data-domain'
     | '/modeling/data-element'
     | '/modeling/data-layer'
+    | '/modeling/standard'
     | '/modeling/theme-domain'
     | '/monitor/log'
     | '/monitor/online'
@@ -422,6 +433,7 @@ export interface FileRouteTypes {
     | '/modeling/data-domain'
     | '/modeling/data-element'
     | '/modeling/data-layer'
+    | '/modeling/standard'
     | '/modeling/theme-domain'
     | '/monitor/log'
     | '/monitor/online'
@@ -461,6 +473,7 @@ export interface FileRouteTypes {
     | '/(main)/(app)/modeling/data-domain'
     | '/(main)/(app)/modeling/data-element'
     | '/(main)/(app)/modeling/data-layer'
+    | '/(main)/(app)/modeling/standard'
     | '/(main)/(app)/modeling/theme-domain'
     | '/(main)/(app)/monitor/log'
     | '/(main)/(app)/monitor/online'
@@ -626,6 +639,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof mainappModelingDataLayerRouteRouteImport
       parentRoute: typeof mainappRouteRoute
     }
+    '/(main)/(app)/modeling/standard': {
+      id: '/(main)/(app)/modeling/standard'
+      path: '/modeling/standard'
+      fullPath: '/modeling/standard'
+      preLoaderRoute: typeof mainappModelingStandardRouteRouteImport
+      parentRoute: typeof mainappRouteRoute
+    }
     '/(main)/(app)/modeling/theme-domain': {
       id: '/(main)/(app)/modeling/theme-domain'
       path: '/modeling/theme-domain'
@@ -767,6 +787,7 @@ interface mainappRouteRouteChildren {
   mainappModelingDataDomainRouteRoute: typeof mainappModelingDataDomainRouteRoute
   mainappModelingDataElementRouteRoute: typeof mainappModelingDataElementRouteRoute
   mainappModelingDataLayerRouteRoute: typeof mainappModelingDataLayerRouteRoute
+  mainappModelingStandardRouteRoute: typeof mainappModelingStandardRouteRoute
   mainappModelingThemeDomainRouteRoute: typeof mainappModelingThemeDomainRouteRoute
   mainappMonitorLogRouteRoute: typeof mainappMonitorLogRouteRoute
   mainappMonitorOnlineRouteRoute: typeof mainappMonitorOnlineRouteRoute
@@ -802,6 +823,7 @@ const mainappRouteRouteChildren: mainappRouteRouteChildren = {
   mainappModelingDataDomainRouteRoute: mainappModelingDataDomainRouteRoute,
   mainappModelingDataElementRouteRoute: mainappModelingDataElementRouteRoute,
   mainappModelingDataLayerRouteRoute: mainappModelingDataLayerRouteRoute,
+  mainappModelingStandardRouteRoute: mainappModelingStandardRouteRoute,
   mainappModelingThemeDomainRouteRoute: mainappModelingThemeDomainRouteRoute,
   mainappMonitorLogRouteRoute: mainappMonitorLogRouteRoute,
   mainappMonitorOnlineRouteRoute: mainappMonitorOnlineRouteRoute,

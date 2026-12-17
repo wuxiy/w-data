@@ -134,7 +134,10 @@ Skill: `none`
 Targets: `/services/wdata-server`、`apps/web`、Admin 覆盖层
 Skill: `none`
 
-- [ ] Add: 切片 9 — 标准登记。表 `dp_document`（菜单 2675 至 2679 并成一个页面）：四类标准的页签、按编码与名称检索、新增与修改对话框（编码、名称、类目、类型、状态、发布机构、版本、发布 / 实施 / 废止日期、文件地址文本）、详情（基本信息、引用该标准的数据元、模型）。权限 `dp:document:*`。
+- [x] Add: 切片 9 — 标准登记。表 `dp_document`（菜单 2675 至 2679 并成一个页面）：四类标准的页签、按编码与名称检索、新增与修改对话框（编码、名称、类目、类型、状态、发布机构、版本、发布 / 实施 / 废止日期、文件地址文本）、详情（基本信息、引用该标准的数据元、模型）。权限 `dp:document:*`。
+  - 做了什么：迁移 `014-modeling-standard.sql`（标准表，租户内有效记录的编码唯一索引）；`StandardController` / `StandardService`（四类标准一个端点加类型筛选、默认按编码排序、详情、新增、修改、引用该标准的数据元）；数据元的「引用标准」接上（`documentId`，新增引用时校验标准存在、原引用不重复校验、传空清除）；前端 `/modeling/standard` 页面（类型页签、检索、分页列表、登记/修改抽屉、详情抽屉），数据元表单与详情里的引用标准；菜单种子 `modeling-menu-008`；域文档、能力清单与 feature-inventory 同步。详情里的「模型」要等切片 10 的逻辑模型，届时补进详情抽屉。
+  - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'Modeling*PostgresTest,ModuleBoundaryTest,DatasourceDiscoverPostgresTest'` 前三轮 exit=1（测试的两处笔误，加上服务里两处真实缺陷——更新数据元时「引用标准」的三元表达式把 `Long` 与基本类型混用、没有引用时空指针，以及传空不能清除引用），第四轮 exit=0（Tests run: 59, Failures: 0, Errors: 0, Skipped: 0）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test-compile` exit=0；`pnpm exec vite build`、`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check` 均 exit=0；`pnpm exec vitest run tests/modeling-api.test.ts` exit=0（11 项）。
+  - 留给下一片：切片 10 给标准详情补「模型」页签、给业务分类详情补「名下模型」；切片 13 的引用保护要覆盖「被数据元引用的标准不可删」。
 - [ ] Add: 切片 10 — 逻辑模型与模型字段。表 `dp_model` 与 `dp_model_column`（菜单 2307、2354 及按钮）：按类目的树与列表、按表类型 / 创建方式 / 发布状态筛选；新增与修改对话框（模型编码、模型名称、类目、表类型；非应用表选数仓分层、数据分域、业务分类，应用表选主题域；数据源、联系人、联系电话、描述、备注）；模型详情的字段页签（字段列表、新增与修改对话框、主键、必填、类型 / 长度 / 小数位、默认值、排序、关联数据元、启停）；启停开关。权限 `dp:model:*`、`dp:model:modelcolumn:*`。
 
 ## Phase 4 — 发布与 Doris 物化链（M6-WI26）
@@ -179,6 +182,8 @@ Exit Criteria:
 - 决定记录（切片 7）：qData 数据元表里页面不写的列不迁——`code`（表单没有编码字段、服务不生成，批次单表单里列的「编码」据此去掉）、`valid_flag`（页面用的是 `status`）、`person_charge` 与 `contact_number`（责任人存用户编号，电话由人员目录取得，与分层、主题域、数据分域一致）；代码映射不存代码名称，读取时从字典行取，所以被映射引用的代码值不能改值或删除（qData 没有这条保护）。代码与映射的删除是逻辑删除，属于所有者批准的「逻辑删除加引用保护」。字段类型不走 Admin 字典，按 qData 字典 `column_type` 的 15 个值在服务端校验、前端用同一份常量。
 
 - 决定记录（切片 8）：qData 的资产关联指向资产目录（`da_asset`）里的表与字段编号，w-data 的资产目录尚未迁移，改为经数据源域的实时发现选字段，关联行保存数据源名称、类型与字段类型的快照；qData 表里不迁的列——`data_elem_type`（类型在数据元上）、`asset_id`、`column_id`，规则关联里的规则配置 JSON（`rule`）与 `name`（名称用 `rule_name`）。数据源域的两个新方法是服务面上的方法，不是端点，判定与发现类端点逐条相同，没有放宽。
+
+- 决定记录（切片 9）：qData 的标准表单带文件上传，w-data 没有文件存储，改为文件名称与文件地址两个文本字段（附件上传待 M1-WI4）；qData 这四个菜单名下没有按钮权限，w-data 按本域其他页面的惯例登记五个按钮权限 `dp:document:list`、`query`、`add`、`edit`、`remove`；编码在租户内唯一且落库为大写（qData 没有这条约束）；`valid_flag` 列不迁。数据元表单的引用标准下拉取该类型按编码排序的前 100 条。
 
 ## Draft Review Record
 

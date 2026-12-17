@@ -114,7 +114,9 @@ public final class ModelingModels {
         /** Optional; a null owner is allowed on data elements. */
         @Pattern(regexp = "[0-9]{1,19}") String ownerUserId,
         @Size(max = 512) String description,
-        @Size(max = 512) String remark) {}
+        @Size(max = 512) String remark,
+        /** Optional; the registered standard the element follows. */
+        @Pattern(regexp = "[0-9]{1,19}") String documentId) {}
 
     public record DataElement(String id, String name, String engName, String catCode, String categoryName,
         String type, String columnType, String status, String description, String documentId, String ownerUserId,
@@ -169,4 +171,31 @@ public final class ModelingModels {
     public record AssetRel(String id, String dataElementId, String datasourceId, String datasourceName,
         String datasourceType, String tableName, String columnName, String columnType, String remark,
         String createBy, Instant createTime) {}
+
+    public record StandardInput(
+        @NotBlank @Size(max = 128) String code,
+        @NotBlank @Size(max = 128) String name,
+        @NotNull @Pattern(regexp = "[1234]") String type,
+        @NotBlank @Pattern(regexp = "[123456]") String status,
+        @Size(max = 64) @Pattern(regexp = "[A-Za-z0-9_-]{1,64}") String catCode,
+        @Size(max = 128) String issuingAgency,
+        @Size(max = 128) String version,
+        @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}") String releaseDate,
+        @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}") String implementationDate,
+        @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}") String abolitionDate,
+        @Size(max = 512) String fileUrl,
+        @Size(max = 256) String fileName,
+        @Size(max = 512) String description,
+        @Size(max = 512) String remark) {}
+
+    public record Standard(String id, String code, String name, String type, String status, String catCode,
+        String categoryName, String issuingAgency, String version, String releaseDate, String implementationDate,
+        String abolitionDate, String fileUrl, String fileName, String description, String remark,
+        String createBy, Instant createTime, String updateBy, Instant updateTime) {}
+
+    public record StandardQuery(String code, String name, String type, String status, int page, int size,
+        String sort) {}
+
+    /** What a standard's detail shows about a data element that refers to it. */
+    public record ElementRef(String id, String name, String engName, String type, String status) {}
 }

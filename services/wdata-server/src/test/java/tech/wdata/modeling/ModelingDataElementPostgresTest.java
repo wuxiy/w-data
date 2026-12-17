@@ -222,17 +222,17 @@ class ModelingDataElementPostgresTest {
     void anOwnerIsOptionalButVerifiedWhenGiven() {
         category("trade", "交易", "1");
         long free = elements.create(owner, new DataElementInput("无负责人", "free", "trade", "1", null, null,
-            null, null, null));
+            null, null, null, null));
         assertNull(elements.get(owner, free).ownerUserId());
         long owned = elements.create(owner, new DataElementInput("有负责人", "owned", "trade", "1", null, null,
-            "11", null, null));
+            "11", null, null, null));
         assertEquals("11", elements.get(owner, owned).ownerUserId());
 
         when(identity.getUser(any(), eq(7777L))).thenThrow(
             new ResponseStatusException(HttpStatus.BAD_REQUEST, "用户不存在或已停用"));
         assertEquals(400, status(() -> transactions.execute(tx -> {
             elements.create(owner, new DataElementInput("缺负责人", "noowner", "trade", "1", null, null,
-                "7777", null, null));
+                "7777", null, null, null));
             return null;
         })));
         assertEquals(2, count("dp_data_elem"));
@@ -247,7 +247,7 @@ class ModelingDataElementPostgresTest {
         elements.changeStatus(owner, id, new StatusInput("0"));
         assertEquals(created, stampOf(id));
         elements.update(owner, id, new DataElementInput("停用建", "created_off", "trade", "1", null, "1", null,
-            null, null));
+            null, null, null));
         assertEquals("1", elements.get(owner, id).status());
         elements.changeStatus(owner, id, new StatusInput("0"));
         assertEquals("0", elements.get(owner, id).status());
@@ -272,7 +272,7 @@ class ModelingDataElementPostgresTest {
     private long create(String name, String engName, String catCode, String type, String columnType,
         String status) {
         return elements.create(owner, new DataElementInput(name, engName, catCode, type, columnType, status,
-            "11", null, null));
+            "11", null, null, null));
     }
 
     private long create(Principal principal, String name, String engName, String catCode, String type,
@@ -282,7 +282,7 @@ class ModelingDataElementPostgresTest {
 
     private static DataElementInput input(String name, String engName, String catCode, String type,
         String columnType) {
-        return new DataElementInput(name, engName, catCode, type, columnType, null, "11", null, null);
+        return new DataElementInput(name, engName, catCode, type, columnType, null, "11", null, null, null);
     }
 
     private static DataElementQuery query(String name, String engName, String type, String catCode,

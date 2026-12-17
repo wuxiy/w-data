@@ -356,6 +356,8 @@ export type DataElementInput = {
   ownerUserId: string | null
   description: string | null
   remark: string | null
+  /** Optional: the registered standard the element follows. */
+  documentId: string | null
 }
 
 export type DataElement = {
@@ -585,4 +587,99 @@ export function addElementAsset(elementId: string, input: AssetRelInput) {
 
 export function deleteElementAsset(elementId: string, relId: string) {
   return http.del<void>(elementPath(elementId, `/assets/${encodeURIComponent(relId)}`), modelingRequest)
+}
+
+export type StandardType = '1' | '2' | '3' | '4'
+
+export const standardTypeLabels: Record<StandardType, string> = {
+  '1': '国家标准',
+  '2': '行业标准',
+  '3': '地方标准',
+  '4': '团体标准'
+}
+
+export type StandardStatus = '1' | '2' | '3' | '4' | '5' | '6'
+
+export const standardStatusLabels: Record<StandardStatus, string> = {
+  '1': '草案',
+  '2': '即将实施',
+  '3': '现行',
+  '4': '修订中',
+  '5': '过渡期',
+  '6': '废止'
+}
+
+export type StandardInput = {
+  code: string
+  name: string
+  type: StandardType
+  status: StandardStatus
+  catCode: string | null
+  issuingAgency: string | null
+  version: string | null
+  releaseDate: string | null
+  implementationDate: string | null
+  abolitionDate: string | null
+  fileUrl: string | null
+  fileName: string | null
+  description: string | null
+  remark: string | null
+}
+
+export type Standard = StandardInput & {
+  id: string
+  categoryName: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+}
+
+export type StandardListQuery = {
+  page: number
+  size: number
+  code?: string
+  name?: string
+  type?: StandardType
+  status?: StandardStatus
+  sort?:
+    | 'id,asc'
+    | 'id,desc'
+    | 'code,asc'
+    | 'code,desc'
+    | 'createTime,asc'
+    | 'createTime,desc'
+    | 'updateTime,asc'
+    | 'updateTime,desc'
+}
+
+export function listStandards(query: StandardListQuery, signal?: AbortSignal) {
+  return http.get<Page<Standard>>('/wdata/modeling/standards', { ...modelingRequest, query, signal })
+}
+
+export function getStandard(id: string, signal?: AbortSignal) {
+  return http.get<Standard>(`/wdata/modeling/standards/${encodeURIComponent(id)}`, { ...modelingRequest, signal })
+}
+
+export function createStandard(input: StandardInput) {
+  return http.post<{ id: string }>('/wdata/modeling/standards', input, modelingRequest)
+}
+
+export function updateStandard(id: string, input: StandardInput) {
+  return http.put<void>(`/wdata/modeling/standards/${encodeURIComponent(id)}`, input, modelingRequest)
+}
+
+export type ElementRef = {
+  id: string
+  name: string
+  engName: string
+  type: DataElementType
+  status: '0' | '1'
+}
+
+export function listStandardElements(standardId: string, signal?: AbortSignal) {
+  return http.get<ElementRef[]>(`/wdata/modeling/standards/${encodeURIComponent(standardId)}/elements`, {
+    ...modelingRequest,
+    signal
+  })
 }
