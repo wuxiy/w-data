@@ -138,7 +138,10 @@ Skill: `none`
   - 做了什么：迁移 `014-modeling-standard.sql`（标准表，租户内有效记录的编码唯一索引）；`StandardController` / `StandardService`（四类标准一个端点加类型筛选、默认按编码排序、详情、新增、修改、引用该标准的数据元）；数据元的「引用标准」接上（`documentId`，新增引用时校验标准存在、原引用不重复校验、传空清除）；前端 `/modeling/standard` 页面（类型页签、检索、分页列表、登记/修改抽屉、详情抽屉），数据元表单与详情里的引用标准；菜单种子 `modeling-menu-008`；域文档、能力清单与 feature-inventory 同步。详情里的「模型」要等切片 10 的逻辑模型，届时补进详情抽屉。
   - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'Modeling*PostgresTest,ModuleBoundaryTest,DatasourceDiscoverPostgresTest'` 前三轮 exit=1（测试的两处笔误，加上服务里两处真实缺陷——更新数据元时「引用标准」的三元表达式把 `Long` 与基本类型混用、没有引用时空指针，以及传空不能清除引用），第四轮 exit=0（Tests run: 59, Failures: 0, Errors: 0, Skipped: 0）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test-compile` exit=0；`pnpm exec vite build`、`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check` 均 exit=0；`pnpm exec vitest run tests/modeling-api.test.ts` exit=0（11 项）。
   - 留给下一片：切片 10 给标准详情补「模型」页签、给业务分类详情补「名下模型」；切片 13 的引用保护要覆盖「被数据元引用的标准不可删」。
-- [ ] Add: 切片 10 — 逻辑模型与模型字段。表 `dp_model` 与 `dp_model_column`（菜单 2307、2354 及按钮）：按类目的树与列表、按表类型 / 创建方式 / 发布状态筛选；新增与修改对话框（模型编码、模型名称、类目、表类型；非应用表选数仓分层、数据分域、业务分类，应用表选主题域；数据源、联系人、联系电话、描述、备注）；模型详情的字段页签（字段列表、新增与修改对话框、主键、必填、类型 / 长度 / 小数位、默认值、排序、关联数据元、启停）；启停开关。权限 `dp:model:*`、`dp:model:modelcolumn:*`。
+- [x] Add: 切片 10 — 逻辑模型与模型字段。表 `dp_model` 与 `dp_model_column`（菜单 2307、2354 及按钮）：按类目的树与列表、按表类型 / 创建方式 / 发布状态筛选；新增与修改对话框（模型编码、模型名称、类目、表类型；非应用表选数仓分层、数据分域、业务分类，应用表选主题域；数据源、联系人、联系电话、描述、备注）；模型详情的字段页签（字段列表、新增与修改对话框、主键、必填、类型 / 长度 / 小数位、默认值、排序、关联数据元、启停）；启停开关。权限 `dp:model:*`、`dp:model:modelcolumn:*`。
+  - 做了什么：迁移 `015-modeling-model.sql`（模型表与字段表，各自的唯一索引）；`ModelService`（归属随表类型校验——新引用必须存在且启用、未变的引用不重复校验、表类型不可改；模型编码在租户内唯一）与 `ModelColumnService`（字段在模型内唯一、数据类型与关联数据元校验、启停），以及业务分类与标准的反向引用；前端 `/modeling/model` 页面（类目树、筛选、分页列表、新增/修改抽屉、带「模型字段」页签的详情抽屉），业务分类详情补「名下模型」、标准详情补「引用该标准的模型」；子表组件加了表单校验与可选删除；菜单种子 `modeling-menu-009`；域文档、能力清单与 feature-inventory 同步。表单里的「数据源」不在新增时选：qData 的新增表单也没有数据源字段，它在物化时才定（切片 11）。
+  - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'Modeling*PostgresTest,ModuleBoundaryTest,DatasourceDiscoverPostgresTest'` 前两轮 exit=1（我方用例的六处错：关键字大小写、行序假设、测试数据缺必填列、模型没带上标准引用、跨租户计数写错），第三轮 exit=0（Tests run: 65, Failures: 0, Errors: 0, Skipped: 0）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test-compile` exit=0；`pnpm exec vite build`、`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check` 均 exit=0；`pnpm exec vitest run tests/modeling-api.test.ts` exit=0（12 项）。
+  - 留给下一片：切片 11、12 的发布与物化从 `dp_model.datasource_id` 起步，模型的 `status` 只在物化成功时置为已发布；切片 13 的引用保护要覆盖「有字段的模型」「被模型字段引用的数据元不可删」与字段的删除。
 
 ## Phase 4 — 发布与 Doris 物化链（M6-WI26）
 
@@ -184,6 +187,8 @@ Exit Criteria:
 - 决定记录（切片 8）：qData 的资产关联指向资产目录（`da_asset`）里的表与字段编号，w-data 的资产目录尚未迁移，改为经数据源域的实时发现选字段，关联行保存数据源名称、类型与字段类型的快照；qData 表里不迁的列——`data_elem_type`（类型在数据元上）、`asset_id`、`column_id`，规则关联里的规则配置 JSON（`rule`）与 `name`（名称用 `rule_name`）。数据源域的两个新方法是服务面上的方法，不是端点，判定与发现类端点逐条相同，没有放宽。
 
 - 决定记录（切片 9）：qData 的标准表单带文件上传，w-data 没有文件存储，改为文件名称与文件地址两个文本字段（附件上传待 M1-WI4）；qData 这四个菜单名下没有按钮权限，w-data 按本域其他页面的惯例登记五个按钮权限 `dp:document:list`、`query`、`add`、`edit`、`remove`；编码在租户内唯一且落库为大写（qData 没有这条约束）；`valid_flag` 列不迁。数据元表单的引用标准下拉取该类型按编码排序的前 100 条。
+
+- 决定记录（切片 10）：qData 表里不迁的列——模型的 `table_case`（按分层规范生成表名建议的下拉，w-data 不做）、字段表的 `authority_dept`（权威部门）；`nullable_flag` 实际记录「是否必填」，w-data 的列名改为 `required_flag`。模型编码在租户内唯一、字段名称在模型内唯一（qData 没有这两条约束）。qData 的两个菜单指向同一页面，w-data 合为一个入口，字段的按钮权限沿用 qData 的权限串。业务分类与主题域的层级编码在模型上各存一份快照。
 
 ## Draft Review Record
 

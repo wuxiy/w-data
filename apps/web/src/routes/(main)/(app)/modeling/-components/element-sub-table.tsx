@@ -52,12 +52,16 @@ interface SubTableProps<Row, Form extends Record<string, string>> {
   readonly describe: (row: Row) => string
   readonly formOf: (row: Row) => Form
   readonly canEdit: boolean
+  /** Deleting is hidden unless this is true; a row class without a delete endpoint keeps it false. */
+  readonly canRemove?: boolean
+  /** Returns why the form cannot be saved, or null when it can. */
+  readonly validate?: (form: Form) => string | null
   readonly addLabel: string
   readonly noun: string
   readonly queryKey: readonly unknown[]
   readonly onAdd: (form: Form) => Promise<unknown>
   readonly onUpdate: (id: string, form: Form) => Promise<unknown>
-  readonly onRemove: (id: string) => Promise<unknown>
+  readonly onRemove?: (id: string) => Promise<unknown>
 }
 
 /**
@@ -73,6 +77,8 @@ export function ElementSubTable<Row, Form extends Record<string, string>>({
   describe,
   formOf,
   canEdit,
+  canRemove = canEdit,
+  validate,
   addLabel,
   noun,
   queryKey,
@@ -85,8 +91,10 @@ export function ElementSubTable<Row, Form extends Record<string, string>>({
   const [removing, setRemoving] = React.useState<Row | null>(null)
   const [busy, setBusy] = React.useState(false)
 
-  const valid =
+  const complete =
     editor !== null && fields.every(field => field.optional || String(editor.form[field.key] ?? '').trim() !== '')
+  const invalidReason = editor === null ? null : (validate?.(editor.form) ?? null)
+  const valid = complete && invalidReason === null
 
   async function save() {
     if (!editor || !valid || busy) return
@@ -106,7 +114,10 @@ export function ElementSubTable<Row, Form extends Record<string, string>>({
   }
 
   const removeMutation = useMutation({
-    mutationFn: (row: Row) => onRemove(rowId(row)),
+    mutationFn: (row: Row) => {
+      if (!onRemove) return Promise.reject(new Error('这一类行不能在这里删除'))
+      return onRemove(rowId(row))
+    },
     onSettled: (_data, _error, variables) => {
       if (variables) setRemoving(current => (current === variables ? null : current))
       void queryClient.invalidateQueries({ queryKey })
@@ -169,15 +180,17 @@ export function ElementSubTable<Row, Form extends Record<string, string>>({
                       >
                         <PenLine />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={`删除${noun}`}
-                        disabled={removeMutation.isPending && removing === row}
-                        onClick={() => setRemoving(row)}
-                      >
-                        <Trash2 />
-                      </Button>
+                      {canRemove ? (
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label={`删除${noun}`}
+                          disabled={removeMutation.isPending && removing === row}
+                          onClick={() => setRemoving(row)}
+                        >
+                          <Trash2 />
+                        </Button>
+                      ) : null}
                     </TableCell>
                   ) : null}
                 </TableRow>
@@ -247,6 +260,7 @@ export function ElementSubTable<Row, Form extends Record<string, string>>({
                   )}
                 </div>
               ))}
+              {invalidReason ? <p className="text-xs text-destructive">{invalidReason}</p> : null}
               <DialogFooter>
                 <Button type="button" variant="outline" disabled={busy} onClick={() => setEditor(null)}>
                   取消

@@ -89,3 +89,21 @@ VALUES
 (900000000000000070,'标准新增',900000000000000067,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:document:add',3,1,1,NOW()),
 (900000000000000071,'标准修改',900000000000000067,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:document:edit',4,1,1,NOW()),
 (900000000000000072,'标准删除',900000000000000067,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:document:remove',5,1,1,NOW());
+
+-- changeset wdata:modeling-menu-009
+-- qData menus 2307 (创建模型) with buttons 2308-2313 and 2354 (逻辑模型属性信息) with buttons 2355-2360.
+-- Both qData menus point at the same page, so w-data keeps one entry; the column buttons hang below it with
+-- qData's own permission strings. Export and import buttons are not seeded.
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000073,'逻辑模型',900000000000000030,2,'/modeling/model','ModelingModel',NULL,NULL,'table',false,false,false,NULL,8,1,1,NOW()),
+(900000000000000074,'逻辑模型列表',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:list',1,1,1,NOW()),
+(900000000000000075,'逻辑模型查询',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:query',2,1,1,NOW()),
+(900000000000000076,'逻辑模型新增',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:add',3,1,1,NOW()),
+(900000000000000077,'逻辑模型修改',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:edit',4,1,1,NOW()),
+(900000000000000078,'逻辑模型删除',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:remove',5,1,1,NOW()),
+(900000000000000079,'模型字段列表',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:modelcolumn:list',6,1,1,NOW()),
+(900000000000000080,'模型字段查询',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:modelcolumn:query',7,1,1,NOW()),
+(900000000000000081,'模型字段新增',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:modelcolumn:add',8,1,1,NOW()),
+(900000000000000082,'模型字段修改',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:modelcolumn:edit',9,1,1,NOW()),
+(900000000000000083,'模型字段删除',900000000000000073,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'dp:model:modelcolumn:remove',10,1,1,NOW());

@@ -4,6 +4,10 @@ import {
   addElementAsset,
   addElementCode,
   addElementRule,
+  addModelColumn,
+  listBusinessCategoryModels,
+  listModels,
+  listStandardModels,
   changeThemeDomainStatus,
   createBusinessCategory,
   createDataElement,
@@ -262,5 +266,43 @@ describe('modeling standard requests', () => {
       documentId: '8'
     })
     expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ documentId: '8' })
+  })
+})
+
+describe('modeling model requests', () => {
+  it('lists models, writes a column under its model and reads the back-references', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () =>
+        Response.json({ success: true, code: '0', msg: '成功', data: { list: [], total: 0 } })
+      )
+    vi.stubGlobal('fetch', fetch)
+
+    await listModels({ page: 1, size: 10, tableType: '1', status: '0' })
+    const list = new URL(String(fetch.mock.calls[0][0]), 'http://localhost')
+    expect(list.pathname).toBe('/wdata/modeling/models')
+    expect(list.searchParams.get('tableType')).toBe('1')
+    expect(list.searchParams.get('status')).toBe('0')
+
+    await addModelColumn('8', {
+      engName: 'order_id',
+      cnName: null,
+      columnType: 'BIGINT',
+      columnLength: 19,
+      columnScale: null,
+      defaultValue: null,
+      pkFlag: '1',
+      requiredFlag: '1',
+      sortOrder: 0,
+      dataElemId: null,
+      validFlag: '1',
+      remark: null
+    })
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/modeling/models/8/columns')
+
+    await listBusinessCategoryModels('3')
+    expect(String(fetch.mock.calls[2][0])).toBe('/wdata/modeling/business-categories/3/models')
+    await listStandardModels('5')
+    expect(String(fetch.mock.calls[3][0])).toBe('/wdata/modeling/standards/5/models')
   })
 })

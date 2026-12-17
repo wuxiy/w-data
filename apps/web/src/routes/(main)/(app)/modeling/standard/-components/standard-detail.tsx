@@ -8,6 +8,9 @@ import {
   dataElementTypeLabels,
   getStandard,
   listStandardElements,
+  listStandardModels,
+  MODEL_STATUS_LABELS,
+  modelTableTypeLabels,
   standardStatusLabels,
   standardTypeLabels
 } from '@/lib/api/modeling'
@@ -31,6 +34,10 @@ export function StandardDetail({ standardId, onClose }: { readonly standardId: s
     queryFn: ({ signal }) => listStandardElements(standardId, signal)
   })
   const standard = query.data
+  const models = useQuery({
+    queryKey: ['modeling-standard-models', standardId],
+    queryFn: ({ signal }) => listStandardModels(standardId, signal)
+  })
 
   return (
     <EntityDrawer
@@ -112,6 +119,39 @@ export function StandardDetail({ standardId, onClose }: { readonly standardId: s
                         <TableCell>{text(item.engName)}</TableCell>
                         <TableCell>{dataElementTypeLabels[item.type]}</TableCell>
                         <TableCell>{item.status === '1' ? '启用' : '停用'}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </section>
+          <section>
+            <h3 className="mb-3 text-sm font-medium">引用该标准的模型</h3>
+            <div className="overflow-auto rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>模型编码</TableHead>
+                    <TableHead>模型名称</TableHead>
+                    <TableHead>表类型</TableHead>
+                    <TableHead>发布状态</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(models.data ?? []).length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="h-14 text-center text-sm text-muted-foreground">
+                        暂无模型引用该标准（最多列出 200 条）
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    (models.data ?? []).map(model => (
+                      <TableRow key={model.id}>
+                        <TableCell>{model.modelName}</TableCell>
+                        <TableCell>{text(model.modelComment)}</TableCell>
+                        <TableCell>{modelTableTypeLabels[model.tableType]}</TableCell>
+                        <TableCell>{MODEL_STATUS_LABELS[model.status]}</TableCell>
                       </TableRow>
                     ))
                   )}

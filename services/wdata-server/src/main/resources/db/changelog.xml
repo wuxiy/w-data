@@ -44,4 +44,7 @@
   <changeSet id="014-modeling-standard" author="wdata">
     <sqlFile path="db/migration/014-modeling-standard.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="015-modeling-model" author="wdata">
+    <sqlFile path="db/migration/015-modeling-model.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

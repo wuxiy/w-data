@@ -683,3 +683,169 @@ export function listStandardElements(standardId: string, signal?: AbortSignal) {
     signal
   })
 }
+
+export type ModelTableType = '1' | '2' | '3' | '4'
+
+export const modelTableTypeLabels: Record<ModelTableType, string> = {
+  '1': '明细表',
+  '2': '汇总表',
+  '3': '维度表',
+  '4': '应用表'
+}
+
+export const MODEL_STATUS_LABELS: Record<'0' | '1', string> = {
+  '0': '未发布',
+  '1': '已发布'
+}
+
+export type ModelInput = {
+  modelName: string
+  modelComment: string
+  catCode: string
+  tableType: ModelTableType
+  validFlag: '0' | '1'
+  contact: string | null
+  contactNumber: string | null
+  description: string | null
+  documentId: string | null
+  remark: string | null
+  /** A non-application table takes the first three; an application table takes the theme domain. */
+  dataLayerId: string | null
+  dataDomainId: string | null
+  businessCategoryId: string | null
+  themeDomainId: string | null
+}
+
+export type Model = ModelInput & {
+  id: string
+  categoryName: string | null
+  status: '0' | '1'
+  createType: '1' | '2'
+  datasourceId: string | null
+  dataLayerName: string | null
+  dataDomainName: string | null
+  businessCategoryName: string | null
+  businessCategoryCode: string | null
+  themeDomainName: string | null
+  themeDomainCode: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+}
+
+export type ModelListQuery = {
+  page: number
+  size: number
+  keyword?: string
+  catCode?: string
+  tableType?: ModelTableType
+  createType?: '1' | '2'
+  status?: '0' | '1'
+  validFlag?: '0' | '1'
+  sort?:
+    | 'id,asc'
+    | 'id,desc'
+    | 'modelName,asc'
+    | 'modelName,desc'
+    | 'createTime,asc'
+    | 'createTime,desc'
+    | 'updateTime,asc'
+    | 'updateTime,desc'
+}
+
+export function listModels(query: ModelListQuery, signal?: AbortSignal) {
+  return http.get<Page<Model>>('/wdata/modeling/models', { ...modelingRequest, query, signal })
+}
+
+export function getModel(id: string, signal?: AbortSignal) {
+  return http.get<Model>(`/wdata/modeling/models/${encodeURIComponent(id)}`, { ...modelingRequest, signal })
+}
+
+export function createModel(input: ModelInput) {
+  return http.post<{ id: string }>('/wdata/modeling/models', input, modelingRequest)
+}
+
+export function updateModel(id: string, input: ModelInput) {
+  return http.put<void>(`/wdata/modeling/models/${encodeURIComponent(id)}`, input, modelingRequest)
+}
+
+export function changeModelStatus(id: string, validFlag: '0' | '1') {
+  return http.patch<void>(
+    `/wdata/modeling/models/${encodeURIComponent(id)}/status`,
+    { validFlag },
+    { ...modelingRequest, silent: true }
+  )
+}
+
+export type ModelColumnInput = {
+  engName: string
+  cnName: string | null
+  columnType: string
+  columnLength: number | null
+  columnScale: number | null
+  defaultValue: string | null
+  pkFlag: '0' | '1'
+  requiredFlag: '0' | '1'
+  sortOrder: number | null
+  dataElemId: string | null
+  validFlag: '0' | '1'
+  remark: string | null
+}
+
+export type ModelColumn = ModelColumnInput & {
+  id: string
+  modelId: string
+  dataElementName: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+}
+
+function modelPath(id: string, suffix: string) {
+  return `/wdata/modeling/models/${encodeURIComponent(id)}${suffix}`
+}
+
+export function listModelColumns(modelId: string, signal?: AbortSignal) {
+  return http.get<ModelColumn[]>(modelPath(modelId, '/columns'), { ...modelingRequest, signal })
+}
+
+export function addModelColumn(modelId: string, input: ModelColumnInput) {
+  return http.post<{ id: string }>(modelPath(modelId, '/columns'), input, modelingRequest)
+}
+
+export function updateModelColumn(modelId: string, columnId: string, input: ModelColumnInput) {
+  return http.put<void>(modelPath(modelId, `/columns/${encodeURIComponent(columnId)}`), input, modelingRequest)
+}
+
+export function changeModelColumnStatus(modelId: string, columnId: string, validFlag: '0' | '1') {
+  return http.patch<void>(
+    modelPath(modelId, `/columns/${encodeURIComponent(columnId)}/status`),
+    { validFlag },
+    { ...modelingRequest, silent: true }
+  )
+}
+
+export type ModelRef = {
+  id: string
+  modelName: string
+  modelComment: string
+  tableType: ModelTableType
+  status: '0' | '1'
+  validFlag: '0' | '1'
+}
+
+export function listBusinessCategoryModels(categoryId: string, signal?: AbortSignal) {
+  return http.get<ModelRef[]>(`/wdata/modeling/business-categories/${encodeURIComponent(categoryId)}/models`, {
+    ...modelingRequest,
+    signal
+  })
+}
+
+export function listStandardModels(standardId: string, signal?: AbortSignal) {
+  return http.get<ModelRef[]>(`/wdata/modeling/standards/${encodeURIComponent(standardId)}/models`, {
+    ...modelingRequest,
+    signal
+  })
+}

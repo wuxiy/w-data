@@ -6,7 +6,13 @@ import { EntityDrawer } from '@/components/entity-drawer'
 import { Badge } from '@/components/ui/badge'
 import { usePermission } from '@/hooks/use-permission'
 import { DIRECTORY_PERMISSIONS, lookupPeople } from '@/lib/api/project'
-import { getBusinessCategory, type BusinessCategory } from '@/lib/api/modeling'
+import {
+  getBusinessCategory,
+  listBusinessCategoryModels,
+  modelTableTypeLabels,
+  MODEL_STATUS_LABELS,
+  type BusinessCategory
+} from '@/lib/api/modeling'
 
 function formatTime(value: string | null | undefined) {
   return value ? new Date(value).toLocaleString() : '—'
@@ -54,6 +60,11 @@ export function BusinessCategoryDetail({
   const ownerName = ownerQuery.data?.[0]?.nickname || ownerQuery.data?.[0]?.username
 
   const parent = category && category.parentId !== '0' ? findById(tree, category.parentId) : null
+  const models = useQuery({
+    queryKey: ['modeling-business-category-models', categoryId],
+    queryFn: ({ signal }) => listBusinessCategoryModels(categoryId, signal),
+    enabled: Boolean(category)
+  })
 
   return (
     <EntityDrawer
@@ -108,6 +119,35 @@ export function BusinessCategoryDetail({
                       {domain.engName ? `（${domain.engName}）` : ''}
                     </Badge>
                   ))}
+                </div>
+              )}
+            </section>
+            <section className="space-y-3">
+              <h3 className="text-sm font-medium">名下模型</h3>
+              {(models.data ?? []).length === 0 ? (
+                <p className="text-sm text-muted-foreground">没有模型归属这个业务分类（最多列出 200 条）</p>
+              ) : (
+                <div className="overflow-auto rounded-md border">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-left text-muted-foreground">
+                        <th className="px-2 py-1.5 font-medium">模型编码</th>
+                        <th className="px-2 py-1.5 font-medium">模型名称</th>
+                        <th className="px-2 py-1.5 font-medium">表类型</th>
+                        <th className="px-2 py-1.5 font-medium">发布状态</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(models.data ?? []).map(model => (
+                        <tr key={model.id} className="border-b last:border-b-0">
+                          <td className="px-2 py-1.5">{model.modelName}</td>
+                          <td className="px-2 py-1.5">{model.modelComment}</td>
+                          <td className="px-2 py-1.5">{modelTableTypeLabels[model.tableType]}</td>
+                          <td className="px-2 py-1.5">{MODEL_STATUS_LABELS[model.status]}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </section>

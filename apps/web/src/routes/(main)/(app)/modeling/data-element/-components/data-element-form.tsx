@@ -89,16 +89,14 @@ export function DataElementForm({
     enabled: Boolean(element?.documentId) && form.standardType === '',
     retry: false
   })
-  React.useEffect(() => {
-    // Only the first answer is needed; later choices in the select are the user's.
-    if (referenced.data && form.standardType === '') update('standardType', referenced.data.type)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [referenced.data])
+
+  // The kind shown in the select: the user's choice, else the kind of the standard already referred to.
+  const standardType = form.standardType !== '' ? form.standardType : (referenced.data?.type ?? '')
   const standardOptions = useQuery({
-    queryKey: ['modeling-standards', 'options', form.standardType],
+    queryKey: ['modeling-standards', 'options', standardType],
     queryFn: ({ signal }) =>
-      listStandards({ page: 1, size: 100, type: form.standardType as StandardType, sort: 'code,asc' }, signal),
-    enabled: form.standardType !== '' && canPickStandard,
+      listStandards({ page: 1, size: 100, type: standardType as StandardType, sort: 'code,asc' }, signal),
+    enabled: standardType !== '' && canPickStandard,
     retry: false
   })
 
@@ -282,7 +280,7 @@ export function DataElementForm({
               <select
                 id="data-element-standard-type"
                 className="h-9 w-full rounded-lg border bg-background px-2 text-sm"
-                value={form.standardType}
+                value={standardType}
                 onChange={e => {
                   update('standardType', e.target.value)
                   update('documentId', '')
@@ -302,7 +300,7 @@ export function DataElementForm({
                 id="data-element-standard"
                 className="h-9 w-full rounded-lg border bg-background px-2 text-sm"
                 value={form.documentId}
-                disabled={form.standardType === ''}
+                disabled={standardType === ''}
                 onChange={e => update('documentId', e.target.value)}
               >
                 <option value="">不引用</option>
@@ -312,7 +310,7 @@ export function DataElementForm({
                   </option>
                 ))}
               </select>
-              {form.standardType !== '' && !canPickStandard ? (
+              {standardType !== '' && !canPickStandard ? (
                 <p className="text-xs text-muted-foreground">没有查看标准的权限，只能保留或清除已有的引用</p>
               ) : null}
             </div>

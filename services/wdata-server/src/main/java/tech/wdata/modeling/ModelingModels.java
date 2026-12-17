@@ -198,4 +198,55 @@ public final class ModelingModels {
 
     /** What a standard's detail shows about a data element that refers to it. */
     public record ElementRef(String id, String name, String engName, String type, String status) {}
+
+    public record ModelInput(
+        @NotBlank @Size(max = 256) @Pattern(regexp = "[A-Za-z_][A-Za-z0-9_$]{0,255}") String modelName,
+        @NotBlank @Size(max = 2000) String modelComment,
+        @NotBlank @Pattern(regexp = "[A-Za-z0-9_-]{1,64}") String catCode,
+        @NotNull @Pattern(regexp = "[1234]") String tableType,
+        @NotBlank @Pattern(regexp = "[01]") String validFlag,
+        @Size(max = 32) String contact,
+        @Size(max = 32) String contactNumber,
+        @Size(max = 512) String description,
+        @Pattern(regexp = "[0-9]{1,19}") String documentId,
+        @Size(max = 512) String remark,
+        /** Placement: a non-application table takes layer, data domain and business category; an application table takes a theme domain. */
+        @Pattern(regexp = "[0-9]{1,19}") String dataLayerId,
+        @Pattern(regexp = "[0-9]{1,19}") String dataDomainId,
+        @Pattern(regexp = "[0-9]{1,19}") String businessCategoryId,
+        @Pattern(regexp = "[0-9]{1,19}") String themeDomainId) {}
+
+    public record Model(String id, String modelName, String modelComment, String catCode, String categoryName,
+        String status, String createType, String datasourceId, String contact, String contactNumber,
+        String description, String validFlag, String documentId, String tableType, String dataLayerId,
+        String dataLayerName, String dataDomainId, String dataDomainName, String businessCategoryId,
+        String businessCategoryName, String businessCategoryCode, String themeDomainId, String themeDomainName,
+        String themeDomainCode, String remark, String createBy, Instant createTime, String updateBy,
+        Instant updateTime) {}
+
+    public record ModelQuery(String keyword, String catCode, String tableType, String createType, String status,
+        String validFlag, int page, int size, String sort) {}
+
+    public record ModelColumnInput(
+        @NotBlank @Size(max = 256) @Pattern(regexp = "[A-Za-z_][A-Za-z0-9_$]{0,255}") String engName,
+        @Size(max = 2000) String cnName,
+        @NotBlank @Size(max = 128) String columnType,
+        @Min(0) Integer columnLength,
+        @Min(0) Integer columnScale,
+        @Size(max = 256) String defaultValue,
+        @NotBlank @Pattern(regexp = "[01]") String pkFlag,
+        @NotBlank @Pattern(regexp = "[01]") String requiredFlag,
+        @Min(0) Integer sortOrder,
+        @Pattern(regexp = "[0-9]{1,19}") String dataElemId,
+        @NotBlank @Pattern(regexp = "[01]") String validFlag,
+        @Size(max = 512) String remark) {}
+
+    public record ModelColumn(String id, String modelId, String engName, String cnName, String columnType,
+        Integer columnLength, Integer columnScale, String defaultValue, String pkFlag, String requiredFlag,
+        Integer sortOrder, String dataElemId, String dataElementName, String validFlag, String remark,
+        String createBy, Instant createTime, String updateBy, Instant updateTime) {}
+
+    /** What a business category's or a standard's detail shows about a model that refers to it. */
+    public record ModelRef(String id, String modelName, String modelComment, String tableType, String status,
+        String validFlag) {}
 }
