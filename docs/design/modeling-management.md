@@ -4,7 +4,7 @@
 
 数据建模域提供数仓规划与数据标准能力：数仓分层（含每层默认的分层规范）、主题规划、数据分域、业务分类及其与数据分域的关联、类目管理、标准数据元与标准代码表（一套通用页面）、数据元的规则关联与资产关联、标准登记（国家、行业、地方、团体四类标准并成一个页面），以及逻辑模型与模型字段。发布模型后可把模型字段生成的建表 DDL 执行到已登记的 Doris 数据源（只建表，不含数据写入；数据同步归数据研发域），物化状态与目标结果可核对。
 
-对照固定 qData 基线 `389fd38ba9356273d38a95f09754611a4df77419` 的数据建模与标准域：表沿用 qData 的 `dm_*` 与 `dp_*` 表名并按 w-data 业务表惯例补租户与审计列；权限串沿用 qData 种子原文（`dm:*`、`dp:*`）。已裁定的边界：qData 三个隐藏菜单（2376、2383、2390）不建入口与独立页面，其名下的代码字典、代码映射、规则关联能力只在数据元详情中触达，权限并入数据元；标准代码表不建独立页面（并入数据元页面）；标准登记的五个菜单并成一个页面；qData 指向不存在端点的接口函数、公共状态类对模型接口的引入、以及 1.6.11 里没有前端调用方的导入导出端点不迁移；由物化表反向生成模型与「从已有表选字段」延后到优化阶段；标准登记的附件上传待文件存储接入后实现；物化只支持 Doris，不支持 PostgreSQL。
+对照固定 qData 基线 `389fd38ba9356273d38a95f09754611a4df77419` 的数据建模与标准域：表沿用 qData 的 `dm_*` 与 `dp_*` 表名并按 w-data 业务表惯例补租户与审计列；权限串沿用 qData 种子原文（`dm:*`、`dp:*`）。已裁定的边界：qData 三个隐藏菜单（2376、2383、2390）与停用菜单 2368 不建入口与独立页面，其名下的代码字典、代码映射、规则关联、资产关联能力只在数据元详情中触达，权限并入数据元；标准代码表不建独立页面（并入数据元页面）；标准登记的五个菜单并成一个页面；qData 指向不存在端点的接口函数、公共状态类对模型接口的引入、以及 1.6.11 里没有前端调用方的导入导出端点不迁移；由物化表反向生成模型与「从已有表选字段」延后到优化阶段；标准登记的附件上传待文件存储接入后实现；物化只支持 Doris，不支持 PostgreSQL。
 
 业务记录按租户管理，不带项目列；对建模记录的访问由平台权限决定。凡用到数据源的能力（资产关联选表选字段、物化），请求都携带当前项目并经数据源域的公开服务面判定，与数据源页面的元数据发现同一套规则（平台权限、项目角色、有效的项目关联），建模域不直接读写数据源域的表。
 
@@ -127,6 +127,27 @@
 - **读取**：`GET /wdata/modeling/model-materializations`（分页，按更新时间倒序）与 `GET …/{id}` 要求 `dp:releaseModel:list`，记录带生成的语句（页面在「日志」里显示）与结果信息。
 
 与 qData 的差异：qData 在物化记录上另存数据源类型、连接信息与执行日志全文，并从数据源列表里任选；w-data 只存生成的那条语句与一句固定原因。qData 表里不迁的列：`datasource_type`（只支持 Doris）、`asset_id`、`valid_flag`（状态已经说明一切）、`release_mode`（w-data 只有手动发布一种）。两个租户登记同一个物理库时同名表仍会相撞，后到的一方只得到「已存在」——不建议跨租户共享物理库。
+
+## 表与列
+
+15 张表沿用 qData 的表名（`dm_*`、`dp_*`），并按 w-data 业务表惯例补 `tenant_id` 与审计列（`creator_id`、`updater_id`）；迁移文件是 `services/wdata-server/src/main/resources/db/migration/` 下的 `007` 至 `016`。qData 表里页面不写或 w-data 不采用的列不迁：
+
+| 表 | 不迁的列 | 原因 |
+| --- | --- | --- |
+| `dm_business_category` | `owner_phone`、`domain_id` | 负责人电话由人员目录取得；页面的多选写的是关联表 |
+| `dm_business_domain_rel` | 两个冗余的名称列，以及逐条关联的排序、描述、启停、删除标记、更新审计列与备注 | 读取时关联取名称；页面对每条关联只保存数据分域编号 |
+| `dm_data_layer_specification` | `序号` | qData 建表脚本里多出的一列（类型 INT、没有注释），不是业务字段 |
+| `dp_data_elem` | `code`、`valid_flag`、`person_charge`、`contact_number` | 表单没有编码字段；页面用的是 `status`；责任人存用户编号，电话由人员目录取得 |
+| `dp_data_elem_code`、`dp_code_map`、`dp_data_elem_rule_rel`、`dp_data_elem_asset_rel` | `valid_flag` | 字典与关联行只有删除标记能说明状态 |
+| `dp_code_map` | `code_name` | 只存代码值，代码名称读取时从字典行取 |
+| `dp_data_elem_rule_rel` | `name`、`rule_id`、`rule` | 名称用 `rule_name`；规则本体按编码引用，不建外键；配置 JSON 不迁 |
+| `dp_data_elem_asset_rel` | `data_elem_type`、`asset_id`、`column_id` | 类型在数据元上；关联改为指向数据源、表与字段 |
+| `dp_document` | `valid_flag` | 标准没有启停开关，状态是生命周期字段 |
+| `dp_model` | `table_case` | 按分层规范生成表名建议的下拉不迁 |
+| `dp_model_column` | `authority_dept` | 权威部门不迁 |
+| `dp_model_materialized` | `datasource_type`、`asset_id`、`valid_flag`、`release_mode`、`remark` | 只支持 Doris；状态已经说明一切；只有手动发布一种 |
+
+改名的列：`dm_business_category.owner_id` 与 `dp_data_elem.person_charge` 改为 `owner_user_id`；四张子表的 `data_elem_id` 改为 `data_element_id`；`dp_model_column.nullable_flag` 实际记录「是否必填」，列名改为 `required_flag`。
 
 ## 删除与引用保护
 

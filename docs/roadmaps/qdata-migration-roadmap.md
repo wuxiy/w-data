@@ -70,6 +70,7 @@ audit-rounds: 0
 - [x] WI41 数据建模与标准域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8; Evidence: `docs/logs/2026/12-17-qdata-migration.md`)
 - [ ] WI25 分层、业务 / 主题域、标准、逻辑模型和字段 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI18)
 - [ ] WI26 完成一条 Doris 物化链并核对物化状态与目标结果 (deps: WI25)
+- [ ] WI54 建模域优化：页面台账逐元素对照与结清（表单项、列、处理函数、空态与错误态），下拉选项上限与延后能力的取舍 (Owner: `docs/design/modeling-management.md`; deps: WI25, WI26)（所有者 2026-12-17 决定：功能批次优先，逐项对照与打磨放在优化阶段）
 
 ### M7 — P5 质量、治理和资产
 

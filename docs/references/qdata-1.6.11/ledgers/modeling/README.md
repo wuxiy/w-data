@@ -27,19 +27,23 @@ node scripts/qdata-reference/anchors.mjs --check --domain modeling
 <!-- qdata-reference:stats start -->
 ### menus.csv
 - 总行数: 90
-- 未映射: 87
-- 待所有者裁定: 3
+- 已映射: 40
+- 有意不同: 50
 ### apis.csv
 - 总行数: 119
-- 未实现: 119
+- 已实现并验证: 67
+- 有意不同: 52
 ### fields.csv
 - 总行数: 280
-- 待核对: 280
+- 保留: 238
+- 经验证映射: 7
+- 明确未支持: 35
 ### pages.csv
 - 总行数: 1136
-- 未实现: 1129
+- 已实现并验证: 17
+- 有意不同: 58
 - 归属其他域: 6
-- 待核对: 1
+- 待核对: 1055
 ### types.csv
 - 总行数: 0
 <!-- qdata-reference:stats end -->

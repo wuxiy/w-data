@@ -77,7 +77,7 @@ verify: [web, runner, backend, migration, admin, browser, modeling-browser, ledg
 | `migration` | `bash /scripts/verify-datasource-liquibase.sh`（应用实际 Liquibase 升级与备份恢复演练：仍然从头全量应用变更日志，只是把「升级前」的截断点从 `006` 挪到最新的变更集，切片 1 起改） |
 | `admin` | 按 `docs/guides/runtime-environment.md` 重放覆盖层到新的空目录并以 JDK 21 执行 `mvn -pl :continew-server -am -Pfat-jar verify`；运行器经 `WDATA_ADMIN_JAR` 指向新包 |
 | `browser` | `bash /scripts/isolated-doris-stack.sh bash -c 'node scripts/verify-datasource-association.mjs && cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'` |
-| `modeling-browser` | `bash /scripts/isolated-doris-stack.sh bash -c 'cd apps/web && pnpm exec playwright test -c playwright.modeling.config.ts'`（切片 14 新增的套件，切片 1 起登记为放行命令） |
+| `modeling-browser` | `WDATA_ADMIN_JAR=<admin 键构建的包> bash /scripts/isolated-doris-stack.sh bash -c 'cd apps/web && pnpm exec playwright test -c playwright.modeling.config.ts'`（切片 14 新增的套件，切片 1 起登记为放行命令；须经 `WDATA_ADMIN_JAR` 指向 `admin` 键构建的包——运行器默认的包早于建模菜单，不设时套件在登录后找不到「数据建模」菜单，批次末首轮因此 exit=1） |
 | `ledger` | `fnm exec --using=22 node scripts/qdata-reference/ledger.mjs --check --domain modeling && fnm exec --using=22 node scripts/qdata-reference/ledger.mjs --check --domain datasource && fnm exec --using=22 node scripts/qdata-reference/anchors.mjs --check --domain modeling && fnm exec --using=22 node scripts/qdata-reference/anchors.mjs --check --domain datasource`（设 `QDATA_SNAPSHOT_DIR`） |
 | `docs` | `fnm exec --using=22 node tools/check-doc-timeliness.mjs`、`fnm exec --using=22 node tools/check-doc-references.mjs`（带 `AGE_ALLOW_LINE_REFS=1` 与点名本单和路线图的 `AGE_ACTIVE_DOC_FILES`）、`fnm exec --using=22 node tools/plan-status.mjs --roadmap docs/roadmaps/qdata-migration-roadmap.md`、临时索引下的 `fnm exec --using=22 node tools/check-docs-garbled.mjs --blocking` |
 
@@ -164,17 +164,20 @@ Skill: `none`
 Targets: `docs/`、`apps/web/e2e`
 Skill: `none`
 
-- [ ] Add: 切片 14 — 建模浏览器套件与文档对齐。Playwright 套件 apps/web/e2e/modeling.spec.ts（配置 playwright.modeling.config.ts，真实 Admin 与业务服务）：有权限的管理员看得到「数据建模」菜单并走通分层 → 主题域 → 数据分域 → 业务分类 → 类目 → 数据元 → 标准 → 模型 → 发布到 Doris 的主流程，物化后目标表存在；无权限的成员看不到菜单且直接调用接口被拒绝。能力清单补齐本批全部行；台账里本批实现的行同步状态与证据，三个隐藏菜单及其 18 条按钮、标准登记的五个旧权限串按「有意不同」落定并写明去向，「已存在」不发布模型与 qData 不同的地方也记进台账；域文档与各跨域文档对齐。
+- [x] Add: 切片 14 — 建模浏览器套件与文档对齐。Playwright 套件 apps/web/e2e/modeling.spec.ts（配置 playwright.modeling.config.ts，真实 Admin 与业务服务）：有权限的管理员看得到「数据建模」菜单并走通分层 → 主题域 → 数据分域 → 业务分类 → 类目 → 数据元 → 标准 → 模型 → 发布到 Doris 的主流程，物化后目标表存在；无权限的成员看不到菜单且直接调用接口被拒绝。能力清单补齐本批全部行；台账里本批实现的行同步状态与证据，三个隐藏菜单及其 18 条按钮、标准登记的五个旧权限串按「有意不同」落定并写明去向，「已存在」不发布模型与 qData 不同的地方也记进台账；域文档与各跨域文档对齐。
+  - 做了什么：`apps/web/e2e/modeling.spec.ts`（配置 `apps/web/playwright.modeling.config.ts`）一条串行用例，在隔离运行器起的真实 Admin、业务服务与一次性 Doris 上——管理员经抽屉建分层、主题域、数据分域、类目、业务分类并登记标准，数据元、模型与字段经接口建好在页面上核对，发布对话框预览建表语句并执行后记录为成功，经数据源元数据接口核对 Doris 里的表与列；另有日志对话框、模型与分层的删除保护、资产关联、访客的无权访问页与 403、操作员不在项目里 404 与成为项目管理员后可用。套件抓到一个真实缺陷并修掉（提交 `6f2367e`：发布对话框与模型字段页签的选项加载器请求 `size=200`，超过服务端上限 100 而返回 400）。文档：测试记录 `docs/testing/2026/12-17.md` 新增「建模功能批次的验证」一节；能力清单给走到的页面补上浏览器证据并新增一行；域文档新增「表与列」一节，补「配置与权限」的借用规则与「限制与未验证边界」。台账：菜单 90 行（已映射 40、有意不同 50）、接口 119 行（已实现并验证 67、有意不同 52）、字段 280 行（保留 238、经验证映射 7、明确未支持 35）逐行落定；页面 1136 行里浏览器套件走到的 17 行记已实现并验证、导入导出与两处不迁的表单项共 58 行记有意不同、其余 1055 行记待核对并由路线图新增的 WI54 承接；数据源台账 12 处锚点随 `DatasourceService` 的改动重新定位。
+  - 自检：`bash scripts/isolated-doris-stack.sh bash -c 'cd apps/web && pnpm exec playwright test -c playwright.modeling.config.ts'` exit=0（1 passed）；`cd apps/web && pnpm check` exit=0、`pnpm e2e:typecheck` exit=0；`node tools/check-doc-timeliness.mjs`、`node tools/check-doc-references.mjs`（带本单与路线图的 `AGE_ACTIVE_DOC_FILES`）各 exit=0；`node scripts/qdata-reference/ledger.mjs --check --domain modeling` exit=0、`--domain datasource` exit=0，`node scripts/qdata-reference/anchors.mjs --check --domain modeling` exit=0、`--domain datasource` exit=0（设 `QDATA_SNAPSHOT_DIR`，2026-12-18 运行）。
+  - 留给批次末：九个验证键各跑一次并写进 Verification；独立审计者与两位执行者及评审者都不同。
 
 Exit Criteria:
 
-- [ ] 全部切片本地提交，每片的勾选处有三行小结（做了什么、自检命令与退出码、留给下一片的事）。
+- [x] 全部切片本地提交，每片的勾选处有三行小结（做了什么、自检命令与退出码、留给下一片的事）。
 - [ ] 上述验证键各跑一次并把结果写进 Verification；失败按新提交返修，不回滚切片。
-- [ ] 域文档、能力清单与台账同步，或写明「无需更新」的原因。
+- [x] 域文档、能力清单与台账同步，或写明「无需更新」的原因。
 
 ## Execution
 
-- Executor: s-batchA-exec-01
+- 首位执行者的句柄是 s-batchA-exec-01（切片 1、2；之后的交接见下面的 Previous executor 与 Executor 两行）。
 - 协调者派发说明（2026-12-17）：执行者从切片 1 起按序做，每片自检后本地提交并勾选；做到切片 10 之后停下，等「待所有者决定」里的物化凭据一项有了答复再继续。
 - 决定记录（切片 2）：`verify-datasource-liquibase.sh` 的截断点泛化后，「升级前」状态从「005 之前」变为「最新变更集之前」并从切片 2 起包含 006——脚本里三处「006 尚未应用」的断言（Doris 连接索引为 f、合法 Doris 行插入被 23514 拒绝）相应改写：索引断言改为 t，合法 Doris 行改为在升级前状态插入成功并随演练全程存在，对应重复插入与恢复阶段的断言改为 23505 名称冲突；「最新变更集未应用」由 history 计数与故障注入后 `id=<last_id>` 计数为 0 守住。命令与退出码见切片 2 小结。
 - 决定记录（切片 1）：「新增分层时按 qData 的规则带出默认规范」落为——w-data 建层数据流在创建分层时按 qData 规范表单的默认值（负责人沿用分层负责人、状态取规范列默认 `1` 开启）同事务带出一条默认规范；规范按每层一条管理（详情对话框查看与修改），不再提供 qData 的每层多条规范列表与规范独立增删。qData 1.6.11 的分层页面本身没有分层新增入口（其树来自字典加既有行），w-data 的分层新增对话框是本批补齐的能力。
@@ -199,6 +202,10 @@ Exit Criteria:
 - 决定记录（切片 11、12）：qData 物化记录表里不迁的列——`datasource_type`（w-data 只支持 Doris）、`asset_id`、`valid_flag`（状态已经说明一切）、`release_mode`（只有手动发布）。建表语句是重复键表、按首列哈希分桶一个桶、单副本；默认值不进语句；主键列在最前并作为键，没有主键时取第一个启用的字段。结果未知的判定只认驱动明确报告的超时与发送后的连接异常，其余数据库错误都记「失败」（Doris 的建表对客户端是原子的）。数据源域对建表语句的防护：恰一条 `CREATE TABLE`、库名必须等于数据源登记的库、去掉注释后不得含建表以外的关键字。失败原因里的「没有建表权限」「目标表已存在」除了错误代码还按驱动文本识别，但文本本身不出数据源域。隔离运行器多建两个账号：`wi18_writer`（`wi18_modeling` 库的建表与查询）与 `wi18_viewer`（只读），环境变量前缀 `WDATA_E2E_DORIS_WRITER_`、`WDATA_E2E_DORIS_VIEWER_`。
 
 - 决定记录（切片 13）：引用保护只数本租户未删除的行；业务分类与数据分域的关联行随业务分类删除（关联表没有删除标记列，与修改时整体替换同一做法）；启用中的业务分类不可删（qData 页面的规则，引用检查在前）；有物化记录的模型不可删、已发布或有物化记录的模型不可删字段；物化记录本身不提供删除（保留为历史）。
+
+- 决定记录（切片 14）：台账同步的范围按所有者 2026-12-17 的决定（功能批次优先，逐项对照与打磨放优化阶段）——菜单、接口、字段三份台账逐行落定；页面台账只把浏览器套件走到的行记「已实现并验证」，导入导出与两处不迁的表单项记「有意不同」，其余行记「待核对」并由路线图新增的 WI54（建模域优化）承接，因为 WI25、WI26 随本批关闭后不能再承接待核对的行。三个隐藏菜单（2376、2383、2390）与停用菜单 2368 及其按钮按「有意不同」落定（能力并入数据元详情，权限并入数据元）；标准登记的五个旧权限串按「有意不同」落定（并入 `dp:document:*`）；「已存在」不执行也不发布记在 `apis.csv` 的两个物化端点行。借用数据源能力的权限规则（平台的项目查询与数据源查询权限，加项目成员身份）写进域文档「配置与权限」。当前项目只保存在页面内存、整页加载后要重新选择是工作台的既有行为，套件按此每打开一个页面就重新选项目，本批不改。
+
+- 协调者记录（批次末返修，2026-12-18）：`backend` 键首轮 exit=1——`mvn verify` 201 项全过，运行器随后单独派发的 `ModelingMaterializationDorisLiveTest` 4 项里 3 项因「目标表已存在」失败：这个类按隔离栈的环境变量启用，在 `mvn verify` 里已经跑过并留下了表，清理没有删 Doris 里的表。返修提交 `49787ee`（用例结束后删自己建的表，运行器给 `wi18_writer` 补 `DROP_PRIV`），第三轮 exit=0。`ledger` 键的快照：HTTPS 全量克隆在当时的链路下失败（约 15–25 KB/s，`early EOF`），改经 SSH 取固定提交的无 blob 稀疏克隆，只取台账读取的文本源码；台账工具原先用 `git ls-tree -l` 取每个 blob 的大小，对无 blob 的克隆会逐个取回全仓库的文件内容，提交 `1c77576` 改为只在非稀疏克隆上请求大小，三个工具测试文件 14 项通过。`modeling-browser` 键首轮 exit=1 是验证命令的环境前置：没有设置 `WDATA_ADMIN_JAR`，运行器用了早于建模菜单的默认 Admin 包；按 `admin` 键重放并构建新包（exit=0）后，两个浏览器键都以新包重跑通过，前置条件写进 `docs/context/project-context.md` 与本单的验证键表。三次返修都不改产品代码；逐项经过记在测试记录 `docs/testing/2026/12-17.md` 的「批次末返修」与「台账同步」。
 
 ## Draft Review Record
 
