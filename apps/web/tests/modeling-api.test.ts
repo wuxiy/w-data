@@ -11,6 +11,8 @@ import {
   changeThemeDomainStatus,
   createBusinessCategory,
   createDataElement,
+  deleteDataLayer,
+  deleteModelColumn,
   createMaterialization,
   listMaterializationDatasources,
   previewMaterialization,
@@ -344,5 +346,21 @@ describe('modeling materialization requests', () => {
 
     await recheckMaterialization('9', '5')
     expect(String(fetch.mock.calls[4][0])).toBe('/wdata/modeling/model-materializations/9/recheck')
+  })
+})
+
+describe('modeling delete requests', () => {
+  it('sends one DELETE to the record it names', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () => Response.json({ success: true, code: '0', msg: '成功', data: null }))
+    vi.stubGlobal('fetch', fetch)
+
+    await deleteDataLayer('7')
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/modeling/data-layers/7')
+    expect(fetch.mock.calls[0][1]?.method).toBe('DELETE')
+    await deleteModelColumn('7', '9')
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/modeling/models/7/columns/9')
+    expect(fetch.mock.calls[1][1]?.method).toBe('DELETE')
   })
 })
