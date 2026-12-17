@@ -18,7 +18,7 @@ verify: [web, runner, backend, migration, admin, browser, modeling-browser, ledg
 - qData 1.6.11 的建模域：15 张表（`dm_` 6 张、`dp_` 9 张）、15 个控制器 119 个端点、46 个视图文件、9 个接口文件；菜单树是「数据建模」下的数据分域、数仓分层、主题规划、业务分类、标准数据元、标准代码表，「标准登记」下的标准检索与国家 / 行业 / 地方 / 团体标准，「模型管理」下的创建模型与发布模型。
 - 可复用的底座：业务包 `tech.wdata.datasource`（PostgreSQL 与 Doris 连接器、凭据加密、受授权的元数据发现——发现类端点都带 `projectId` 参数，授权在服务内按平台权限、项目角色与有效关联判定）、`ProjectAccess` 与 `ProjectModels.Result`、`ModuleBoundaryTest`；前端组合组件 `apps/web/src/components/`（`user-picker.tsx`、`parent-tree-select.tsx`、`entity-drawer.tsx`、`list-page-card.tsx` 等）；一次性隔离运行器 `/scripts/isolated-doris-stack.mjs`（放行清单只有 5 种命令，迁移文件数写死为 6）。业务表迁移止于 `006-doris-datasource.sql`。
 - 数据源域对 Doris 的现行契约：登记时指定唯一的库，服务只允许所配置库；连接器只读元数据，不运行 SQL。对照目标锚定 qData 1.6.11。上游已有 v2.0.0 标签，立项时的信息性差分记在「增量待办」，不改变对照基线。
-- 批次基线：激活后的批次单所在的提交（切片 1 之前的 HEAD）；审计者按 `git diff <批次基线>..HEAD` 审全部切片。
+- 批次基线：激活后的批次单所在的提交 `d99aa0a`（切片 1 之前的 HEAD）；审计者按 `git diff d99aa0a..HEAD` 审全部切片。
 
 ## Goals
 
@@ -76,10 +76,10 @@ verify: [web, runner, backend, migration, admin, browser, modeling-browser, ledg
 | `backend` | `bash /scripts/isolated-doris-stack.sh --backend`（隔离库 `mvn verify` 加 Doris 真实用例；切片 12 起加建模物化的 Doris 真实用例） |
 | `migration` | `bash /scripts/verify-datasource-liquibase.sh`（应用实际 Liquibase 升级与备份恢复演练：仍然从头全量应用变更日志，只是把「升级前」的截断点从 `006` 挪到最新的变更集，切片 1 起改） |
 | `admin` | 按 `docs/guides/runtime-environment.md` 重放覆盖层到新的空目录并以 JDK 21 执行 `mvn -pl :continew-server -am -Pfat-jar verify`；运行器经 `WDATA_ADMIN_JAR` 指向新包 |
-| `browser` | `bash /scripts/isolated-doris-stack.sh bash -c 'node scripts/verify-datasource-association.mjs && cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'` |
-| `modeling-browser` | `WDATA_ADMIN_JAR=<admin 键构建的包> bash /scripts/isolated-doris-stack.sh bash -c 'cd apps/web && pnpm exec playwright test -c playwright.modeling.config.ts'`（切片 14 新增的套件，切片 1 起登记为放行命令；须经 `WDATA_ADMIN_JAR` 指向 `admin` 键构建的包——运行器默认的包早于建模菜单，不设时套件在登录后找不到「数据建模」菜单，批次末首轮因此 exit=1） |
+| `browser` | `WDATA_E2E_BROWSER=<浏览器> WDATA_ADMIN_JAR=<admin 键构建的包> bash /scripts/isolated-doris-stack.sh bash -c 'node scripts/verify-datasource-association.mjs && cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'` |
+| `modeling-browser` | `WDATA_E2E_BROWSER=<浏览器> WDATA_ADMIN_JAR=<admin 键构建的包> bash /scripts/isolated-doris-stack.sh bash -c 'cd apps/web && pnpm exec playwright test -c playwright.modeling.config.ts'`（切片 14 新增的套件，切片 1 起登记为放行命令；须经 `WDATA_ADMIN_JAR` 指向 `admin` 键构建的包——运行器默认的包早于建模菜单，不设时套件在登录后找不到「数据建模」菜单，批次末首轮因此 exit=1） |
 | `ledger` | `fnm exec --using=22 node scripts/qdata-reference/ledger.mjs --check --domain modeling && fnm exec --using=22 node scripts/qdata-reference/ledger.mjs --check --domain datasource && fnm exec --using=22 node scripts/qdata-reference/anchors.mjs --check --domain modeling && fnm exec --using=22 node scripts/qdata-reference/anchors.mjs --check --domain datasource`（设 `QDATA_SNAPSHOT_DIR`） |
-| `docs` | `fnm exec --using=22 node tools/check-doc-timeliness.mjs`、`fnm exec --using=22 node tools/check-doc-references.mjs`（带 `AGE_ALLOW_LINE_REFS=1` 与点名本单和路线图的 `AGE_ACTIVE_DOC_FILES`）、`fnm exec --using=22 node tools/plan-status.mjs --roadmap docs/roadmaps/qdata-migration-roadmap.md`、临时索引下的 `fnm exec --using=22 node tools/check-docs-garbled.mjs --blocking` |
+| `docs` | `fnm exec --using=22 node tools/check-doc-timeliness.mjs`、`fnm exec --using=22 node tools/check-doc-references.mjs`（带 `AGE_ALLOW_LINE_REFS=1`；`AGE_ACTIVE_DOC_FILES` 点名本单、路线图与交付时改动的其他 `docs/` 文档，批次末为 `docs/logs/index.md`、`docs/logs/2026/12-18-qdata-migration.md`、`docs/lessons/README.md` 与 `docs/lessons/06-verification-keys-must-carry-their-environment-preconditions.md`）、`fnm exec --using=22 node tools/plan-status.mjs --roadmap docs/roadmaps/qdata-migration-roadmap.md`、临时索引下的 `fnm exec --using=22 node tools/check-docs-garbled.mjs --blocking` |
 
 每片的对照来源在台账 `docs/references/qdata-1.6.11/ledgers/modeling/` 的 menus.csv（菜单 id）、apis.csv（端点）与 pages.csv（按视图文件名检索）；视图与控制器的原文在 1.6.11 快照里按 pages.csv、apis.csv 的证据列取。每个切片提交时在能力清单 docs/references/qdata-1.6.11/capabilities/modeling.md 增加自己的行（菜单或页面 → 实现位置 → 测试），并更新域文档的对应段落。
 
@@ -153,7 +153,6 @@ Skill: `none`
   - 做了什么（切片 11、12 合为一次提交：记录表、页面与物化链共用同一批服务与自检）：迁移 `016-modeling-materialization.sql`（物化记录表，租户内（数据源，表名）在有效记录上唯一）；数据源域三个新的公开方法——`discoverable` 多带所配置的库、`tableShape`（只读的表形状核对，类型带精度与小数位）、`createTable`（只接受针对本数据源库的恰一条 `CREATE TABLE`），以及连接器策略的写连接 `withWriteConnection` 与 `DorisDatasourceConnector.executeCreateTable`（把驱动原文丢弃，只分「已执行 / 被拒绝 / 结果未知」）；建模域 `Ddl`（语句生成）与 `ModelMaterializationService`（认领在短事务里完成、预检与执行在事务外、核对只读、重试只在未创建或失败时发送、成功后列核对并发布）；运行器新增 `wi18_writer`（可建表）与 `wi18_viewer`（只读）两个账号和一次性库 `wi18_modeling`，`--backend` 派发里加 `ModelingMaterializationDorisLiveTest`；前端 `/modeling/materialization` 页面（记录列表、发布对话框、日志、核对与重试）；菜单种子 `modeling-menu-010`；架构文档的未知结果归属、事务与凭据边界、测试归属，两份域文档、能力清单与 feature-inventory 同步。
   - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'Model*PostgresTest,*DiscoverPostgresTest,Module*Test,DdlTest,Doris*Exec*Test'` exit=0（Tests run: 80, Failures: 0, Errors: 0, Skipped: 0；其中物化状态机 6 例、语句生成 4 例、执行结果分类 5 例）；`bash scripts/isolated-doris-stack.sh --backend-tests 'ModelingMaterial*DorisLiveTest'` exit=0（真实 Doris 4 例）；`bash scripts/test-isolated-doris-stack.sh` exit=0（43 项）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test-compile` exit=0；`pnpm exec vite build`、`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check` 均 exit=0；`pnpm exec vitest run tests/modeling-api.test.ts` exit=0（13 项）。真实 Doris 抓到两处替身没露出的问题：物化记录插入时模型编号按字符串绑定到 bigint 列，以及驱动报告的列类型不带精度与小数位（`DECIMAL`、`VARCHAR`），列核对改为用元数据里的长度与小数位拼回类型后再比。前几轮失败均为我方夹具与笔误（`--backend-tests` 的类名模式有 80 个字符上限、主题域缺必填的分层、只读账号连库都看不到）。
   - 留给下一片：切片 13 的引用保护要覆盖「有物化记录的模型不可删」；切片 14 的浏览器套件用运行器给的 `WDATA_E2E_DORIS_WRITER_*` 在界面上登记 Doris 数据源并走通发布。
-  自检：`bash /scripts/isolated-doris-stack.sh --backend-tests '<物化用例模式>'` 加纯单测。
 - [x] Add: 删除与引用保护（所有者 2026-12-17 批准）：各实体的删除端点与删除按钮，逻辑删除加引用保护，引用保护的每一条都有用例。
   - 做了什么：九个 `DELETE` 端点（数仓分层、主题域、数据分域、业务分类、类目、数据元、标准、模型、模型字段），一律逻辑删除，各要自己的 `remove` 权限；引用保护只数本租户未删除的行，被引用时返回 409 并在信息里点名引用方；分层带走规范、数据元带走代码 / 映射 / 规则关联 / 资产关联、模型带走字段、业务分类带走与数据分域的关联行；启用中的业务分类不可删（与 qData 页面一致）；已发布或有物化记录的模型不可删字段、有物化记录的模型不可删。前端用共享的删除列与确认对话框（`delete-confirm.tsx`），八个列表页各包一层 `ModelingDeleteProvider`，字段页签打开删除。
   - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'Model*PostgresTest,*DiscoverPostgresTest,Module*Test,DdlTest,Doris*Exec*Test'` exit=0（Tests run: 83, Failures: 0, Errors: 0, Skipped: 0；其中删除保护 3 例）；`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test-compile` exit=0；`pnpm exec vite build`、`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check` 均 exit=0；`pnpm exec vitest run tests/modeling-api.test.ts` exit=0（14 项）。用例抓到并修掉一个真实缺陷：引用计数的 SQL 起初没带租户条件，会去数别的租户的引用（宁可错拒、不泄露数据，但仍是错的）。前几轮失败是我方夹具与笔误（权限集缺项、子类目那条期望写反、关联表没有删除标记列）。
@@ -172,7 +171,7 @@ Skill: `none`
 Exit Criteria:
 
 - [x] 全部切片本地提交，每片的勾选处有三行小结（做了什么、自检命令与退出码、留给下一片的事）。
-- [ ] 上述验证键各跑一次并把结果写进 Verification；失败按新提交返修，不回滚切片。
+- [x] 上述验证键各跑一次并把结果写进 Verification；失败按新提交返修，不回滚切片。
 - [x] 域文档、能力清单与台账同步，或写明「无需更新」的原因。
 
 ## Execution
@@ -185,7 +184,7 @@ Exit Criteria:
 - 协调者记录（2026-12-17，执行中断与收尾）：执行者在整理切片 2 的提交时被模型每周 / 月度使用上限打断（错误 1310，限额 2026-12-19 23:58:39 重置，不是 5 小时上限）。中断时的真实状态：切片 1 已提交；切片 2 已实现、自检并写了小结但未提交——它已用 `git add -A` 把切片 3 的部分内容混进暂存区，正在把三个共享文件的暂存拆成切片 2 的纯状态，工作树里 `ModelingModels.java` 被剥到一半（类末尾多出两个右花括号，编译不过）。协调者只读核对后收尾：去掉多余括号，`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test -Dtest='ModuleBoundaryTest'` exit=0，`bash scripts/isolated-doris-stack.sh --backend-tests 'ModelingDataLayerPostgresTest,ModuleBoundaryTest'` exit=0（Tests run: 13, Failures: 0, Errors: 0, Skipped: 0），从执行者的暂存状态完成切片 2 的提交 `d77c85f`（前端各键未由协调者重跑，沿用小结里执行者的记录）。切片 3 的在途工作——迁移 `008-modeling-theme-domain.sql`、变更集登记、主题域的服务与模型代码——恢复为工作树里的未暂存改动，`mvn -q compile` exit=0，没有测试、没有自检、没有页面，待续做；测试代码尚未随编译核对。切片 3 之后未开始。
 - Previous executor: s-batchA-exec-01
 - Executor: s-batchA-coord-exec
-- 协调者记录（2026-12-17，所有者原话「乙」）：执行者被每周 / 月度上限切断后，所有者选择由协调者直接接着做——协调者作为执行者（句柄 `s-batchA-coord-exec`）从切片 3 起按同一份批次单逐片实现、自检、本地提交与勾选；独立性由批次末的一位独立审计者保证（与两位执行者及评审者都不同），审计须等额度重置（2026-12-19 23:58:39）之后进行。
+- 协调者记录（2026-12-17，所有者原话「乙」）：执行者被每周 / 月度上限切断后，所有者选择由协调者直接接着做——协调者作为执行者（句柄 `s-batchA-coord-exec`）从切片 3 起按同一份批次单逐片实现、自检、本地提交与勾选；独立性由批次末的一位独立审计者保证（与两位执行者及评审者都不同）；当时判断审计须等额度重置（2026-12-19 23:58:39）之后进行，实际 2026-12-18 派发前探测到子代理已可用，审计于当日完成。
 
 - 决定记录（切片 5）：类目编码创建后不可修改——数据元、标准与逻辑模型按类目编码引用类目，改编码会让引用悬空；qData 的类目可改编码，差异记入能力清单。类目表没有负责人列（批次单写的是「编码、名称、上级、排序的树」），启停不级联。
 
@@ -205,7 +204,8 @@ Exit Criteria:
 
 - 决定记录（切片 14）：台账同步的范围按所有者 2026-12-17 的决定（功能批次优先，逐项对照与打磨放优化阶段）——菜单、接口、字段三份台账逐行落定；页面台账只把浏览器套件走到的行记「已实现并验证」，导入导出与两处不迁的表单项记「有意不同」，其余行记「待核对」并由路线图新增的 WI54（建模域优化）承接，因为 WI25、WI26 随本批关闭后不能再承接待核对的行。三个隐藏菜单（2376、2383、2390）与停用菜单 2368 及其按钮按「有意不同」落定（能力并入数据元详情，权限并入数据元）；标准登记的五个旧权限串按「有意不同」落定（并入 `dp:document:*`）；「已存在」不执行也不发布记在 `apis.csv` 的两个物化端点行。借用数据源能力的权限规则（平台的项目查询与数据源查询权限，加项目成员身份）写进域文档「配置与权限」。当前项目只保存在页面内存、整页加载后要重新选择是工作台的既有行为，套件按此每打开一个页面就重新选项目，本批不改。
 
-- 协调者记录（批次末返修，2026-12-18）：`backend` 键首轮 exit=1——`mvn verify` 201 项全过，运行器随后单独派发的 `ModelingMaterializationDorisLiveTest` 4 项里 3 项因「目标表已存在」失败：这个类按隔离栈的环境变量启用，在 `mvn verify` 里已经跑过并留下了表，清理没有删 Doris 里的表。返修提交 `49787ee`（用例结束后删自己建的表，运行器给 `wi18_writer` 补 `DROP_PRIV`），第三轮 exit=0。`ledger` 键的快照：HTTPS 全量克隆在当时的链路下失败（约 15–25 KB/s，`early EOF`），改经 SSH 取固定提交的无 blob 稀疏克隆，只取台账读取的文本源码；台账工具原先用 `git ls-tree -l` 取每个 blob 的大小，对无 blob 的克隆会逐个取回全仓库的文件内容，提交 `1c77576` 改为只在非稀疏克隆上请求大小，三个工具测试文件 14 项通过。`modeling-browser` 键首轮 exit=1 是验证命令的环境前置：没有设置 `WDATA_ADMIN_JAR`，运行器用了早于建模菜单的默认 Admin 包；按 `admin` 键重放并构建新包（exit=0）后，两个浏览器键都以新包重跑通过，前置条件写进 `docs/context/project-context.md` 与本单的验证键表。三次返修都不改产品代码；逐项经过记在测试记录 `docs/testing/2026/12-17.md` 的「批次末返修」与「台账同步」。
+- 协调者记录（批次末返修，2026-12-18）：`backend` 键首轮 exit=1——`mvn verify` 201 项全过，运行器随后单独派发的 `ModelingMaterializationDorisLiveTest` 4 项里 3 项因「目标表已存在」失败：这个类按隔离栈的环境变量启用，在 `mvn verify` 里已经跑过并留下了表，清理没有删 Doris 里的表。返修提交 `49787ee`（用例结束后删自己建的表，运行器给 `wi18_writer` 补 `DROP_PRIV`）；第二、三轮也 exit=1（第二轮是为读取失败报告原样重跑，第三轮是只加了清理、还没补权限时的 4 项错误），第四轮 exit=0。`ledger` 键的快照：HTTPS 全量克隆在当时的链路下失败（约 15–25 KB/s，`early EOF`），改经 SSH 取固定提交的无 blob 稀疏克隆，只取台账读取的文本源码；台账工具原先用 `git ls-tree -l` 取每个 blob 的大小，对无 blob 的克隆会逐个取回全仓库的文件内容，提交 `1c77576` 改为只在非稀疏克隆上请求大小，三个工具测试文件 14 项通过。`modeling-browser` 键首轮 exit=1 是验证命令的环境前置：没有设置 `WDATA_ADMIN_JAR`，运行器用了早于建模菜单的默认 Admin 包；按 `admin` 键重放并构建新包（exit=0）后，两个浏览器键都以新包重跑通过，前置条件写进 `docs/context/project-context.md` 与本单的验证键表。三次返修都不改产品代码；逐项经过记在测试记录 `docs/testing/2026/12-17.md` 的「批次末返修」与「台账同步」。
+- 协调者记录（闭环审计后的返修，2026-12-18）：第一轮闭环审计通过（零 P0、零 P1），五条 P2 与七条 P3 里在推送前改掉的部分——跨域基线文档对齐（`system-baseline.md`、`app-overview.md`、`codebase-map.md` 与 `project-context.md` 的两条命令行）；台账总览的散文与三个隐藏菜单行的备注改为裁定后的表述（此前重新生成台账时误把总览的散文还原成了旧版）；真实后端套件的防泄漏规则补上建模套件（`codebase-map.md` 的 Playwright 一行），`modeling.spec.ts` 对行的断言由 `toContainText` 改为 `getByText` 加 `toBeVisible`，并补跑 `pnpm e2e:diagnostics`；批次基线按定义更正为 `d99aa0a`（审计者实际审的是 `d99aa0a..HEAD`）；键表里两个浏览器键的命令带上环境变量，`docs` 键写明点名的文件；日志按一天一文件挪到 `docs/logs/2026/12-18-qdata-migration.md`。留给 WI54 的：发送前就被数据源域拒绝的建表请求目前记成「创建中 / 结果待核对」（P2，安全方向上的提示准确性）；路线图 Batches 节里「留在总览待裁定」一句已改为「不迁、不建入口」，WI25、WI26 的证据指针指向 `docs/logs/2026/12-18-qdata-migration.md`。
 
 ## Draft Review Record
 
@@ -216,7 +216,58 @@ Exit Criteria:
 
 ## Verification
 
+批次末（2026-12-18）各键的命令与逐项结果；浏览器键以 `WDATA_E2E_BROWSER` 指向系统 Chrome、`WDATA_ADMIN_JAR` 指向 `admin` 键构建的 `_tmp/continew-admin-batchA-final/continew-server/target/continew-admin.jar` 运行，台账键以 `QDATA_SNAPSHOT_DIR` 指向固定提交的无 blob 稀疏克隆运行。
+
+- `web`：`cd apps/web && pnpm check` exit=0（oxfmt、oxlint 0 警告 0 错误、tsc、Vitest 25 个文件 215 项、生产构建）。
+- `runner`：`bash scripts/test-isolated-doris-stack.sh` exit=0（43 项，0 失败）。
+- `backend`：`bash scripts/isolated-doris-stack.sh --backend` exit=0（`mvn verify` 201 项、0 失败、0 错误、跳过 2 项真实 DolphinScheduler 用例；`DorisDatasourceConnectorLiveTest` 7 项；`ModelingMaterializationDorisLiveTest` 4 项；`WI18 cleanup verified`）。四轮里前三轮 exit=1（原因与返修见 Execution 的批次末返修记录与测试记录「批次末返修」），第四轮 exit=0。
+- `migration`：`bash scripts/verify-datasource-liquibase.sh` exit=0（29 项断言五段全过，`isolated PostgreSQL removed`）。
+- `admin`：重放覆盖层到新的空目录并以 JDK 21 执行 `mvn -pl :continew-server -am -Pfat-jar verify` exit=0（BUILD SUCCESS，3 分 56 秒，`continew-server` 测试 96 项 0 失败）。
+- `browser`：exit=0（项目关联探针 `9/9 checks passed.`，权限套件 26 passed）。
+- `modeling-browser`：exit=0（1 passed）。首轮 exit=1（没有设置 `WDATA_ADMIN_JAR`），见 Execution。
+- `ledger`：`ledger.mjs --check --domain modeling` 与 `datasource` 各 exit=0，`anchors.mjs --check --domain modeling` 与 `datasource` 各 exit=0（内容核对 734 与 515 处、漂移 0）。
+- `docs`：`check-doc-timeliness.mjs`、`check-doc-references.mjs`（`AGE_ALLOW_LINE_REFS=1`，`AGE_ACTIVE_DOC_FILES` 点名批次单、路线图、`docs/logs/index.md`、`docs/logs/2026/12-18-qdata-migration.md`、`docs/lessons/README.md` 与经验 06，共 82 份活跃文档）、临时索引下的 `check-docs-garbled.mjs --blocking`（疑似 0）、`plan-status.mjs --roadmap` 各 exit=0。
+- 闭环审计后返修的重跑：`modeling-browser` 键以改后的套件重跑 exit=0（1 passed）；`web` 键重跑 exit=0；`cd apps/web && pnpm e2e:diagnostics` exit=0、`pnpm e2e:typecheck` exit=0；`ledger` 键四个检查在返修后的树上各 exit=0（建模域内容核对 0 漂移）；`docs` 键重跑各 exit=0。其余键的输入没有变化，沿用上面的结果。
+
+- payload e979b5931cabcc48e428871e24a5804273f3d805f2c9a193b0fe3b8cf37450a2 base=b988279c0b9d9b2f1d06a143635f41b80fc17aa8 paths=["docs/lessons/06-verification-keys-must-carry-their-environment-preconditions.md","docs/lessons/README.md","docs/logs/2026/12-17-qdata-migration.md","docs/logs/index.md","docs/plans/qdata-migration/2026-12-17-1300-modeling-feature-batch-plan.md","docs/roadmaps/qdata-migration-roadmap.md"]
+- pass web batchA-2026-12-17-1300 exit=0 payload=e979b5931cabcc48e428871e24a5804273f3d805f2c9a193b0fe3b8cf37450a2
+- pass runner batchA-2026-12-17-1300 exit=0 payload=e979b5931cabcc48e428871e24a5804273f3d805f2c9a193b0fe3b8cf37450a2
+- pass backend batchA-2026-12-17-1300 exit=0 payload=e979b5931cabcc48e428871e24a5804273f3d805f2c9a193b0fe3b8cf37450a2
+- pass migration batchA-2026-12-17-1300 exit=0 payload=e979b5931cabcc48e428871e24a5804273f3d805f2c9a193b0fe3b8cf37450a2
+- pass admin batchA-2026-12-17-1300 exit=0 payload=e979b5931cabcc48e428871e24a5804273f3d805f2c9a193b0fe3b8cf37450a2
+- pass browser batchA-2026-12-17-1300 exit=0 payload=e979b5931cabcc48e428871e24a5804273f3d805f2c9a193b0fe3b8cf37450a2
+- pass modeling-browser batchA-2026-12-17-1300 exit=0 payload=e979b5931cabcc48e428871e24a5804273f3d805f2c9a193b0fe3b8cf37450a2
+- pass ledger batchA-2026-12-17-1300 exit=0 payload=e979b5931cabcc48e428871e24a5804273f3d805f2c9a193b0fe3b8cf37450a2
+- pass docs batchA-2026-12-17-1300 exit=0 payload=e979b5931cabcc48e428871e24a5804273f3d805f2c9a193b0fe3b8cf37450a2
+- payload f9b8a08bba1e08cd043a2ff9c1a94c2141a6e9a40cd22ad52244cf2bfa2fc327 base=651b4af1b4de5d3ad743196de74bfca41503bdec paths=["docs/lessons/06-verification-keys-must-carry-their-environment-preconditions.md","docs/lessons/README.md","docs/logs/2026/12-18-qdata-migration.md","docs/logs/index.md","docs/plans/qdata-migration/2026-12-17-1300-modeling-feature-batch-plan.md","docs/roadmaps/qdata-migration-roadmap.md"]
+- pass web batchA-2026-12-18-0150 exit=0 payload=f9b8a08bba1e08cd043a2ff9c1a94c2141a6e9a40cd22ad52244cf2bfa2fc327
+- pass runner batchA-2026-12-18-0150 exit=0 payload=f9b8a08bba1e08cd043a2ff9c1a94c2141a6e9a40cd22ad52244cf2bfa2fc327
+- pass backend batchA-2026-12-18-0150 exit=0 payload=f9b8a08bba1e08cd043a2ff9c1a94c2141a6e9a40cd22ad52244cf2bfa2fc327
+- pass migration batchA-2026-12-18-0150 exit=0 payload=f9b8a08bba1e08cd043a2ff9c1a94c2141a6e9a40cd22ad52244cf2bfa2fc327
+- pass admin batchA-2026-12-18-0150 exit=0 payload=f9b8a08bba1e08cd043a2ff9c1a94c2141a6e9a40cd22ad52244cf2bfa2fc327
+- pass browser batchA-2026-12-18-0150 exit=0 payload=f9b8a08bba1e08cd043a2ff9c1a94c2141a6e9a40cd22ad52244cf2bfa2fc327
+- pass modeling-browser batchA-2026-12-18-0150 exit=0 payload=f9b8a08bba1e08cd043a2ff9c1a94c2141a6e9a40cd22ad52244cf2bfa2fc327
+- pass ledger batchA-2026-12-18-0150 exit=0 payload=f9b8a08bba1e08cd043a2ff9c1a94c2141a6e9a40cd22ad52244cf2bfa2fc327
+- pass docs batchA-2026-12-18-0150 exit=0 payload=f9b8a08bba1e08cd043a2ff9c1a94c2141a6e9a40cd22ad52244cf2bfa2fc327
+- payload 3cabf6f6b4a1092e25ca0a76ee05fad847fc63a59308e1845171960dbba07fe2 base=683d777542a3a5d28042eb59eb6f34c221e3a110 paths=["docs/lessons/06-verification-keys-must-carry-their-environment-preconditions.md","docs/lessons/README.md","docs/logs/2026/12-18-qdata-migration.md","docs/logs/index.md","docs/plans/qdata-migration/2026-12-17-1300-modeling-feature-batch-plan.md","docs/roadmaps/qdata-migration-roadmap.md"]
+- pass web batchA-2026-12-18-0200 exit=0 payload=3cabf6f6b4a1092e25ca0a76ee05fad847fc63a59308e1845171960dbba07fe2
+- pass runner batchA-2026-12-18-0200 exit=0 payload=3cabf6f6b4a1092e25ca0a76ee05fad847fc63a59308e1845171960dbba07fe2
+- pass backend batchA-2026-12-18-0200 exit=0 payload=3cabf6f6b4a1092e25ca0a76ee05fad847fc63a59308e1845171960dbba07fe2
+- pass migration batchA-2026-12-18-0200 exit=0 payload=3cabf6f6b4a1092e25ca0a76ee05fad847fc63a59308e1845171960dbba07fe2
+- pass admin batchA-2026-12-18-0200 exit=0 payload=3cabf6f6b4a1092e25ca0a76ee05fad847fc63a59308e1845171960dbba07fe2
+- pass browser batchA-2026-12-18-0200 exit=0 payload=3cabf6f6b4a1092e25ca0a76ee05fad847fc63a59308e1845171960dbba07fe2
+- pass modeling-browser batchA-2026-12-18-0200 exit=0 payload=3cabf6f6b4a1092e25ca0a76ee05fad847fc63a59308e1845171960dbba07fe2
+- pass ledger batchA-2026-12-18-0200 exit=0 payload=3cabf6f6b4a1092e25ca0a76ee05fad847fc63a59308e1845171960dbba07fe2
+- pass docs batchA-2026-12-18-0200 exit=0 payload=3cabf6f6b4a1092e25ca0a76ee05fad847fc63a59308e1845171960dbba07fe2
+
 ## Closure
+
+- dispatch audit #audit-batchA-2026-12-17-1300-modeling-feature-batch-plan-1-76776bf6 to s-batchA-audit-01
+- accepted #audit-batchA-2026-12-17-1300-modeling-feature-batch-plan-1-76776bf6: passes closure audit——14 个切片全部勾选，小结与提交逐片相符（派发给出的基线 be1936a 在切片 1、2 之后，实际按批次单定义以 d99aa0a..HEAD 审全部 20 个提交）；九个验证键的 pass 行都有 _tmp 下的真实运行输出支撑，审计者独立重跑 runner、台账四条、docs 三条与不连库单测均 exit=0；零 P0、零 P1，P2 四条（system-baseline / app-overview / codebase-map / project-context 未随批次对齐，台账总览与路线图仍把已落定事项写成待裁定，物化在发送前被数据源域拒绝时记成创建中，派发基线标注有误）由 WI54 与本回执承接，P3 记在审计报告 payload=e979b5931cabcc48e428871e24a5804273f3d805f2c9a193b0fe3b8cf37450a2 ownership=whole-files
+- dispatch audit #audit-batchA-2026-12-17-1300-modeling-feature-batch-plan-2-b3fe1cc9 to s-batchA-audit-01
+- accepted #audit-batchA-2026-12-17-1300-modeling-feature-batch-plan-2-b3fe1cc9: passes closure audit（第 2 轮窄范围复核）——返修属实且未引入 P0 / P1：payload f9b8a08b 与 base 651b4af 对得上，未提交的只有六个交付文件；提交 651b4af 的四份基线文档、台账总览与三个隐藏菜单行、套件断言改法（对行只用 getByText 加 toBeVisible，两处 toContainText 只在 pre 上）与代码现状一致（迁移 16 个、mvn verify 201 项、Vitest 25 个文件 215 项、建模用例 60+6+4+4），重跑存档（建模浏览器第 6 次 exit=0、diagnostics exit=0、web exit=0）与审计者独立重跑（台账四条、docs 三条、runner 43 项、e2e:typecheck）均 exit=0；P2-4 由 WI54 承接；新增 P3 六条不阻断——路线图 WI25、WI26 的 Evidence 仍指向 12-17 日志而交付记录已在 12-18 日志，批次单返修记录里「路线图 Batches 节一句随 WI54 改写」已过时（该句已改），docs 键点名的文件缺 12-18 日志，能力清单数仓分层一行仍留「删除随切片 13」，system-baseline 把 modeling 包只写成用 TransactionTemplate（实际两者都用），返修后台账键的重跑此前没有存档（已由本次重跑补上） payload=f9b8a08bba1e08cd043a2ff9c1a94c2141a6e9a40cd22ad52244cf2bfa2fc327 ownership=whole-files
+- dispatch audit #audit-batchA-2026-12-17-1300-modeling-feature-batch-plan-3-f5811792 to s-batchA-audit-01
+- accepted #audit-batchA-2026-12-17-1300-modeling-feature-batch-plan-3-f5811792: passes closure audit（第 3 轮交付前复核）——第 2 轮六条 P3 的处理全部属实：路线图 WI25、WI26 的证据指针，批次单返修记录里那句过时的话，docs 键点名的六个文件（82 份活跃文档），能力清单的措辞与 system-baseline 对 modeling 事务方式的表述（提交 683d777，与两个 TransactionTemplate 使用方 DataElementRelationService、ModelMaterializationService 相符），台账键的最终存档；payload 3cabf6f6 与 base 683d777 对得上，未提交的只有六个交付文件；审计者在最终树上重跑台账四条与 docs 三条均 exit=0（734 与 515 处、漂移 0，82 份）；零 P0、零 P1，余下一条 P3（能力清单数仓分层一行里「删除见…一行」重复出现两次）按约定由 WI54 承接，不再返修 payload=3cabf6f6b4a1092e25ca0a76ee05fad847fc63a59308e1845171960dbba07fe2 ownership=whole-files
 
 ## Deferred But Adjudicated
 
