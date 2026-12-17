@@ -100,8 +100,8 @@ function cmdSet(planPath, newStatus, hold, force) {
     console.error("DENY: held requires a reason — rerun with --hold \"<reason>\".");
     process.exit(1);
   }
-  if (newStatus === "active" && !interpretPlan(content).review.accepted) {
-    console.error("DENY: activation requires latest paired accepted draft review.");
+  if (newStatus === "active" && !interpretPlan(content).review.accepted && interpretPlan(content).fm.review !== "skipped") {
+    console.error("DENY: activation requires latest paired accepted draft review (or review: skipped outside protected areas).");
     process.exit(1);
   }
   // Surgical line-level write-back (diff-minimal; the rest of the block is untouched).
@@ -150,14 +150,16 @@ function cmdList(rootArg, unfinished = false) {
     if (!data) continue;
     const status = typeof data.status === "string" ? data.status : "(legacy/none)";
     const mission = typeof data.mission === "string" ? data.mission : "—";
-    const workItem = typeof data["work-item"] === "string" ? data["work-item"] : "—";
+    const workItem = Array.isArray(data["work-items"]) && data["work-items"].length
+      ? data["work-items"].join("+") : typeof data["work-item"] === "string" ? data["work-item"] : "—";
     const ledger = interpretPlan(content);
     if (unfinished && (ledger.deliveryReady || ["completed", ...TERMINAL].includes(status))) continue;
     rows.push({ status, mission, workItem, ready: ledger.deliveryReady, path: relative(REPO_ROOT, p).split("\\").join("/") });
     byStatus.set(status, (byStatus.get(status) || 0) + 1);
   }
   rows.sort((x, y) => x.path.localeCompare(y.path));
-  for (const r of rows) console.log(`raw=${r.status.padEnd(14)} deliveryReady=${!!r.ready} ${r.mission.padEnd(26)} ${r.workItem.padEnd(12)} ${r.path}`);
+  const workItemWidth = Math.max(12, ...rows.map((r) => r.workItem.length));
+  for (const r of rows) console.log(`raw=${r.status.padEnd(14)} deliveryReady=${!!r.ready} ${r.mission.padEnd(26)} ${r.workItem.padEnd(workItemWidth)} ${r.path}`);
   console.log(`\n${rows.length} plan(s): ${[...byStatus.entries()].map(([k, v]) => `${k}=${v}`).join(", ")}`);
   console.log("Consumer delivery eligibility is derived; historical records are not automatically queued. Git payload acceptance is a separate delivery check.");
 }

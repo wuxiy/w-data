@@ -25,6 +25,16 @@ Both ends are bounded:
 - **Too little**: a plan must carry at least one independently verifiable result. Bundle trivial edits into the next plan of the same roadmap instead of minting single-item plans.
 - **One plan, one result surface**: if the plan needs multiple independent closure criteria sets, it is too wide — split it. A multi-module change sharing one behavioral contract is still one result surface; do not over-split.
 
+## Feature Batches
+
+When a roadmap's remaining feature work is a run of adjacent work items in one domain, deliver them as one **feature batch** instead of one plan per work item. A batch is a plan whose `## Phase <n>` sections are slices: each slice is a vertical cut (backend + frontend + test) that lands on its own local commit.
+
+- **Batch sheet.** One page: the target capability, the ordered slice list, each slice's self-check command, the batch-end `verify` keys bound to real commands, the owner docs it touches (each slice updates the matching section with its commit), explicit non-goals, the deferred list, and every owner decision with a default or a stated temporary ruling and its flip cost. `work-items` lists the work items the batch closes; its first item is `work-item`.
+- **Review is risk-triggered.** A batch that touches a protected area keeps one time-boxed draft review before activation, aimed only at the high-risk surfaces the sheet names (permissions, data contracts, integrations, the `verify` keys and the self-check commands). A batch outside every protected area may declare `review: skipped` and is activated by the coordinator; closure still requires an independent auditor. Either way the reviewer runs once per batch, not once per slice.
+- **One executor, whole batch.** A single executor session runs every slice. After each slice it commits locally, ticks the slice in the batch sheet, and writes a three-line summary: what landed, the self-check command with its exit code, and what it leaves for the next slice. The batch sheet and the worktree are the only progress surfaces — a session that resumes reads them, not chat.
+- **Push once per batch.** Slice commits stay local. The coordinator runs the batch's `verify` keys once at batch end, an independent auditor closes the batch, and one delivery commit is pushed (see Feature Batch Delivery in `roadmap-goal-execution.md`).
+- **Self-check is not acceptance.** A slice self-check must be real — nothing is reported green that was not run — but it never substitutes for the batch-end `verify` keys or the closure audit.
+
 ## Cold-Start Continuity
 
 Chat is disposable. An executor session may be a brand-new window with zero prior conversation — the plan plus the docs tree must be sufficient to start (and resume) work. Hard rules:
@@ -48,6 +58,8 @@ Receipts carry actual coordinator-dispatched sessions (`to <sessionId>`); execut
 
 If an independent reviewer/executor/auditor is unavailable, keep the plan open and report the blocker. Cold replay is useful preparation, not independent acceptance.
 
+A feature batch applies the same independence at batch level — one executor for every slice, one closure auditor for the batch — and may skip the draft review only when it touches no protected area (see Feature Batches).
+
 ## Format
 
 The format is the **ledger format**: a YAML frontmatter block plus `## Phase <n>` body sections. Completion is **derived**, never written — there is no `completed` status text to keep consistent with the checkboxes.
@@ -63,6 +75,8 @@ Format subset (hard boundary): flat scalar keys plus single-level flow arrays; s
 | `status` | `draft \| active \| held \| cancelled \| superseded \| deferred` | per transitions | required; `completed` is derived and must never be written |
 | `mission` | non-empty string | drafter | required; roadmap slug, or `standalone` for a local consumer task |
 | `work-item` | non-empty string | drafter | required; roadmap label `M<n>-WI<a>`, or `local:<task-id>` for standalone use |
+| `work-items` | flow array of roadmap labels | drafter | feature batches only; the work items the batch closes — unique, non-empty, first item equal to `work-item`; the roadmap tick of every listed item is normalized in the payload digest |
+| `review` | `risk-triggered \| skipped` | drafter | feature batches only; default `risk-triggered`. `skipped` drops the draft-review pairing from activation; it is allowed only for a batch outside every protected area, and closure still requires an independent audit |
 | `group` | string | drafter | optional review-batch id; omit for independent plans |
 | `failures` | non-negative int | supervisor | optional; attribution only |
 | `verify` | flow array of command keys | drafter | explicit nonempty keys for consumer delivery; bind each to real commands in prerequisites/context (engine defaults are not consumer proof) |
@@ -143,7 +157,7 @@ Receipt-line pitfalls (each of these has actually caused a rejected delivery; `p
 9. **Record Decisions with rationale** — choice, alternatives, residual risk; constrained/obvious choices can be noted as such.
 10. **Checklist integrity**: no in-scope item unchecked at closure; scope narrowing after approval is a recorded scope change, never silent deletion.
 11. **Completion is derived**: `status: active` ∧ all counting-domain checkboxes `[x]` ∧ every required `verify` key has a passing `## Verification` line ∧ `## Closure` has a dispatch + same-id accepted line. Nobody writes `completed`.
-12. **Independent acceptance**: activation requires paired draft-review acceptance; closure requires paired audit acceptance by a different actor from executor and draft reviewer. Check actual dispatch provenance as well as recorded ids.
+12. **Independent acceptance**: activation requires paired draft-review acceptance; closure requires paired audit acceptance by a different actor from executor and draft reviewer. A `review: skipped` feature batch waives only the draft-review half. Check actual dispatch provenance as well as recorded ids.
 13. **Non-degradable items** (confirmed defects, contract drift, owner-doc drift, fixed CI rules) cannot be downgraded to fuzzy follow-ups.
 14. **Validate the draft before hand-off.** Run `node tools/plan-status.mjs --check <plan>` until clean — the script owns mechanical format checks, so independent draft review focuses on substance, not format re-review.
 
@@ -154,7 +168,7 @@ Every in-scope item lands in exactly one state: `landed`, `adjudicated as residu
 ## Status Flow
 
 1. Draft honestly (`status: draft`)
-2. Independent draft review until acceptable (receipts in `## Draft Review Record`); the reviewer flips to `active` on accept
+2. Independent draft review until acceptable (receipts in `## Draft Review Record`); the reviewer flips to `active` on accept. A feature batch gets one time-boxed review; one with `review: skipped` is flipped to `active` by the coordinator with no review receipts.
 3. Execute: independent executor subagent ticks Phase items as slices land
 4. Verification pass lines are recorded in `## Verification`
 5. Independent closure auditor records `## Closure` receipts — completion derives

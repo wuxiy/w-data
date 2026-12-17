@@ -6,7 +6,7 @@ For substantial work, use **requirement → roadmap → plan → independent exe
 
 1. Fill the project context's real verification commands and settle the requirement/owner baseline.
 2. Put work items in a roadmap with stable WI ids, dependencies, deliverables and acceptance criteria. Implementation, research, audit, experiment and decision work all belong here: research can deliver an evidence-backed recommendation rather than code.
-3. Give one coordinator one execution home for the roadmap. It selects one eligible item and drafts a 2–6-phase plan. An independent draft reviewer accepts it; an independent executor implements it; a different closure auditor accepts the result. Record the actual dispatched actors.
+3. Give one coordinator one execution home for the roadmap. It selects one eligible item and drafts a 2–6-phase plan. An independent draft reviewer accepts it; an independent executor implements it; a different closure auditor accepts the result. Record the actual dispatched actors. Adjacent feature work items of one domain may be selected together as one feature batch (`plan-authoring-and-execution.md`, Feature Batches): one risk-triggered draft review, one executor for all slices, one closure audit, one delivery.
 4. On acceptance, perform the ordinary roadmap completion update and local delivery below. Continue from the resulting updated worklist, respecting dependencies; when it is empty, produce the roadmap completion summary.
 
 ## Working With A Host Goal
@@ -81,7 +81,7 @@ Snapshot procedure (follow it in this order; each step exists because skipping i
 
 **Shared-surface discipline**: `docs/logs/` and the roadmap are append/tick surfaces shared across concurrent plans. A commit staged from the worktree sweeps in whatever other plans appended meanwhile. Either serialize shared-surface writes across in-flight deliveries, or verify the swept-in content belongs to accepted work — but the helper still rejects mixed ownership regardless of justification: isolate the unrelated content into its own commit or hold delivery.
 
-Only this plan's Verification pass/payload lines, Closure receipt lines, blank plan lines and the selected roadmap checkbox tick are excluded from the payload digest. Other plan prose and other pending roadmap edits remain covered. This permits final acceptance metadata without a self-referential hash/second commit. Finalize other text before verification; product/scope changes require renewed verification and acceptance. Helpers emit results but do not write plan/roadmap content.
+Only this plan's Verification pass/payload lines, Closure receipt lines, blank plan lines and the selected roadmap checkbox tick are excluded from the payload digest — for a feature batch, the ticks of every `work-items` entry. Other plan prose and other pending roadmap edits remain covered. This permits final acceptance metadata without a self-referential hash/second commit. Finalize other text before verification; product/scope changes require renewed verification and acceptance. Helpers emit results but do not write plan/roadmap content.
 
 ```bash
 node tools/commit-plan.mjs --commit docs/plans/<slug>/<plan>.md --message "feat(example): deliver accepted result" -- docs/plans/<slug>/<plan>.md src/example.mjs test/example.test.mjs
@@ -90,3 +90,12 @@ node tools/commit-plan.mjs --commit docs/plans/<slug>/<plan>.md --message "feat(
 Use exactly the reviewed paths. The commit message follows the `nop-git` skill's message format: conventional-commit subject naming the delivered outcome with the work-item id when one exists, a body carrying the why/scope/boundary information a later reader needs, and the `Verification:` line for the plan's gate results. The helper checks acceptance/current payload, stages those files, runs a normal local commit with hooks, and adds `AGE-Plan: <repo-relative-plan-path>`. It rejects unrelated staged content, partial/mixed ownership, unsafe/ignored/scratch/secret-like paths and symlinks. It cannot infer arbitrary secrets or ownership from source text: the auditor's whole-file review matters. If a shared file also contains unrelated human pending work, do not approve its whole-file ownership; isolate it explicitly or hold delivery, preserving that work.
 
 On retry, a matching unique trailer/path set/content reports already delivered rather than creating another commit. Changed content is a blocker. A hook/commit failure stops the coordinator; own task files may remain staged, and a hook mutation can leave a commit requiring manual reconciliation. No automatic reset/stash/amend, hook bypass or push occurs. Fix the cause and renew evidence when the payload changes. Inspect the returned Git receipt without writing its hash back into the plan.
+
+### Feature Batch Delivery
+
+A feature batch delivers once for the whole batch; the slice commits are already in history when delivery starts.
+
+- Slice commits are ordinary local commits without the `AGE-Plan` trailer, and nothing is pushed while the batch runs.
+- The batch sheet names the commit before its first slice as the batch base. The auditor reviews the batch range (`git diff <batch-base>..HEAD`) together with the delivery payload, and checks each slice summary and its self-check exit code against the actual slice commit.
+- The snapshot base is `HEAD` after the last slice commit, so the delivery commit carries only the batch sheet, the roadmap ticks of every `work-items` entry, the batch's log entry and batch-end rework. The same snapshot, fixed-point and `--commit` sequence applies; `paths` still names exactly the changed delivery files.
+- The batch's `verify` keys are run once after the last slice and recorded as `## Verification` pass lines before the audit; a failed key is fixed forward as a new commit, never by rolling back slices.

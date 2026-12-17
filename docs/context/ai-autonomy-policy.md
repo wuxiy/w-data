@@ -35,6 +35,7 @@ Rules:
 - `human` or `subagent` - use that reviewer for required plan and closure audits.
 - `none` - cold replay may be used only for non-protected, non-high-risk plans. Cold replay is not a second reviewer; it is a documented self-check performed after implementation context is set aside.
 - Protected areas, unresolved product risk, or source-of-truth conflicts still require human/subagent review or must remain blocked.
+- A feature batch uses the reviewer once per batch: one time-boxed draft review when the batch touches a protected area, and one closure audit for every batch (`plan-authoring-and-execution.md`, Feature Batches). A batch outside every protected area may skip the draft review; the closure audit is not skipped.
 
 ## AI May Proceed Without Asking When
 
@@ -77,7 +78,7 @@ If this table still contains placeholders, AI must treat payment, auth/permissio
 Protected-area rule meanings:
 
 - `ask first` - human approval is required before planning or implementation.
-- `plan-first` - AI may draft the plan, but implementation requires plan audit plus the required evidence in the table. If reviewer availability is `none`, implementation stays blocked.
+- `plan-first` - AI may draft the plan, but implementation requires plan audit plus the required evidence in the table. If reviewer availability is `none`, implementation stays blocked. For a feature batch, the plan audit is one time-boxed draft review and the required evidence is produced inside the batch, before its closure audit.
 - `research-only` or `blocked` - AI may not change product behavior.
 
 ## Next-Work Selection Rule
@@ -93,6 +94,13 @@ If the user asks AI to continue work without naming a task:
    the plan guide.
 4. If every work item is blocked by an unmet dependency or an open decision,
    summarize the blocker per item and ask for a decision instead of inventing work.
+
+Selection precedence: feature batches before ledgers. Adjacent unchecked
+feature work items of one domain are selected together as one feature batch
+(`plan-authoring-and-execution.md`, Feature Batches). While a domain still has
+unchecked feature work items, its ledger work item is not selected; the ledger
+is generated after the domain's features are complete and settled in that
+domain's optimization stage.
 
 Roadmaps carry no autonomy or blocker columns — checkboxes, `deps:` annotations on
 work items, and active plans under `docs/plans/<slug>/` are the only status inputs.

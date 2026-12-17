@@ -5,6 +5,12 @@ export const TERMINAL = ["cancelled", "superseded", "deferred"];
 const STATUSES = ["draft", "active", "held", "completed", ...TERMINAL];
 const ID = "#(?:review|audit)-[A-Za-z0-9_-]+-\\d+-[a-f0-9]{8}";
 const actor = (s) => typeof s === "string" && /^[A-Za-z0-9_-]+$/.test(s) && !/^(unknown|pending|none|null|executor|reviewer|auditor)$/i.test(s);
+// 批次单（feature batch）：`work-items` 列出它关闭的工作项，首项即 `work-item`；`review` 声明评审模式，
+// `skipped` 只用于不落在任何受保护区域的批次——激活不要求草案评审配对，闭环仍要求独立审计。
+const REVIEW_MODES = ["risk-triggered", "skipped"];
+export function workItemsOf(fm) {
+  return Array.isArray(fm["work-items"]) && fm["work-items"].length ? fm["work-items"] : [fm["work-item"]];
+}
 
 export function scanDocument(text) {
   const lines = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n");
@@ -80,6 +86,13 @@ export function interpretPlan(text) {
   const rawStatus = typeof fm.status === "string" ? fm.status : "(missing)";
   if (!STATUSES.includes(rawStatus)) structural.push("invalid status");
   for (const key of ["mission", "work-item"]) if (typeof fm[key] !== "string" || !fm[key].trim()) structural.push(`missing ${key} (standalone: mission=standalone, work-item=local:<task-id>)`);
+  if (fm.review !== undefined && !REVIEW_MODES.includes(fm.review)) structural.push("review must be risk-triggered or skipped");
+  const workItemsList = fm["work-items"];
+  if (workItemsList !== undefined && (!Array.isArray(workItemsList) || !workItemsList.length ||
+      workItemsList.some((w) => typeof w !== "string" || !/^M\d+-WI\d+$/.test(w)) ||
+      new Set(workItemsList).size !== workItemsList.length || workItemsList[0] !== fm["work-item"]))
+    structural.push("work-items must be a unique non-empty list of M<n>-WI<a> whose first item is work-item");
+  const reviewSkipped = fm.review === "skipped";
   const phases = [...sections.keys()].filter((s) => /^Phase [1-9]\d*(?:\s*(?:—|-)\s*\S.*)?$/.test(s));
   if (phases.length < 2 || phases.length > 6) structural.push("require 2–6 valid Phase sections");
   let total = 0, checked = 0;
@@ -99,9 +112,9 @@ export function interpretPlan(text) {
   const executors = (sections.get("Execution") || []).map(({ line }) => line.match(/^- Executor: ([A-Za-z0-9_-]+)$/)?.[1]).filter(Boolean);
   const executor = executors.length === 1 && actor(executors[0]) ? executors[0] : null;
   const receiptReasons = [...doc.errors, ...review.errors, ...audit.errors];
-  if (["active", "completed"].includes(rawStatus) && !review.accepted) receiptReasons.push("active/completed requires accepted draft review");
+  if (["active", "completed"].includes(rawStatus) && !review.accepted && !reviewSkipped) receiptReasons.push("active/completed requires accepted draft review");
   if (audit.latest) {
-    if (!review.latest || !executor) receiptReasons.push("closure requires known reviewer and executor from Execution record");
+    if (!executor || (!review.latest && !reviewSkipped)) receiptReasons.push("closure requires known reviewer and executor from Execution record");
     if (audit.latest.session === review.latest?.session) receiptReasons.push("auditor must differ from reviewer");
     if (audit.latest.session === executor) receiptReasons.push("auditor must differ from executor");
   }
@@ -124,5 +137,5 @@ export function interpretPlan(text) {
   if (rawStatus === "completed") compatibility.push("Historical explicit completed is not proof; do not reopen or enqueue historical records automatically.");
   if (!verifyValid) compatibility.push("Engine mission-default verification shortcuts are not consumer delivery proof.");
   return { rawStatus, fm, structural, receiptIntegrity: receiptReasons.length === 0, receiptReasons: [...new Set(receiptReasons)], deliveryReady: reasons.length === 0,
-    reasons: [...new Set(reasons)], compatibility, review, audit, executor, passes, total, checked, doc };
+    reasons: [...new Set(reasons)], compatibility, review, audit, executor, passes, total, checked, workItems: workItemsOf(fm), reviewSkipped, doc };
 }

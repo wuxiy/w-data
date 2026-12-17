@@ -4,7 +4,7 @@
 
 This guide defines the default audit checkpoints for app-layer development.
 
-Independent draft review and closure audit are mandatory for created plans.
+Independent draft review and closure audit are mandatory for created plans. A feature batch scales both to batch level — one draft review and one closure audit per batch — and may skip the draft review only when it touches no protected area (`plan-authoring-and-execution.md`, Feature Batches).
 
 Every created plan must record durable review evidence in at least one place. Default practice: keep draft-review evidence in the plan itself as a short `Draft Review Record` note, keep closure evidence in the plan `## Closure` section, and use the daily log or a file under `docs/audits/` only when extra traceability is useful. Do not leave review results only in chat.
 
@@ -75,7 +75,11 @@ Check for:
 - no in-scope item was downgraded to a vague follow-up
 - verification failures are not being treated as non-blocking without explicit adjudication
 
+Feature batches get one time-boxed closure audit (about 30 minutes) at batch end: live behavior of each slice against its summary, every slice summary's self-check exit code backed by a real run, no slice unchecked or silently dropped, the owner-doc sections updated with their slices, and the batch's `verify` keys actually run. The batch range and the delivery payload are reviewed together (`roadmap-goal-execution.md`, Feature Batch Delivery). Rework is fix-forward on a new commit, never a batch rollback; findings still need a carrier.
+
 Draft-review findings should revise the plan directly. Do not require a formal `## Plan Audit` section in every plan.
+
+Feature batches get one time-boxed draft review (about 15 minutes), scoped to the high-risk surfaces the batch sheet names: permissions, data contracts, external integrations, the batch-end `verify` keys and the slice self-check commands. Slice order, UI copy and low-risk CRUD are out of scope. A batch outside every protected area declares `review: skipped` and records no review receipts.
 
 Minimum durable draft-review evidence:
 

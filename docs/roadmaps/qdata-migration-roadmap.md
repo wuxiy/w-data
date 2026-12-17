@@ -8,7 +8,7 @@ audit-rounds: 0
 >
 > Owner Docs：[qData 能力保留需求](../requirements/qdata-capability-preservation.md) · [系统架构设计](../architecture/system-architecture.md) · [qData 1.6.11 源码对照清单](../references/qdata-1.6.11/README.md)
 
-> 既有清单和已勾选工作项的证据来自 1.6.9，不自动证明 1.6.11 已完成核验；数据源范围以 WI46 的独立闭环证据为准，其他领域的候选分类已由 WI52 按 1.6.11 来源逐项审阅，各业务域的逐项对照台账由 WI38、WI40 至 WI45 接续核对。
+> 既有清单和已勾选工作项的证据来自 1.6.9，不自动证明 1.6.11 已完成核验；数据源范围以 WI46 的独立闭环证据为准，其他领域的候选分类已由 WI52 按 1.6.11 来源逐项审阅，各业务域的逐项对照台账在所属域的功能完成后由 WI38、WI40 至 WI45 生成并结清（见 Batches）。
 
 ## Work Item Status
 
@@ -58,7 +58,7 @@ audit-rounds: 0
 
 ### M5 — P3 批集成与调度
 
-- [ ] WI40 数据研发与集成域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态，含旧引擎选项、节点与调度配置的来源清单 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
+- [ ] WI40 数据研发与集成域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态，含旧引擎选项、节点与调度配置的来源清单 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)（所有者 2026-12-17 决定：本域功能项全部完成后生成并在优化阶段结清）
 - [ ] WI20 锁定 DolphinScheduler / SeaTunnel / Doris / PostgreSQL 的实施版本与制品校验，并确定接入的源库、批 / CDC 表与敏感数据范围（人工决策；对应 `docs/architecture/system-architecture.md` §10 第 2、4 条）
 - [ ] WI21 保留任务配置流程，完成一个由 DS 调度的 PostgreSQL → SeaTunnel → Doris 批任务并展示状态和日志，含删除数据源前的任务引用检查 (Owner: `docs/architecture/system-architecture.md`; deps: WI18, WI20)（任务引用检查原属 WI19，所有者 2026-12-07 决定随任务功能实现；含 M3-WI35 解耦后待补的真实 DS 契约测试）
 - [ ] WI22 手动 / 定时、结果对账、失败 / 停止、重复与未知状态、真实 DS / Zeta 重启与日志验证 (deps: WI21)
@@ -73,20 +73,20 @@ audit-rounds: 0
 
 ### M7 — P5 质量、治理和资产
 
-- [ ] WI42 数据治理、质量与元数据域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
+- [ ] WI42 数据治理、质量与元数据域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)（所有者 2026-12-17 决定：本域功能项全部完成后生成并在优化阶段结清）
 - [ ] WI27 质量规则与向导按独立切片交付 (deps: WI17)
 - [ ] WI28 质量明细（MongoDB）与血缘（Neo4j）的 PostgreSQL 替代方案原型验证 (deps: WI17)
 - [ ] WI29 元数据、资产目录 / 详情、血缘按独立切片交付 (deps: WI28)
 
 ### M8 — P6 数据服务
 
-- [ ] WI43 数据服务域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
+- [ ] WI43 数据服务域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)（所有者 2026-12-17 决定：本域功能项全部完成后生成并在优化阶段结清）
 - [ ] WI30 API 定义、参数、测试与发布 (deps: WI17)
 - [ ] WI31 申请授权、调用与日志 (deps: WI30)
 
 ### M9 — P7 智能问数
 
-- [ ] WI44 智能问数域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)
+- [ ] WI44 智能问数域对照台账：菜单与权限、页面与行为、字段与模型、接口与数据表的逐项对照及差异状态 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI8)（所有者 2026-12-17 决定：本域功能项全部完成后生成并在优化阶段结清）
 - [ ] WI32 确定 AgentScope 语言与版本、模型提供方及是否允许向外部模型发送数据（人工决策；对应 `docs/architecture/system-architecture.md` §10 第 1 条）
 - [ ] WI33 模型配置、会话与受控 AgentScope 问数 (Owner: `docs/architecture/system-architecture.md`; deps: WI26, WI32)
 - [ ] WI34 身份 / 项目权限、SQL 与对象校验、Doris 只读隔离、提示注入和模型故障测试 (deps: WI33)
@@ -94,6 +94,22 @@ audit-rounds: 0
 ### M10 — 跨领域分类复核
 
 - [x] WI52 逐项审阅 v1.6.11 各领域表和前端文件分类及跨域版本差异，记录可追溯依据和未决项 (Owner: `docs/requirements/qdata-capability-preservation.md`; deps: WI46)
+
+## Batches
+
+未被挡住的功能项按域组成三个功能批次交付（做法见 `docs/guides/plan-authoring-and-execution.md` 的 Feature Batches）：一批对应一份批次单，一个执行者贯穿全批，每个切片本地提交并在批次单勾选，批次末跑一次本批验证键与一次独立审计后推送一次。功能批次优先于台账。
+
+| 批次 | 工作项 | 内容 | 受保护区域与批次内产出的证据 |
+| --- | --- | --- | --- |
+| A 建模 | M6-WI25 + M6-WI26 | 数仓分层（树与分层规范）、主题规划、数据分域、业务分类与分类-域关联、简单类目、标准数据元（数据元、代码、代码映射、规则关联、资产关联的列表、表单、详情）、标准代码表、标准登记（四类标准一套页面加检索与详情）、逻辑模型与模型字段、发布模型（物化记录）、Doris 物化链（建表 DDL、执行、状态与结果核对） | 数据库形状（所有者文档 + 隔离 PostgreSQL 迁移回归）；外部集成（Doris 写入链的集成契约 + 真实隔离实例契约测试）；权限（后端权限回归 + 真实 Admin 会话验证） |
+| B 质量治理 | M7-WI27 + M7-WI28 + M7-WI29 | 质量规则与向导；质量明细与血缘的 PostgreSQL 替代原型验证；元数据、资产目录与详情、血缘 | 数据库形状；外部集成（MongoDB / Neo4j 的 PostgreSQL 替代原型） |
+| C 数据服务 | M8-WI30 + M8-WI31 | API 分类、定义、参数、测试与发布；申请授权、调用与日志 | 数据库形状；权限（申请授权） |
+
+台账处置：M2-WI38、M5-WI40、M7-WI42、M8-WI43、M9-WI44、M2-WI45 在各自域的功能项全部勾选后，由校验脚本生成骨架、补齐「已实现并验证」的证据行并在该域的优化阶段结清，作为优化阶段工作项的勾选条件；数据建模域已有先行建成的台账（WI41），随批次 A 的切片同步更新。迁移证据的口径见 `docs/requirements/qdata-capability-preservation.md` 第 7 节。
+
+批次 A 的域边界（所有者 2026-12-17 确认）：四项按可逆的默认值处理——三个隐藏菜单（2376、2383、2390，父菜单 2306 不存在）不迁、留在总览待裁定；标准代码表与标准数据元先做一套通用页面，两套入口后置；`save` 指向的不存在端点不迁；公共类的引入不处理。两项是建表决策，按临时裁定起步，翻转成本是一次数据迁移加页面改动——规则关联表留在建模域、规则本体按编号引用；类目表在建模域内实现一份简单类目，不与基础管理域合并。
+
+仍被挡住的工作项（M5-WI20 至 WI24、M9-WI32 至 WI34、M2-WI9、M3-WI13、M3-WI14、M3-WI53、M1-WI4、M1-WI5）继续搁置，功能批次先行；它们需要的所有者决策与外部条件另出一张决策表。
 
 ## Framework / Platform Reuse
 
@@ -126,7 +142,7 @@ flowchart LR
 
 ## Cross-Cutting
 
-- **功能对照**：菜单/按钮、表单、字段、联动、空态与错误态逐项留证；在 qData 参考环境可用时按角色进行运行态对照。不能以占位或演示数据冒充已实现。
+- **功能对照**：功能阶段以能力清单为证——菜单或页面级的清单，每项指向实现位置与已运行的测试；逐项留证（菜单/按钮、表单、字段、联动、空态与错误态）在各域优化阶段的台账结清时完成，在 qData 参考环境可用时按角色进行运行态对照。不能以占位或演示数据冒充已实现。
 - **数据与权限**：真实 PostgreSQL 迁移、精度及关系对账；至少覆盖跨租户、跨项目、撤权和关键并发。需要远端副作用时验证重复、超时、未知状态和恢复。
 - **可复现与回滚**：固定上游提交、补丁、依赖、数据库迁移及配置；阶段功能可独立回归。记录备份、旧配置、目标写入和安全回滚条件。
 - **许可**：保留 qData 版权、许可和附加声明；其标识及界面外观要求见[第三方声明](../../THIRD_PARTY_NOTICES.md)。个人研究用途不自动代替对具体使用条件的核实。

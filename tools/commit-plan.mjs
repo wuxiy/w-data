@@ -46,8 +46,13 @@ export function payloadText(path, bytes, plan, ledger) {
   // rm1-rpg-knowledge-base.md). Accept either so the selected WI tick stays excluded
   // from the digest (tick may land before or after snapshot).
   if (path === `docs/roadmaps/${ledger.fm.mission}-roadmap.md` || path === `docs/roadmaps/${ledger.fm.mission}.md`) {
-    const wi = String(ledger.fm["work-item"]).match(/^M\d+-(WI\d+)$/)?.[1];
-    if (wi) return Buffer.from(bytes.toString("utf8").replace(new RegExp(`^(- \\[)[x ](\\] ${wi}(?:\\s|$))`, "gm"), "$1 $2"));
+    // 批次单关闭多个工作项时，逐个归一化它们的勾选状态。
+    let text = bytes.toString("utf8");
+    for (const item of (Array.isArray(ledger.fm["work-items"]) ? ledger.fm["work-items"] : [ledger.fm["work-item"]])) {
+      const wi = String(item).match(/^M\d+-(WI\d+)$/)?.[1];
+      if (wi) text = text.replace(new RegExp(`^(- \\[)[x ](\\] ${wi}(?:\\s|$))`, "gm"), "$1 $2");
+    }
+    return Buffer.from(text);
   }
   return bytes;
 }
