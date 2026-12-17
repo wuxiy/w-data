@@ -7,7 +7,11 @@
       "da/datasource/index",
       "dpp/datasource/index"
     ],
-    "seedCsv": "docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv"
+    "seedCsv": "docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv",
+    "entries": {
+      "da/datasource/index": "资产入口",
+      "dpp/datasource/index": "研发入口"
+    }
   },
   "tables": [
     "da_datasource",
@@ -18,17 +22,35 @@
     "qdata-module-da/qdata-module-da-biz/src/main/java/tech/qiantong/qdata/module/da/controller/admin/datasource/DaDatasourceController.java",
     "qdata-module-da/qdata-module-da-biz/src/main/java/tech/qiantong/qdata/module/da/controller/admin/datasource/DaDatasourceProjectRelController.java"
   ],
-  "page": "qdata-ui/src/views/da/datasource/index.vue",
-  "apiFile": "qdata-ui/src/api/da/dataSource/dataSource.js",
+  "pages": [
+    "qdata-ui/src/views/da/datasource/index.vue",
+    "qdata-ui/src/views/dpp/datasource/index.vue"
+  ],
+  "apiFiles": [
+    "qdata-ui/src/api/da/dataSource/dataSource.js",
+    "qdata-ui/src/api/dpp/datasource/datasource.js"
+  ],
+  "conditionPatterns": [
+    "datasourceType",
+    "type =="
+  ],
   "types": {
     "dictFile": "qdata-ui/src/locales/zh-CN/dict/index.js",
     "dictKey": "datasource_type",
     "enumFile": "qdata-framework/qdata-common/src/main/java/tech/qiantong/qdata/common/database/constants/DbType.java"
   },
-  "additionalPages": [
-    {
-      "page": "qdata-ui/src/views/dpp/datasource/index.vue",
-      "apiFile": "qdata-ui/src/api/dpp/datasource/datasource.js"
+  "callers": {
+    "apiRoot": "qdata-ui/src/api",
+    "sourceRoot": "qdata-ui/src",
+    "classificationCsv": "docs/references/qdata-1.6.11/qdata-1.6.11-ui-source-classification.csv",
+    "ledgerByDomain": {
+      "基础管理": "WI38",
+      "数据源与资产基础": "WI39",
+      "数据研发与集成": "WI40",
+      "数据治理质量与元数据": "WI42",
+      "数据服务": "WI43",
+      "智能问数": "WI44",
+      "系统与公共能力": "WI45"
     }
-  ]
+  }
 }

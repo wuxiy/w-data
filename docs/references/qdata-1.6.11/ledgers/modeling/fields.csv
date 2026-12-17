@@ -1,0 +1,281 @@
+table,column,qdata_type,comment,qdata_evidence,wdata_target,wdata_type,wdata_evidence,status,note
+dm_business_category,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1049,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,name,VARCHAR(128) NOT NULL COMMENT '业务分类名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1050,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,parent_id,BIGINT COMMENT '关联上级ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1051,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,sort_order,INTEGER DEFAULT 0 NOT NULL COMMENT '排序',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1052,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,description,VARCHAR(512) COMMENT '描述',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1053,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,eng_name,VARCHAR(128) COMMENT '英文缩写名',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1054,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,owner_phone,VARCHAR(128) COMMENT '负责人手机号',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1055,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,owner_id,BIGINT COMMENT '负责人ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1056,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,domain_id,BIGINT COMMENT '数据域ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1057,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,valid_flag,VARCHAR(1) DEFAULT 1 NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1058,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,del_flag,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1059,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1060,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1061,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1062,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1063,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1064,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1065,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,remark,VARCHAR(512) COMMENT '备注',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1066,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_category,code,VARCHAR(128),,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1067,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1068,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,business_category_id,BIGINT NOT NULL COMMENT '业务分类ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1069,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,data_domain_id,BIGINT NOT NULL COMMENT '数据域ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1070,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,business_category_name,VARCHAR(128) COMMENT '业务分类名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1071,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,data_domain_name,VARCHAR(128) COMMENT '数据域名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1072,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,sort_order,INTEGER DEFAULT 0 NOT NULL COMMENT '排序',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1073,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,description,VARCHAR(512) COMMENT '描述',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1074,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,valid_flag,VARCHAR(1) DEFAULT 1 NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1075,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,del_flag,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1076,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1077,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1078,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1079,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1080,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1081,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1082,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_business_domain_rel,remark,VARCHAR(512),,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1083,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1084,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,name,VARCHAR(64) NOT NULL COMMENT '名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1085,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,eng_name,VARCHAR(32) NOT NULL COMMENT '英文缩写',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1086,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,owner_user_id,BIGINT NOT NULL COMMENT '负责人ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1087,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,description,VARCHAR(1024) COMMENT '描述',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1088,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,valid_flag,VARCHAR(1) DEFAULT '1' NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1089,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,del_flag,VARCHAR(1) DEFAULT '0' NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1090,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1091,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1092,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1093,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1094,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1095,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1096,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_domain,remark,VARCHAR(1024),,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1097,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1098,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,name,VARCHAR(64) NOT NULL COMMENT '名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1099,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,eng_name,VARCHAR(32) NOT NULL COMMENT '英文缩写',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1100,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,owner_user_id,BIGINT NOT NULL COMMENT '负责人ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1101,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,category,CHAR(1) DEFAULT '1' NOT NULL COMMENT '分类;1：贴源层 2:公共层 3:应用层(字典：dm_data_layer_category)',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1102,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,description,VARCHAR(1024) COMMENT '描述',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1103,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,valid_flag,VARCHAR(1) DEFAULT '1' NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1104,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,del_flag,VARCHAR(1) DEFAULT '0' NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1105,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1106,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1107,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1108,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1109,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1110,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1111,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer,remark,VARCHAR(1024),,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1112,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1113,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,data_layer_id,BIGINT NOT NULL COMMENT '数仓分层ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1114,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,prefix_name,VARCHAR(32) NOT NULL COMMENT '表前缀',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1115,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,business_eng_name,VARCHAR(32) NOT NULL COMMENT '业务大类英文缩写',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1116,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,owner_user_id,BIGINT NOT NULL COMMENT '负责人ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1117,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,status,CHAR(1) DEFAULT '1' NOT NULL COMMENT '状态;0：关闭，1：开启',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1118,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,description,VARCHAR(1024) COMMENT '描述',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1119,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,valid_flag,VARCHAR(1) DEFAULT '1' NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1120,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,del_flag,VARCHAR(1) DEFAULT '0' NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1121,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1122,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1123,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1124,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1125,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1126,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1127,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,remark,VARCHAR(1024) COMMENT '备注',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1128,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_data_layer_specification,序号,INT,,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1129,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1130,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,code,VARCHAR(128) NOT NULL COMMENT '层级编码',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1131,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,name,VARCHAR(64) NOT NULL COMMENT '名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1132,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,eng_name,VARCHAR(32) NOT NULL COMMENT '英文缩写',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1133,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,parent_id,BIGINT COMMENT '关联上级ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1134,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,owner_user_id,BIGINT NOT NULL COMMENT '负责人ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1135,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,data_layer_id,BIGINT NOT NULL COMMENT '数仓分层ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1136,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,description,VARCHAR(1024) COMMENT '描述',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1137,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,valid_flag,VARCHAR(1) DEFAULT '1' NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1138,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,del_flag,VARCHAR(1) DEFAULT '0' NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1139,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1140,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1141,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1142,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1143,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1144,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1145,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dm_theme_domain,remark,VARCHAR(1024),,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1146,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1147,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,data_elem_id,LONGTEXT NOT NULL COMMENT '数据元id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1148,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,original_value,VARCHAR(32) NOT NULL COMMENT '原始值',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1149,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,code_name,VARCHAR(128) NOT NULL COMMENT '代码名',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1150,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,code_value,VARCHAR(32) NOT NULL COMMENT '代码值',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1151,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,valid_flag,VARCHAR(1) DEFAULT 1 NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1152,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,del_flag,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1153,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1154,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1155,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1156,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1157,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1158,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1159,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_code_map,remark,VARCHAR(512),,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1160,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1161,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,code,VARCHAR(128) COMMENT '编码',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1162,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,name,VARCHAR(128) NOT NULL COMMENT '名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1163,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,eng_name,VARCHAR(128) NOT NULL COMMENT '英文名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1164,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,cat_code,VARCHAR(128) NOT NULL COMMENT '类目编码',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1165,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,type,CHAR(1) DEFAULT 1 NOT NULL COMMENT '类型;1:数据元 2:代码表',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1166,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,person_charge,VARCHAR(32) COMMENT '责任人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1167,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,contact_number,VARCHAR(32) COMMENT '联系电话',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1168,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,column_type,VARCHAR(128) COMMENT '字段类型',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1169,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,status,VARCHAR(1) DEFAULT 1 NOT NULL COMMENT '状态;0:禁用  1:启用',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1170,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,description,VARCHAR(512) COMMENT '描述',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1171,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,valid_flag,VARCHAR(1) DEFAULT 1 NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1172,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,del_flag,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1173,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1174,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1175,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1176,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1177,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1178,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1179,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,remark,VARCHAR(512) COMMENT '备注',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1180,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem,document_id,BIGINT,,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1181,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1182,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,data_elem_type,CHAR(1) NOT NULL COMMENT '数据元类型;1:数据元 2:代码表',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1183,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,data_elem_id,LONGTEXT NOT NULL COMMENT '数据元id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1184,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,asset_id,LONGTEXT NOT NULL COMMENT '资产id(数据表id)',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1185,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,table_name,VARCHAR(256) NOT NULL COMMENT '数据表',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1186,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,column_id,LONGTEXT NOT NULL COMMENT '关联字段id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1187,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,column_name,VARCHAR(256) NOT NULL COMMENT '关联字段',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1188,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,valid_flag,VARCHAR(1) DEFAULT 1 NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1189,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,del_flag,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1190,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1191,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1192,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1193,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1194,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1195,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1196,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_asset_rel,remark,VARCHAR(512),,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1197,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1198,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,data_elem_id,LONGTEXT NOT NULL COMMENT '数据元id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1199,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,code_value,VARCHAR(32) NOT NULL COMMENT '代码值',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1200,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,code_name,VARCHAR(128) NOT NULL COMMENT '代码名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1201,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,valid_flag,VARCHAR(1) DEFAULT 1 NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1202,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,del_flag,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1203,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1204,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1205,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1206,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1207,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1208,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1209,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_code,remark,VARCHAR(512),,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1210,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1211,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,data_elem_id,BIGINT NOT NULL COMMENT '数据元id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1212,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,name,VARCHAR(128) NOT NULL,,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1213,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,type,CHAR(1) NOT NULL COMMENT '规则类型;1:稽核规则 2:清洗规则',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1214,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,status,CHAR(1) NOT NULL COMMENT '状态;0下线1上线',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1215,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,rule_id,BIGINT NOT NULL COMMENT '规则id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1216,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,rule,LONGTEXT NOT NULL COMMENT '规则配置;json字符串',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1217,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,rule_code,VARCHAR(32) NOT NULL COMMENT '规则code',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1218,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,rule_name,VARCHAR(128) NOT NULL COMMENT '规则名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1219,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,dimension_type,VARCHAR(32) COMMENT '规则维度',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1220,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,rule_description,VARCHAR(512) COMMENT '规则描述',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1221,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,err_description,VARCHAR(512) COMMENT '错误描述',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1222,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,suggestion,VARCHAR(512) COMMENT '修复建议',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1223,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,where_clause,VARCHAR(512) COMMENT 'where条件',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1224,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,rule_type,VARCHAR(32),,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1225,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,valid_flag,VARCHAR(1) DEFAULT '1' NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1226,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,del_flag,VARCHAR(1) DEFAULT '0' NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1227,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1228,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1229,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1230,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1231,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1232,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1233,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_data_elem_rule_rel,remark,VARCHAR(512),,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1234,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1235,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,code,VARCHAR(128) NOT NULL COMMENT '编码',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1236,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,name,VARCHAR(128) NOT NULL COMMENT '名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1237,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,cat_code,VARCHAR(128) NOT NULL COMMENT '类目code',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1238,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,type,VARCHAR(1) NOT NULL COMMENT '文件标准类型字段，;1-国家标准，2-行业标准，3-地方标准，4-团体标准',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1239,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,status,VARCHAR(1) NOT NULL COMMENT '文件状态;文档状态（1草案，2即将实施，3现行，4修订中，5过渡期，6废止）',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1240,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,issuing_agency,VARCHAR(128) COMMENT '发布机构名称，例如“中国国家标准化管理委员会”',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1241,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,version,VARCHAR(128) COMMENT '版本号',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1242,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,release_date,DATETIME(6) COMMENT '发布日期',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1243,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,implementation_date,DATETIME(6) COMMENT '实施日期',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1244,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,abolition_date,DATETIME(6) COMMENT '废止日期',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1245,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,file_url,VARCHAR(512) COMMENT '文件url',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1246,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,file_name,VARCHAR(256) COMMENT '文件名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1247,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,valid_flag,VARCHAR(1) DEFAULT 1 NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1248,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,del_flag,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1249,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1250,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1251,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1252,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1253,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1254,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1255,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,remark,VARCHAR(512) COMMENT '备注',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1256,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_document,description,VARCHAR(512),,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1257,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1258,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,model_name,VARCHAR(256) NOT NULL COMMENT '模型编码;表名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1259,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,model_comment,VARCHAR(2000) NOT NULL COMMENT '模型名称;表注释/表描述',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1260,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,cat_code,VARCHAR(128) COMMENT '类目编码',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1261,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,status,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '状态;0:未发布，1:已发布',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1262,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,create_type,"CHAR(1) DEFAULT 1 NOT NULL COMMENT '创建方式;1:手动录入,2:物化表生成'",,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1263,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,datasource_id,BIGINT COMMENT '数据源id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1264,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,contact,VARCHAR(32) COMMENT '联系人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1265,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,contact_number,VARCHAR(32) COMMENT '联系电话',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1266,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,description,VARCHAR(512) COMMENT '描述',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1267,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,valid_flag,VARCHAR(1) DEFAULT 1 NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1268,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,del_flag,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1269,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1270,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1271,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1272,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1273,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1274,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1275,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,remark,VARCHAR(512) COMMENT '备注',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1276,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,document_id,BIGINT COMMENT '标准信息登记表id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1277,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,table_type,VARCHAR(10) DEFAULT '1' COMMENT '表类型;1:明细表 2:汇总表 3:维度表 4:应用表',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1278,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,data_layer_id,BIGINT COMMENT '数仓分层id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1279,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,data_domain_id,BIGINT COMMENT '数据分域id;只有表类型为非应用表是才有值',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1280,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,business_category_id,BIGINT COMMENT '业务分类id;只有表类型为非应用表是才有值',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1281,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,business_category_code,VARCHAR(128) COMMENT '业务分类层级编码',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1282,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,theme_domain_id,BIGINT COMMENT '所属主题id（主题规划）;只有表类型为应用表是才有值',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1283,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,theme_domain_code,VARCHAR(128) COMMENT '所属主题层级编码',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1284,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model,table_case,VARCHAR(10) DEFAULT '1',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1285,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1286,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,model_id,BIGINT NOT NULL COMMENT '逻辑模型表ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1287,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,eng_name,VARCHAR(256) NOT NULL COMMENT '英文名称;表字段名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1288,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,cn_name,VARCHAR(2000) COMMENT '中文名称;表字段备注',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1289,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,column_type,VARCHAR(128) NOT NULL COMMENT '数据类型',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1290,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,column_length,INTEGER COMMENT '属性长度',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1291,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,column_scale,INTEGER COMMENT '小数长度',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1292,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,default_value,VARCHAR(256) COMMENT '默认值',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1293,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,pk_flag,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '是否主键;是否主键（0否，1是）',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1294,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,nullable_flag,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '是否必填;是否必填（0否，1是）',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1295,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,sort_order,INTEGER COMMENT '排序',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1296,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,authority_dept,BIGINT COMMENT '权威部门',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1297,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,data_elem_id,BIGINT COMMENT '数据元id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1298,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,valid_flag,VARCHAR(1) DEFAULT 1 NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1299,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,del_flag,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1300,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1301,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1302,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1303,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1304,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1305,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1306,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_column,remark,VARCHAR(512),,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1307,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI25
+dp_model_materialized,id,BIGINT AUTO_INCREMENT NOT NULL COMMENT 'ID',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1308,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,model_name,VARCHAR(256) NOT NULL COMMENT '模型编码;表名',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1309,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,model_alias,VARCHAR(2000) NOT NULL COMMENT '模型名称;表描述、名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1310,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,model_id,BIGINT NOT NULL COMMENT '模型表id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1311,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,status,CHAR(1) DEFAULT 0 NOT NULL COMMENT '状态;1未创建，2创建中，3成功，4失败，5已存在。',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1312,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,message,LONGTEXT COMMENT '执行日志信息',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1313,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,sql_command,LONGTEXT COMMENT '执行sql备份',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1314,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,datasource_id,BIGINT NOT NULL COMMENT '数据源id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1315,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,datasource_type,VARCHAR(32) NOT NULL COMMENT '数据源类型',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1316,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,datasource_name,VARCHAR(128) NOT NULL COMMENT '数据源名称',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1317,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,asset_id,BIGINT COMMENT '资产表id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1318,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,valid_flag,VARCHAR(1) DEFAULT 1 NOT NULL COMMENT '是否有效;0：无效，1：有效',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1319,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,del_flag,VARCHAR(1) DEFAULT 0 NOT NULL COMMENT '删除标志;1：已删除，0：未删除',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1320,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,create_by,VARCHAR(32) COMMENT '创建人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1321,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,creator_id,BIGINT COMMENT '创建人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1322,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,create_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '创建时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1323,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,update_by,VARCHAR(32) COMMENT '更新人',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1324,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,updater_id,BIGINT COMMENT '更新人id',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1325,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,update_time,DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL COMMENT '更新时间',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1326,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,remark,VARCHAR(512) COMMENT '备注',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1327,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26
+dp_model_materialized,release_mode,CHAR(1) DEFAULT '1',,docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv:1328,,,,待核对,待核事项：qData 字段在 w-data 的落点（表、列、类型）未定；承接：WI26

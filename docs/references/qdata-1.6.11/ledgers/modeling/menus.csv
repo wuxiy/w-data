@@ -1,0 +1,91 @@
+menu_id,menu_type,name,perms,entry,qdata_query,qdata_evidence,wdata_target,wdata_evidence,status,note
+2307,C,创建模型,dp:model:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:145,,,未映射,组件 dp/model/index 与菜单 2354 相同；承接：WI25
+2308,F,逻辑模型查询,dp:model:query,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:146,,,未映射,父节点 2307 是本域 C 菜单；承接：WI25
+2309,F,逻辑模型新增,dp:model:add,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:147,,,未映射,父节点 2307 是本域 C 菜单；承接：WI25
+2310,F,逻辑模型修改,dp:model:edit,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:148,,,未映射,父节点 2307 是本域 C 菜单；承接：WI25
+2311,F,逻辑模型删除,dp:model:remove,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:149,,,未映射,父节点 2307 是本域 C 菜单；承接：WI25
+2312,F,逻辑模型导出,dp:model:export,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:150,,,未映射,父节点 2307 是本域 C 菜单；承接：WI25
+2313,F,逻辑模型导入,dp:model:import,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:151,,,未映射,父节点 2307 是本域 C 菜单；承接：WI25
+2315,C,标准数据元,dp:dataElem:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:153,,,未映射,组件 dp/dataElem/index 与菜单 2376 相同；权限串 dp:dataElem:list 与菜单 2771 相同；承接：WI25
+2316,F,数据元查询,dp:dataElem:query,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:154,,,未映射,父节点 2315 是本域 C 菜单；权限串 dp:dataElem:query 与菜单 2772 相同；承接：WI25
+2317,F,数据元新增,dp:dataElem:add,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:155,,,未映射,父节点 2315 是本域 C 菜单；权限串 dp:dataElem:add 与菜单 2773 相同；承接：WI25
+2318,F,数据元修改,dp:dataElem:edit,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:156,,,未映射,父节点 2315 是本域 C 菜单；权限串 dp:dataElem:edit 与菜单 2774 相同；承接：WI25
+2319,F,数据元删除,dp:dataElem:remove,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:157,,,未映射,父节点 2315 是本域 C 菜单；权限串 dp:dataElem:remove 与菜单 2775 相同；承接：WI25
+2320,F,数据元导出,dp:dataElem:export,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:158,,,未映射,父节点 2315 是本域 C 菜单；权限串 dp:dataElem:export 与菜单 2776 相同；承接：WI25
+2321,F,数据元导入,dp:dataElem:import,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:159,,,未映射,父节点 2315 是本域 C 菜单；权限串 dp:dataElem:import 与菜单 2777 相同；承接：WI25
+2354,C,逻辑模型属性信息,dp:model:modelcolumn:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:191,,,未映射,已停用（status=1）；父节点 2307 是本域 C 菜单；组件 dp/model/index 与菜单 2307 相同；种子的权限串 dp:model:modelcolumn:list 在后端没有同名生效或被注释串；后端只有被注释的驼峰三段串 dp:modelColumn:*（写法不同，不作同名匹配）；承接：WI25
+2355,F,逻辑模型属性信息查询,dp:model:modelcolumn:query,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:192,,,未映射,父节点 2354 是本域 C 菜单；种子的权限串 dp:model:modelcolumn:query 在后端没有同名生效或被注释串；后端只有被注释的驼峰三段串 dp:modelColumn:*（写法不同，不作同名匹配）；承接：WI25
+2356,F,逻辑模型属性信息新增,dp:model:modelcolumn:add,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:193,,,未映射,父节点 2354 是本域 C 菜单；种子的权限串 dp:model:modelcolumn:add 在后端没有同名生效或被注释串；后端只有被注释的驼峰三段串 dp:modelColumn:*（写法不同，不作同名匹配）；承接：WI25
+2357,F,逻辑模型属性信息修改,dp:model:modelcolumn:edit,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:194,,,未映射,父节点 2354 是本域 C 菜单；种子的权限串 dp:model:modelcolumn:edit 在后端没有同名生效或被注释串；后端只有被注释的驼峰三段串 dp:modelColumn:*（写法不同，不作同名匹配）；承接：WI25
+2358,F,逻辑模型属性信息删除,dp:model:modelcolumn:remove,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:195,,,未映射,父节点 2354 是本域 C 菜单；种子的权限串 dp:model:modelcolumn:remove 在后端没有同名生效或被注释串；后端只有被注释的驼峰三段串 dp:modelColumn:*（写法不同，不作同名匹配）；承接：WI25
+2359,F,逻辑模型属性信息导出,dp:model:modelcolumn:export,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:196,,,未映射,父节点 2354 是本域 C 菜单；种子的权限串 dp:model:modelcolumn:export 在后端没有同名生效或被注释串；后端只有被注释的驼峰三段串 dp:modelColumn:*（写法不同，不作同名匹配）；承接：WI25
+2360,F,逻辑模型属性信息导入,dp:model:modelcolumn:import,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:197,,,未映射,父节点 2354 是本域 C 菜单；种子的权限串 dp:model:modelcolumn:import 在后端没有同名生效或被注释串；后端只有被注释的驼峰三段串 dp:modelColumn:*（写法不同，不作同名匹配）；承接：WI25
+2368,C,数据元数据资产关联信息,dp:dataElemAssetRel:dataelemassetrel:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:198,,,未映射,已停用（status=1）；父节点 2315 是本域 C 菜单；种子的权限串 dp:dataElemAssetRel:dataelemassetrel:list 在后端没有同名生效或被注释串；后端只有被注释的三段串 dp:dataElemAssetRel:*（写法不同，不作同名匹配）；组件 dp/dataElemAssetRel/index 指向的视图在 1.6.11 快照里不存在；承接：WI25
+2369,F,数据元数据资产关联信息查询,dp:dataElemAssetRel:dataelemassetrel:query,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:199,,,未映射,父节点 2368 是本域 C 菜单；种子的权限串 dp:dataElemAssetRel:dataelemassetrel:query 在后端没有同名生效或被注释串；后端只有被注释的三段串 dp:dataElemAssetRel:*（写法不同，不作同名匹配）；承接：WI25
+2370,F,数据元数据资产关联信息新增,dp:dataElemAssetRel:dataelemassetrel:add,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:200,,,未映射,父节点 2368 是本域 C 菜单；种子的权限串 dp:dataElemAssetRel:dataelemassetrel:add 在后端没有同名生效或被注释串；后端只有被注释的三段串 dp:dataElemAssetRel:*（写法不同，不作同名匹配）；承接：WI25
+2371,F,数据元数据资产关联信息修改,dp:dataElemAssetRel:dataelemassetrel:edit,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:201,,,未映射,父节点 2368 是本域 C 菜单；种子的权限串 dp:dataElemAssetRel:dataelemassetrel:edit 在后端没有同名生效或被注释串；后端只有被注释的三段串 dp:dataElemAssetRel:*（写法不同，不作同名匹配）；承接：WI25
+2372,F,数据元数据资产关联信息删除,dp:dataElemAssetRel:dataelemassetrel:remove,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:202,,,未映射,父节点 2368 是本域 C 菜单；种子的权限串 dp:dataElemAssetRel:dataelemassetrel:remove 在后端没有同名生效或被注释串；后端只有被注释的三段串 dp:dataElemAssetRel:*（写法不同，不作同名匹配）；承接：WI25
+2373,F,数据元数据资产关联信息导出,dp:dataElemAssetRel:dataelemassetrel:export,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:203,,,未映射,父节点 2368 是本域 C 菜单；种子的权限串 dp:dataElemAssetRel:dataelemassetrel:export 在后端没有同名生效或被注释串；后端只有被注释的三段串 dp:dataElemAssetRel:*（写法不同，不作同名匹配）；承接：WI25
+2374,F,数据元数据资产关联信息导入,dp:dataElemAssetRel:dataelemassetrel:import,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:204,,,未映射,父节点 2368 是本域 C 菜单；种子的权限串 dp:dataElemAssetRel:dataelemassetrel:import 在后端没有同名生效或被注释串；后端只有被注释的三段串 dp:dataElemAssetRel:*（写法不同，不作同名匹配）；承接：WI25
+2376,C,数据元数据规则关联信息,dp:dataElemRuleRel:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:206,,,待所有者裁定,待所有者裁定：是否在 w-data 保留该入口及其背后的能力；父 ID 2306 在种子里不存在；组件 dp/dataElem/index 与菜单 2315 相同（该视图在快照里存在）；隐藏菜单（visible=1）；组件 dp/dataElem/index 与菜单 2315 相同；承接：WI25
+2377,F,数据元数据规则关联信息查询,dp:dataElemRuleRel:query,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:207,,,未映射,随父菜单 2376（数据元数据规则关联信息）的裁定；承接：WI25
+2378,F,数据元数据规则关联信息新增,dp:dataElemRuleRel:add,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:208,,,未映射,随父菜单 2376（数据元数据规则关联信息）的裁定；承接：WI25
+2379,F,数据元数据规则关联信息修改,dp:dataElemRuleRel:edit,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:209,,,未映射,随父菜单 2376（数据元数据规则关联信息）的裁定；承接：WI25
+2380,F,数据元数据规则关联信息删除,4 dp:dataElemRuleRel:remove,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:210,,,未映射,随父菜单 2376（数据元数据规则关联信息）的裁定；承接：WI25
+2381,F,数据元数据规则关联信息导出,dp:dataElemRuleRel:export,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:211,,,未映射,随父菜单 2376（数据元数据规则关联信息）的裁定；承接：WI25
+2382,F,数据元数据规则关联信息导入,dp:dataElemRuleRel:import,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:212,,,未映射,随父菜单 2376（数据元数据规则关联信息）的裁定；承接：WI25
+2383,C,数据元代码映射,dp:codeMap:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:213,,,待所有者裁定,待所有者裁定：是否在 w-data 保留该入口及其背后的能力；父 ID 2306 在种子里不存在；组件 dp/codeMap/index 指向的视图在 1.6.11 快照里不存在；隐藏菜单（visible=1）；承接：WI25
+2384,F,数据元代码映射查询,dp:codeMap:query,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:214,,,未映射,随父菜单 2383（数据元代码映射）的裁定；承接：WI25
+2385,F,数据元代码映射新增,dp:codeMap:add,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:215,,,未映射,随父菜单 2383（数据元代码映射）的裁定；承接：WI25
+2386,F,数据元代码映射修改,dp:codeMap:edit,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:216,,,未映射,随父菜单 2383（数据元代码映射）的裁定；承接：WI25
+2387,F,数据元代码映射删除,dp:codeMap:remove,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:217,,,未映射,随父菜单 2383（数据元代码映射）的裁定；承接：WI25
+2388,F,数据元代码映射导出,dp:codeMap:export,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:218,,,未映射,随父菜单 2383（数据元代码映射）的裁定；承接：WI25
+2389,F,数据元代码映射导入,dp:codeMap:import,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:219,,,未映射,随父菜单 2383（数据元代码映射）的裁定；承接：WI25
+2390,C,数据元代码,dp:dataElemCode:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:220,,,待所有者裁定,待所有者裁定：是否在 w-data 保留该入口及其背后的能力；父 ID 2306 在种子里不存在；组件 dp/dataElemCode/index 指向的视图在 1.6.11 快照里不存在；隐藏菜单（visible=1）；承接：WI25
+2391,F,数据元代码查询,dp:dataElemCode:query,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:221,,,未映射,随父菜单 2390（数据元代码）的裁定；承接：WI25
+2392,F,数据元代码新增,dp:dataElemCode:add,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:222,,,未映射,随父菜单 2390（数据元代码）的裁定；承接：WI25
+2393,F,数据元代码修改,dp:dataElemCode:edit,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:223,,,未映射,随父菜单 2390（数据元代码）的裁定；承接：WI25
+2394,F,数据元代码删除,dp:dataElemCode:remove,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:224,,,未映射,随父菜单 2390（数据元代码）的裁定；承接：WI25
+2395,F,数据元代码导出,dp:dataElemCode:export,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:225,,,未映射,随父菜单 2390（数据元代码）的裁定；承接：WI25
+2396,F,数据元代码导入,dp:dataElemCode:import,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:226,,,未映射,随父菜单 2390（数据元代码）的裁定；承接：WI25
+2675,C,标准检索,dp:document:search:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:346,,,未映射,种子的权限串 dp:document:search:list 在后端没有同名生效或被注释串；承接：WI25
+2676,C,国家标准,dp:document:national:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:347,,,未映射,种子的权限串 dp:document:national:list 在后端没有同名生效或被注释串；承接：WI25
+2677,C,行业标准,dp:document:industry:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:348,,,未映射,种子的权限串 dp:document:industry:list 在后端没有同名生效或被注释串；承接：WI25
+2678,C,地方标准,dp:document:provincial:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:349,,,未映射,种子的权限串 dp:document:provincial:list 在后端没有同名生效或被注释串；承接：WI25
+2679,C,团体标准,dp:document:group:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:350,,,未映射,种子的权限串 dp:document:group:list 在后端没有同名生效或被注释串；承接：WI25
+2695,C,数据分域,dm:dataDomain:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:393,,,未映射,承接：WI25
+2696,F,数据分域查询,dm:dataDomain:query,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:392,,,未映射,父节点 2695 是本域 C 菜单；承接：WI25
+2697,F,数据分域新增,dm:dataDomain:add,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:391,,,未映射,父节点 2695 是本域 C 菜单；承接：WI25
+2698,F,数据分域修改,dm:dataDomain:edit,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:390,,,未映射,父节点 2695 是本域 C 菜单；承接：WI25
+2699,F,数据分域删除,dm:dataDomain:remove,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:389,,,未映射,父节点 2695 是本域 C 菜单；承接：WI25
+2700,F,数据分域导出,dm:dataDomain:export,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:388,,,未映射,父节点 2695 是本域 C 菜单；承接：WI25
+2701,F,数据分域导入,dm:dataDomain:import,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:387,,,未映射,父节点 2695 是本域 C 菜单；承接：WI25
+2702,C,数仓分层,dm:dataLayer:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:386,,,未映射,承接：WI25
+2703,F,数仓分层管理查询,dm:dataLayer:query,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:385,,,未映射,父节点 2702 是本域 C 菜单；承接：WI25
+2704,F,数仓分层管理新增,dm:dataLayer:add,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:384,,,未映射,父节点 2702 是本域 C 菜单；承接：WI25
+2705,F,数仓分层管理修改,dm:dataLayer:edit,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:383,,,未映射,父节点 2702 是本域 C 菜单；承接：WI25
+2706,F,数仓分层管理删除,dm:dataLayer:remove,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:382,,,未映射,父节点 2702 是本域 C 菜单；承接：WI25
+2707,F,数仓分层管理导出,dm:dataLayer:export,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:381,,,未映射,父节点 2702 是本域 C 菜单；承接：WI25
+2708,F,数仓分层管理导入,dm:dataLayer:import,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:380,,,未映射,父节点 2702 是本域 C 菜单；承接：WI25
+2716,C,主题规划,dm:themeDomain:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:379,,,未映射,承接：WI25
+2717,F,主题规划查询,dm:themeDomain:query,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:378,,,未映射,父节点 2716 是本域 C 菜单；承接：WI25
+2718,F,主题规划新增,dm:themeDomain:add,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:377,,,未映射,父节点 2716 是本域 C 菜单；承接：WI25
+2719,F,主题规划修改,dm:themeDomain:edit,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:376,,,未映射,父节点 2716 是本域 C 菜单；承接：WI25
+2720,F,主题规划删除,dm:themeDomain:remove,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:375,,,未映射,父节点 2716 是本域 C 菜单；承接：WI25
+2721,F,主题规划导出,dm:themeDomain:export,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:374,,,未映射,父节点 2716 是本域 C 菜单；承接：WI25
+2722,F,主题规划导入,dm:themeDomain:import,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:373,,,未映射,父节点 2716 是本域 C 菜单；承接：WI25
+2731,C,发布模型,dp:releaseModel:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:364,,,未映射,承接：WI26
+2750,C,业务分类,dm:businesscategory:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:413,,,未映射,承接：WI25
+2751,F,业务分类查询,dm:businesscategory:query,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:414,,,未映射,父节点 2750 是本域 C 菜单；承接：WI25
+2752,F,业务分类新增,dm:businesscategory:add,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:415,,,未映射,父节点 2750 是本域 C 菜单；承接：WI25
+2753,F,业务分类修改,dm:businesscategory:edit,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:416,,,未映射,父节点 2750 是本域 C 菜单；承接：WI25
+2754,F,业务分类删除,dm:businesscategory:remove,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:417,,,未映射,父节点 2750 是本域 C 菜单；承接：WI25
+2755,F,业务分类导出,dm:businesscategory:export,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:418,,,未映射,父节点 2750 是本域 C 菜单；承接：WI25
+2756,F,业务分类导入,dm:businesscategory:import,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:419,,,未映射,父节点 2750 是本域 C 菜单；承接：WI25
+2771,C,标准代码表,dp:dataElem:list,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:434,,,未映射,权限串 dp:dataElem:list 与菜单 2315 相同；承接：WI25
+2772,F,数据元查询,dp:dataElem:query,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:435,,,未映射,父节点 2771 是本域 C 菜单；权限串 dp:dataElem:query 与菜单 2316 相同；承接：WI25
+2773,F,数据元新增,dp:dataElem:add,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:436,,,未映射,父节点 2771 是本域 C 菜单；权限串 dp:dataElem:add 与菜单 2317 相同；承接：WI25
+2774,F,数据元修改,dp:dataElem:edit,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:437,,,未映射,父节点 2771 是本域 C 菜单；权限串 dp:dataElem:edit 与菜单 2318 相同；承接：WI25
+2775,F,数据元删除,dp:dataElem:remove,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:438,,,未映射,父节点 2771 是本域 C 菜单；权限串 dp:dataElem:remove 与菜单 2319 相同；承接：WI25
+2776,F,数据元导出,dp:dataElem:export,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:439,,,未映射,父节点 2771 是本域 C 菜单；权限串 dp:dataElem:export 与菜单 2320 相同；承接：WI25
+2777,F,数据元导入,dp:dataElem:import,,,docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv:440,,,未映射,父节点 2771 是本域 C 菜单；权限串 dp:dataElem:import 与菜单 2321 相同；承接：WI25

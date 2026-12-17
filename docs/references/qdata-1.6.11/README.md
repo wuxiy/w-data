@@ -1,6 +1,6 @@
 # qData 1.6.11 对照材料
 
-固定快照为标签 `v1.6.11`、提交 `389fd38ba9356273d38a95f09754611a4df77419`。生成器从干净 Git 快照的已提交对象读取资料，不执行上游代码。分类的领域及类别已按 1.6.11 快照来源逐项审阅（见下文「分类基线的取值与判定」），迁移裁定仍为待定；数据源逐项静态状态和承接以[台账](ledgers/datasource/README.md)为准，运行行为仍须单独验证。
+固定快照为标签 `v1.6.11`、提交 `389fd38ba9356273d38a95f09754611a4df77419`。生成器从干净 Git 快照的已提交对象读取资料，不执行上游代码。分类的领域及类别已按 1.6.11 快照来源逐项审阅（见下文「分类基线的取值与判定」），迁移裁定仍为待定；已有逐项台账的域，其静态状态和承接以台账为准——[数据源与资产基础](ledgers/datasource/README.md)与[数据建模与标准](ledgers/modeling/README.md)，运行行为仍须单独验证。
 
 仓库根目录设置 `QDATA_SNAPSHOT_DIR` 指向上述干净快照，使用 Node 22 执行：
 
@@ -45,7 +45,9 @@ QDATA_SNAPSHOT_DIR=<1.6.11 快照目录> node scripts/qdata-reference/source.mjs
 QDATA_SNAPSHOT_DIR=<1.6.11 快照目录> node scripts/qdata-reference/build.mjs --write
 QDATA_SNAPSHOT_DIR=<1.6.11 快照目录> node scripts/qdata-reference/build.mjs --check
 QDATA_SNAPSHOT_DIR=<1.6.11 快照目录> node scripts/qdata-reference/ledger.mjs --check --domain datasource
+QDATA_SNAPSHOT_DIR=<1.6.11 快照目录> node scripts/qdata-reference/ledger.mjs --check --domain modeling
 node scripts/qdata-reference/anchors.mjs --check --domain datasource
+node scripts/qdata-reference/anchors.mjs --check --domain modeling
 ```
 
-`build.mjs --write` 把派生清单写回仓库，支持 `--only tables` 或 `--only ui-sources` 只重新生成对应清单；`--check` 逐字节比较派生的五份清单并执行结构断言与备注引用断言（表备注引用核对文件 / 行号 / 表名，前端备注引用核对文件或清单 / 行号 / 与源文件的相关性），不一致时 exit=1；快照缺失、提交不符或工作区不干净时 exit=2。`source.mjs --check` 校验五份源清单。`ledger.mjs --check --domain datasource` 校验数据源域台账结构与引用格式，`anchors.mjs --check --domain datasource` 按台账行最后一次提交时被引用行的内容核对行号锚点漂移（对未提交行只查行号越界；有漂移、越界或无法核对条目时 exit=1）。人工复核候选依据可用只读工具 `evidence.mjs --tables` 与 `evidence.mjs --ui`（同样需要 `QDATA_SNAPSHOT_DIR`），它只打印、不写文件。
+`build.mjs --write` 把派生清单写回仓库，支持 `--only tables` 或 `--only ui-sources` 只重新生成对应清单；`--check` 逐字节比较派生的五份清单并执行结构断言与备注引用断言（表备注引用核对文件 / 行号 / 表名，前端备注引用核对文件或清单 / 行号 / 与源文件的相关性），不一致时 exit=1；快照缺失、提交不符或工作区不干净时 exit=2。`source.mjs --check` 校验五份源清单。`ledger.mjs --check --domain <目录名>` 按该域 `scope.json` 的声明校验对应域台账的结构、锚点、引用格式与行规则（域的形状——视图与接口文件、显隐条件过滤模式、菜单入口标签、台账工作项、调用方配置——都在 `scope.json` 里按域声明），`anchors.mjs --check --domain <目录名>` 按台账行最后一次提交时被引用行的内容核对行号锚点漂移（对未提交行只查行号越界；有漂移、越界或无法核对条目时 exit=1）。人工复核候选依据可用只读工具 `evidence.mjs --tables` 与 `evidence.mjs --ui`（同样需要 `QDATA_SNAPSHOT_DIR`），它只打印、不写文件。
