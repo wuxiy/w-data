@@ -320,7 +320,7 @@ test('管理员经真实后端走通建模主流程并把模型发布到 Doris',
 
   mark('数据元页')
   await openModeling(page, '/modeling/data-element', state.projectId)
-  await expect(rowOf(page, 'amount')).toContainText('数据元')
+  await expect(rowOf(page, 'amount').getByText('数据元', { exact: true })).toBeVisible()
   await openModeling(page, '/modeling/standard', state.projectId)
   await rowOf(page, 'GB 1').getByRole('button', { name: '详情' }).click()
   const standardDetail = page.getByRole('dialog', { name: '标准详情' })
@@ -329,11 +329,13 @@ test('管理员经真实后端走通建模主流程并把模型发布到 Doris',
   await standardDetail.getByRole('button', { name: '关闭', exact: true }).click()
   await openModeling(page, '/modeling/model', state.projectId)
   const modelRow = rowOf(page, tableName)
-  await expect(modelRow).toContainText('未发布')
+  await expect(modelRow.getByText('未发布', { exact: true })).toBeVisible()
   await modelRow.getByRole('button', { name: '详情' }).click()
   const modelDetail = page.getByRole('dialog', { name: '模型详情' })
   await modelDetail.getByRole('tab', { name: '模型字段' }).click()
-  await expect(modelDetail.getByRole('row').filter({ hasText: 'amount' })).toContainText('金额')
+  await expect(
+    modelDetail.getByRole('row').filter({ hasText: 'amount' }).getByText('金额', { exact: true }).first()
+  ).toBeVisible()
   await modelDetail.getByRole('button', { name: '关闭', exact: true }).click()
 
   // 发布模型：预览只读的建表语句，执行后记录为成功，Doris 里真的有这张表。
@@ -354,7 +356,7 @@ test('管理员经真实后端走通建模主流程并把模型发布到 Doris',
   await expect(publish).toHaveCount(0)
   const record = rowOf(page, tableName)
   await expect(record.getByText('成功', { exact: true })).toBeVisible()
-  await expect(record).toContainText('建表语句已执行，列核对一致')
+  await expect(record.getByText('建表语句已执行，列核对一致', { exact: true })).toBeVisible()
 
   const tables = await requireData(
     businessUrl,
@@ -388,7 +390,7 @@ test('管理员经真实后端走通建模主流程并把模型发布到 Doris',
   expect(published.status).toBe('1')
   expect(published.datasourceId).toBe(state.datasourceId)
   await openModeling(page, '/modeling/model', state.projectId)
-  await expect(rowOf(page, tableName)).toContainText('已发布')
+  await expect(rowOf(page, tableName).getByText('已发布', { exact: true })).toBeVisible()
 
   // 日志对话框显示执行过的语句；已物化的模型不能删。
   mark('发布页')
@@ -419,7 +421,7 @@ test('管理员经真实后端走通建模主流程并把模型发布到 Doris',
   await relate.getByLabel('字段 *').selectOption('amount')
   await relate.getByRole('button', { name: '确定', exact: true }).click()
   await expect(relate).toHaveCount(0)
-  await expect(elementDetail.getByRole('row').filter({ hasText: 'amount' })).toContainText(datasourceName)
+  await expect(elementDetail.getByRole('row').filter({ hasText: 'amount' }).getByText(datasourceName)).toBeVisible()
   const assets = (await requireData(
     businessUrl,
     admin,
