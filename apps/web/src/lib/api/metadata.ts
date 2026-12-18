@@ -230,3 +230,92 @@ export function changeMetadataTableStatus(id: string, status: '0' | '1') {
     silent: true
   })
 }
+
+export type ColumnRow = {
+  id: string
+  tableId: string
+  columnName: string
+  columnComment: string | null
+  columnType: string | null
+  columnLength: number | null
+  columnScale: number | null
+  pkFlag: string
+  nullableFlag: string
+  dataElemId: string | null
+  status: string
+  version: number
+}
+
+export type TableLogRow = {
+  id: string
+  tableId: string
+  version: number
+  instanceId: string | null
+  tableName: string
+  tableComment: string | null
+  updateType: string
+  updateMsg: string | null
+  createTime: string
+}
+
+export function getMetadataTable(id: string, signal?: AbortSignal) {
+  return http.get<TableInfo>(`/wdata/metadata/metadata-tables/${encodeURIComponent(id)}`, {
+    ...metadataRequest,
+    signal
+  })
+}
+
+export function listMetadataTableColumns(id: string, signal?: AbortSignal) {
+  return http.get<ColumnRow[]>(`/wdata/metadata/metadata-tables/${encodeURIComponent(id)}/columns`, {
+    ...metadataRequest,
+    signal
+  })
+}
+
+export function listMetadataTableVersions(id: string, signal?: AbortSignal) {
+  return http.get<TableLogRow[]>(`/wdata/metadata/metadata-tables/${encodeURIComponent(id)}/versions`, {
+    ...metadataRequest,
+    signal
+  })
+}
+
+export function linkMetadataColumn(columnId: string, dataElemId: string | null) {
+  return http.patch<void>(
+    `/wdata/metadata/metadata-columns/${encodeURIComponent(columnId)}`,
+    { dataElemId },
+    metadataRequest
+  )
+}
+
+export type ReleasedTableQuery = {
+  page: number
+  size: number
+  dbId?: string
+  name?: string
+  sort?: 'tableName,asc' | 'tableName,desc' | 'id,asc' | 'id,desc'
+}
+
+export function listReleasedMetadataTables(query: ReleasedTableQuery, signal?: AbortSignal) {
+  return http.get<Page<TableInfo>>('/wdata/metadata/released-metadata-tables', { ...metadataRequest, query, signal })
+}
+
+export function getReleasedMetadataTable(id: string, signal?: AbortSignal) {
+  return http.get<TableInfo>(`/wdata/metadata/released-metadata-tables/${encodeURIComponent(id)}`, {
+    ...metadataRequest,
+    signal
+  })
+}
+
+export function listReleasedMetadataTableColumns(id: string, signal?: AbortSignal) {
+  return http.get<ColumnRow[]>(`/wdata/metadata/released-metadata-tables/${encodeURIComponent(id)}/columns`, {
+    ...metadataRequest,
+    signal
+  })
+}
+
+export function listReleasedMetadataTableVersions(id: string, signal?: AbortSignal) {
+  return http.get<TableLogRow[]>(`/wdata/metadata/released-metadata-tables/${encodeURIComponent(id)}/versions`, {
+    ...metadataRequest,
+    signal
+  })
+}

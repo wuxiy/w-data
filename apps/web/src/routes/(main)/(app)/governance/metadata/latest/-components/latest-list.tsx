@@ -36,6 +36,7 @@ import {
   type TableInfo,
   type TableInput
 } from '@/lib/api/metadata'
+import { MetadataDetailDrawer } from '@/routes/(main)/(app)/governance/metadata/-components/metadata-detail'
 import { useProjectContext } from '@/stores/project-context'
 import { reportError } from '@/lib/http'
 import type { DataTableFeatures } from '@/lib/data-table-features'
@@ -57,6 +58,7 @@ interface LatestTableContextValue {
   readonly canEdit: boolean
   readonly onToggle: (table: TableInfo, next: '0' | '1') => void
   readonly onEdit: (table: TableInfo) => void
+  readonly onDetail: (id: string) => void
 }
 
 const LatestTableContext = React.createContext<LatestTableContextValue | null>(null)
@@ -112,6 +114,7 @@ export function LatestMetadataList() {
   const [statusFilter, setStatusFilter] = React.useState<'0' | '1' | ''>('')
   const [formTarget, setFormTarget] = React.useState<{ table: TableInfo | null } | null>(null)
   const [statusConfirm, setStatusConfirm] = React.useState<{ table: TableInfo; next: '0' | '1' } | null>(null)
+  const [detailId, setDetailId] = React.useState<string | null>(null)
 
   const fullscreen = useFullscreenTransition()
   const { hasPermission } = usePermission()
@@ -166,7 +169,8 @@ export function LatestMetadataList() {
     () => ({
       canEdit,
       onToggle: (target, next) => setStatusConfirm({ table: target, next }),
-      onEdit: target => setFormTarget({ table: target })
+      onEdit: target => setFormTarget({ table: target }),
+      onDetail: id => setDetailId(id)
     }),
     [canEdit]
   )
@@ -298,6 +302,7 @@ export function LatestMetadataList() {
           </LatestTableContext.Provider>
         )}
       </ListPageCard>
+      {detailId ? <MetadataDetailDrawer tableId={detailId} released={false} onClose={() => setDetailId(null)} /> : null}
       {formTarget && (
         <TableForm
           table={formTarget.table}

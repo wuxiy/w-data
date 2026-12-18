@@ -3,12 +3,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   changeMetadataTableStatus,
   createCollectionTask,
+  linkMetadataColumn,
   listCollectionInstances,
   listCollectionTasks,
   listDiscoverables,
   listInstanceLogs,
   listMetadataDbs,
+  listMetadataTableColumns,
+  listMetadataTableVersions,
   listMetadataTables,
+  listReleasedMetadataTables,
   registerMetadataTable,
   runCollectionTask,
   updateCollectionTask,
@@ -131,9 +135,7 @@ describe('metadata structured api requests', () => {
     await expect(listMetadataDbs()).resolves.toEqual([])
     expect(String(fetch.mock.calls[0][0])).toBe('/wdata/metadata/metadata-dbs')
 
-    await expect(
-      listMetadataTables({ page: 1, size: 10, dbId: '4', name: 'dwd', status: '0' })
-    ).resolves.toEqual([])
+    await expect(listMetadataTables({ page: 1, size: 10, dbId: '4', name: 'dwd', status: '0' })).resolves.toEqual([])
     expect(String(fetch.mock.calls[1][0])).toBe(
       '/wdata/metadata/metadata-tables?page=1&size=10&dbId=4&name=dwd&status=0'
     )
@@ -163,5 +165,30 @@ describe('metadata structured api requests', () => {
     await expect(changeMetadataTableStatus('3', '1')).resolves.toBeNull()
     expect(String(fetch.mock.calls[0][0])).toBe('/wdata/metadata/metadata-tables/3/status?status=1')
     expect(fetch.mock.calls[0][1]!.method).toBe('PATCH')
+  })
+})
+
+describe('metadata detail and released api requests', () => {
+  it('requests detail columns versions and the released list', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => ok([]))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(listMetadataTableColumns('7')).resolves.toEqual([])
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/metadata/metadata-tables/7/columns')
+    await expect(listMetadataTableVersions('7')).resolves.toEqual([])
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/metadata/metadata-tables/7/versions')
+    await expect(listReleasedMetadataTables({ page: 2, size: 10, name: 'dwd' })).resolves.toEqual([])
+    expect(String(fetch.mock.calls[2][0])).toBe('/wdata/metadata/released-metadata-tables?page=2&size=10&name=dwd')
+  })
+
+  it('patches the data-element association on a column', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => ok(null))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(linkMetadataColumn('9', '42')).resolves.toBeNull()
+    const [url, init] = fetch.mock.calls[0]
+    expect(String(url)).toBe('/wdata/metadata/metadata-columns/9')
+    expect(init!.method).toBe('PATCH')
+    expect(String(init!.body)).toBe('{"dataElemId":"42"}')
   })
 })

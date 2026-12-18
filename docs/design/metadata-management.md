@@ -18,6 +18,10 @@
 
 最新元数据页列出未定版与已定版的表：左侧库树来自 `mc_db` 行（数据源名称经当前项目的可发现数据源在页面解析，解析不到时显示「数据源 {编号}」），按库筛选、按表名称检索、按状态筛选，服务端分页，默认按更新时间倒序。行上的开关即定版与取消定版（`mc_table.status`，`1` 已定版、`0` 未定版），只翻状态、不写版本日志；已定版的表不可编辑（服务端同样拦下）。每行提供「处理」抽屉：手工登记与编辑——手工登记写与采集同一套 `mc_table` 行（版本 1）并写一行「新增」表日志，手工修改加版本并写一行「变更」表日志，日志的产生者是 `manual`、实例编号为空，以区别于采集产生的日志；同库同名表返回 409「该库下已存在同名表」。权限为 `mc:metadata:table:list` / `query` / `add` / `edit`（删除按钮不种、删除端点不在本批）。
 
+## 元数据详情与定版元数据
+
+详情页签是基本信息、字段列表、治理信息（本批只有关联数据元）与版本记录。字段列表来自 `mc_column` 的未删除行；治理信息的「关联数据元」按编号存 `mc_column.data_elem_id`，经 `PATCH /wdata/metadata/metadata-columns/{id}` 维护（`mc:metadata:table:edit`），已定版的表不可改；数据元的存在性不在 metadata 包校验（不 import 建模域），页面在具有数据元权限时用建模接口解析名称，否则显示「数据元 {编号}」。版本记录来自 `mc_table_log` 的真实记录（版本倒序，标注产生它的实例编号或「手工」），替代上游的演示数据；字段级变化看 `mc_column_log`（按表与版本对应到同一次运行）。定版元数据页是只读列表加版本号（`md:released:structured:table:list`），详情与字段、版本记录用 `md:released:structured:table:detail`，只显示已定版的表——未定版的表在定版页 404，列表总数为 0。
+
 ## 配置与权限
 
 - 权限串沿用 qData 种子原文：采集任务 `mc:task:structured:list`、`query`、`add`、`edit`，采集实例 `mc:instance:structured:list`、`mc:instance:structured:log:view`；qData 种子里没有权限串的采集任务与采集实例菜单由 w-data 按同一命名风格新登记，qData 元数据模块没有方法级权限注解，w-data 一律在后端按这些权限串校验。

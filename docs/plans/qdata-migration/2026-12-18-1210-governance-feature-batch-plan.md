@@ -144,8 +144,11 @@ Skill: `none`
   - 做了什么：`StructuredMetadataService` / `StructuredMetadataController`（`/wdata/metadata/metadata-dbs` 库树、`metadata-tables` 的筛选分页列表 / 手工登记 / 手工修改 / 定版开关）；手工登记与修改写 `mc_table` 行并写 `mc_table_log`（产生者 `manual`、实例编号为空、类型「新增 / 变更」）；同库同名返回 409；定版只翻 `status`、不写日志；已定版不可编辑（服务端拦下）；`ModuleBoundaryTest` 不变（metadata 包已有守卫）；菜单种子 `governance-menu-002`（最新元数据 C 菜单带 list 权限与 query / add / edit / detail 四条按钮，id `900000000000000100`–`…104`；删除按钮不种）；前端 `/governance/metadata/latest` 页（库树下拉按当前项目可发现数据源解析名称、名称与状态筛选、分页列表、行内定版开关与确认、手工登记与处理抽屉）与 API 客户端扩展；`apps/web/tests/metadata-api.test.ts` 扩到 8 项；域文档加「最新元数据」一节，能力清单加最新元数据行。
   - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'Metadata*PostgresTest,MetadataCollectionDorisLiveTest,ModuleBoundaryTest'` exit=0（Tests run: 16, Failures: 0, Errors: 0：边界 8、采集 4、比对 1、Doris 1、最新元数据 2；与切片 4 合并多轮运行，过程中的修复见切片 4 小结）；`pnpm typecheck`、`pnpm lint`、`pnpm exec vitest run tests/metadata-api.test.ts`（8 项）、`pnpm fmt:check`、`pnpm exec vite build` 均 exit=0；`git status apps/web/pnpm-lock.yaml` 无变化。
   - 留给下一片：切片 6 用详情页签（基本信息 / 字段列表 / 治理信息的关联数据元 / 版本记录）与定版元数据页（只读列表加版本号）收尾元数据域；`mc_column.data_elem_id` 的关联在详情里维护，metadata 包不校验数据元存在性（不 import 建模域），前端经建模 API 只取启用数据元做候选。
-- [ ] Add: 切片 6 — 元数据详情与定版元数据。详情页签（基本信息、字段列表、治理信息里的关联数据元、版本记录）；定版元数据页（只读列表加版本号）；菜单种子。
+- [x] Add: 切片 6 — 元数据详情与定版元数据。详情页签（基本信息、字段列表、治理信息里的关联数据元、版本记录）；定版元数据页（只读列表加版本号）；菜单种子。
   自检：两类后端自检加前端自检。
+  - 做了什么：`StructuredMetadataController` 扩到详情 / 字段列表 / 版本记录 / 字段关联数据元（`PATCH metadata-columns/{id}`）与定版只读面（`released-metadata-tables` 的列表 / 详情 / 字段 / 版本记录）；前端共享详情抽屉 `metadata-detail.tsx`（基本信息 / 字段列表与治理信息 / 版本记录三页签，最新元数据页的「详情」按钮与定版页的详情共用），定版元数据页 `/governance/metadata/released`（只读列表带版本号与名称检索）；菜单种子 `governance-menu-003`（定版元数据 C 菜单 `md:released:structured:table:list` 与详情按钮，id `900000000000000105`–`…106`）；`MetadataReleasedPostgresTest`（隔离 PostgreSQL：详情与字段、版本记录真实读取、关联数据元的维护与已定版拦截、定版页未定版不可见与两类权限边界）；`apps/web/tests/metadata-api.test.ts` 扩到 10 项；域文档加「元数据详情与定版元数据」一节，能力清单加详情与定版行。
+  - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'MetadataReleasedPostgresTest,MetadataStructuredPostgresTest'` 首轮 exit=1（我方用例的空参数表少了 `id`），修正后 exit=0（Tests run: 4, Failures: 0, Errors: 0：详情与定版 2、最新元数据 2）；`pnpm typecheck`、`pnpm lint`、`pnpm exec vitest run tests/metadata-api.test.ts`（10 项）、`pnpm fmt:check`、`pnpm exec vite build` 均 exit=0。
+  - 留给下一片：切片 7 的资产注册写 `da_asset` / `da_asset_column` / `da_asset_project_rel`（迁移 `019`），资产域按批次决定可 import 建模域的公开只读服务面；登记时行数经只读查询入口取一次，失败留空。
 
 ## Phase 3 — 资产目录、数据查询与血缘（M7-WI29）
 

@@ -30,3 +30,11 @@ VALUES
 (900000000000000102,'最新元数据新增',900000000000000100,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'mc:metadata:table:add',2,1,1,NOW()),
 (900000000000000103,'最新元数据修改',900000000000000100,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'mc:metadata:table:edit',3,1,1,NOW()),
 (900000000000000104,'最新元数据详情',900000000000000100,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'mc:metadata:table:detail',4,1,1,NOW());
+
+-- changeset wdata:governance-menu-003
+-- Batch B slice 6: released structured metadata (qData menu 2728; the qData seed gives this menu no
+-- permission strings, w-data registers them in the md:released:structured naming style).
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000105,'定版元数据',900000000000000091,2,'/governance/metadata/released','GovernanceMetadataReleased',NULL,NULL,'lock',false,false,false,'md:released:structured:table:list',4,1,1,NOW()),
+(900000000000000106,'定版元数据详情',900000000000000105,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'md:released:structured:table:detail',1,1,1,NOW());

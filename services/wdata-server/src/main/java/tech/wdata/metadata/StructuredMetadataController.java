@@ -68,6 +68,56 @@ public class StructuredMetadataController {
         return Result.ok(null);
     }
 
+    @GetMapping("/metadata-tables/{id}")
+    public Result<TableInfo> table(HttpServletRequest request, @PathVariable("id") long id) {
+        return Result.ok(service.table(principal(request), id, false));
+    }
+
+    @GetMapping("/metadata-tables/{id}/columns")
+    public Result<List<MetadataModels.ColumnInfo>> columns(HttpServletRequest request,
+        @PathVariable("id") long id) {
+        return Result.ok(service.columns(principal(request), id, false));
+    }
+
+    @GetMapping("/metadata-tables/{id}/versions")
+    public Result<List<MetadataModels.TableLog>> versions(HttpServletRequest request, @PathVariable("id") long id) {
+        return Result.ok(service.versions(principal(request), id, false));
+    }
+
+    @PatchMapping("/metadata-columns/{id}")
+    public Result<Void> linkColumn(HttpServletRequest request, @PathVariable("id") long id,
+        @Valid @RequestBody MetadataModels.ColumnLinkInput input) {
+        service.linkColumn(principal(request), id, input.dataElemId());
+        return Result.ok(null);
+    }
+
+    @GetMapping("/released-metadata-tables")
+    public Result<Page<TableInfo>> releasedTables(HttpServletRequest request,
+        @RequestParam(value = "dbId", required = false) String dbId,
+        @RequestParam(value = "name", required = false) String name,
+        @RequestParam(value = "page", defaultValue = "1") int page,
+        @RequestParam(value = "size", defaultValue = "10") int size,
+        @RequestParam(value = "sort", required = false) String sort) {
+        return Result.ok(service.tables(principal(request), new TableQuery(dbId, name, null, page, size, sort), true));
+    }
+
+    @GetMapping("/released-metadata-tables/{id}")
+    public Result<TableInfo> releasedTable(HttpServletRequest request, @PathVariable("id") long id) {
+        return Result.ok(service.table(principal(request), id, true));
+    }
+
+    @GetMapping("/released-metadata-tables/{id}/columns")
+    public Result<List<MetadataModels.ColumnInfo>> releasedColumns(HttpServletRequest request,
+        @PathVariable("id") long id) {
+        return Result.ok(service.columns(principal(request), id, true));
+    }
+
+    @GetMapping("/released-metadata-tables/{id}/versions")
+    public Result<List<MetadataModels.TableLog>> releasedVersions(HttpServletRequest request,
+        @PathVariable("id") long id) {
+        return Result.ok(service.versions(principal(request), id, true));
+    }
+
     private static Principal principal(HttpServletRequest request) {
         return (Principal) request.getAttribute(IdentityFilter.PRINCIPAL);
     }

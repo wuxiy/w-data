@@ -55,4 +55,6 @@ public record MetadataModels() {
 
     public record TableLog(String id, String tableId, int version, String instanceId, String tableName,
         String tableComment, String updateType, String updateMsg, Instant createTime) {}
+
+    public record ColumnLinkInput(String dataElemId) {}
 }
