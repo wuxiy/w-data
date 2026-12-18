@@ -38,3 +38,13 @@ INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,
 VALUES
 (900000000000000105,'定版元数据',900000000000000091,2,'/governance/metadata/released','GovernanceMetadataReleased',NULL,NULL,'lock',false,false,false,'md:released:structured:table:list',4,1,1,NOW()),
 (900000000000000106,'定版元数据详情',900000000000000105,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'md:released:structured:table:detail',1,1,1,NOW());
+
+-- changeset wdata:governance-menu-004
+-- Batch B slice 7: the asset map under the existing 数据资产 menu (qData menu 2329 and buttons
+-- 2330-2335; remove/export/import are not seeded: no delete entry, no import/export in this batch).
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000107,'资产地图',900000000000000017,2,'/asset/catalog','AssetCatalog',NULL,NULL,'icon-asset-map',false,false,false,'da:asset:list',1,1,1,NOW()),
+(900000000000000108,'资产地图查询',900000000000000107,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:asset:query',1,1,1,NOW()),
+(900000000000000109,'资产地图新增',900000000000000107,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:asset:add',2,1,1,NOW()),
+(900000000000000110,'资产地图修改',900000000000000107,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:asset:edit',3,1,1,NOW());

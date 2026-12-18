@@ -16,7 +16,8 @@
 | 数据连接与发现 | `docs/design/datasource-management.md` | 数据连接的登记、凭据、分配、连接测试与元数据发现的行为 |
 | 数据建模与标准 | `docs/design/modeling-management.md` | 数仓分层、主题规划、数据分域、业务分类、类目、数据元与代码表、规则 / 资产关联、标准登记、逻辑模型与模型字段、Doris 物化的行为 |
 | 元数据治理 | `docs/design/metadata-management.md` | 采集任务、采集范围、采集实例与实例日志、库登记，以及结构化元数据（最新 / 定版、详情、手工登记）的行为 |
-| ContiNew 基础管理与底座适配 | `docs/design/continew-foundation.md` | 基础管理菜单的已接入范围，以及补丁与覆盖层带来的适配约束 |
+
+| 资产目录 | `docs/design/asset-management.md` | 表类型资产的注册、目录、详情、字段快照与数据预览的行为 || ContiNew 基础管理与底座适配 | `docs/design/continew-foundation.md` | 基础管理菜单的已接入范围，以及补丁与覆盖层带来的适配约束 |
 
 `docs/design/app-overview.md`（应用总览）、`docs/design/feature-inventory.md`（功能清单）与 `docs/design/roles-and-permissions.md`（角色模型）是跨域文档：它们只做总览、状态汇总与路由，不拥有任何单一业务域的行为规则。
 

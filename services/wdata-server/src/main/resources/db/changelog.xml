@@ -56,4 +56,7 @@
   <changeSet id="018-metadata-structured" author="wdata">
     <sqlFile path="db/migration/018-metadata-structured.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="019-asset-catalog" author="wdata">
+    <sqlFile path="db/migration/019-asset-catalog.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>
