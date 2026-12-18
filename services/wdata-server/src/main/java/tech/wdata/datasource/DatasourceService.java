@@ -591,6 +591,38 @@ public class DatasourceService {
             current.schema(), found.stream().filter(current.schema()::equals).toList());
     }
 
+    /** One discovered table with its columns, for the metadata compare walk. */
+    public record InternalTable(String name, String comment, List<PgDatasourceConnector.ColumnInfo> columns) {}
+
+    /** One discovered database with its tables and columns, without a caller (see discoverSchemasInternal). */
+    public record InternalTables(long datasourceId, String name, String type, String database, String schema,
+        List<InternalTable> tables) {}
+
+    /**
+     * Table and column discovery without a caller: for the metadata compare walk, the datasource
+     * must be enabled and still assigned to the project recorded on the instance row.
+     */
+    public InternalTables discoverTablesInternal(long tenantId, long datasourceId, long projectId) {
+        Source current = sourceInternal(tenantId, datasourceId);
+        if (!"1".equals(current.validFlag()) || !assignedToProject(tenantId, projectId, datasourceId)) {
+            throw notFound();
+        }
+        String password;
+        try {
+            password = secrets.decrypt(tenantId, datasourceId, secretBytesInternal(tenantId, datasourceId));
+        } catch (IllegalArgumentException ex) {
+            throw conflict("数据源凭据不可用");
+        }
+        DatasourceConnector connector = connectorFor(current.type());
+        String schema = current.schema();
+        List<InternalTable> tables = new ArrayList<>();
+        for (PgDatasourceConnector.TableInfo info : connector.tables(current.connection(), password, schema)) {
+            tables.add(new InternalTable(info.name(), info.remarks(),
+                connector.columns(current.connection(), password, schema, info.name())));
+        }
+        return new InternalTables(datasourceId, current.name(), current.type(), current.database(), schema, tables);
+    }
+
     private Source sourceInternal(long tenantId, long id) {
         if (id <= 0) throw bad("数据源编号无效");
         try {

@@ -53,4 +53,7 @@
   <changeSet id="017-metadata-collection" author="wdata">
     <sqlFile path="db/migration/017-metadata-collection.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="018-metadata-structured" author="wdata">
+    <sqlFile path="db/migration/018-metadata-structured.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

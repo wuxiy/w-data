@@ -118,7 +118,8 @@ class MetadataPostgresTest {
             Thread.sleep(100);
         }
         for (String table : List.of("mc_task_instance_log", "mc_task_instance", "mc_task_scope", "mc_task",
-            "mc_db", "wdata_datasource_secret", "da_datasource_project_rel", "da_datasource",
+            "mc_column_log", "mc_column", "mc_table_log", "mc_table", "mc_db",
+            "wdata_datasource_secret", "da_datasource_project_rel", "da_datasource",
             "wdata_project_member_role", "wdata_project_role_permission", "wdata_project_role",
             "att_project_user_rel", "att_project")) {
             jdbc.update("DELETE FROM " + table + " WHERE tenant_id IN (:tenants)", tenants);

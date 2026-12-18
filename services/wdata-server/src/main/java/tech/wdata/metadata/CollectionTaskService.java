@@ -176,7 +176,8 @@ public class CollectionTaskService {
         } catch (DataIntegrityViolationException ex) {
             throw conflict("任务正在采集中，请等待本次采集结束");
         }
-        runner.submit(principal.tenantId(), instance, id, parseId(task.datasourceId()), projectId);
+        runner.submit(principal.tenantId(), instance, id, parseId(task.datasourceId()), projectId,
+            task.collectionScope());
         return new Id(Long.toString(instance));
     }
 

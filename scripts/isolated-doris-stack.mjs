@@ -352,6 +352,7 @@ CREATE SCHEMA fixture;
 CREATE TABLE fixture."customer_%" (id BIGINT PRIMARY KEY, "amount_%" numeric(10,2), note text);
 INSERT INTO fixture."customer_%" VALUES (1, 10.00, 'alpha'), (2, 20.00, 'beta'), (3, 30.00, 'gamma');
 GRANT USAGE ON SCHEMA fixture TO wi18_ro;
+GRANT CREATE ON SCHEMA fixture TO wi18_ro;
 GRANT SELECT ON ALL TABLES IN SCHEMA fixture TO wi18_ro;
 `)
       this.docker(['exec', '-i', db.fe.id, 'mysql', '-h', loopback, '-P', '9030', '-uroot'], [
