@@ -8,6 +8,7 @@ import {
   updateQualityTask
 } from '@/lib/api/quality'
 import { setForbiddenHandler } from '@/lib/http'
+import { defaultRule, timeOrderColumns } from '@/lib/quality-rule-form'
 
 afterEach(() => {
   setForbiddenHandler(null)
@@ -110,5 +111,33 @@ describe('quality task api requests', () => {
 
     await expect(listQualityTasks({ page: 1, size: 10 })).rejects.toMatchObject({ status: 403 })
     expect(handled).not.toHaveBeenCalled()
+  })
+})
+
+describe('quality rule form helpers', () => {
+  it('starts each rule type with the qData defaults', () => {
+    expect(defaultRule('CHARACTER_VALIDATION')).toEqual({
+      useRegexFlag: false,
+      allowedChars: ['1'],
+      ignoreNullValue: false
+    })
+    expect(defaultRule('GROUP_FIELD_COMPLETENESS')).toEqual({ fillStrategy: 1 })
+    expect(defaultRule('NUMERIC_RANGE_VALIDATION')).toEqual({ includeBoundary: false })
+    expect(defaultRule('TIME_ORDER_VALIDATION')).toEqual({ ignoreNullValue: false, conditions: [] })
+    expect(defaultRule('LENGTH_VALIDATION')).toEqual({})
+  })
+
+  it('derives the checked columns of a time-order rule from its conditions, once each', () => {
+    expect(
+      timeOrderColumns({
+        conditions: [
+          { leftField: 'start_at', operator: '<', rightField: 'end_at' },
+          { leftField: 'end_at', operator: '<=', rightField: 'end_at' }
+        ]
+      })
+    ).toEqual(['start_at', 'end_at'])
+    expect(timeOrderColumns({ conditions: [] })).toEqual([])
+    expect(timeOrderColumns({ conditions: 'not a list' })).toEqual([])
+    expect(timeOrderColumns({})).toEqual([])
   })
 })

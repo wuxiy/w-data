@@ -22,6 +22,10 @@ import { getCategoryTree } from '@/lib/api/modeling'
 import { listDataSourceSchemas, listDataSourceTables } from '@/lib/api/datasource'
 import { reportError } from '@/lib/http'
 
+import { defaultRule, timeOrderColumns } from '@/lib/quality-rule-form'
+
+import { RuleConfigFields } from './rule-config'
+
 type ObjectDraft = { name: string; datasourceId: string; tableName: string }
 
 type EvaluateDraft = {
@@ -50,7 +54,7 @@ function emptyEvaluate(): EvaluateDraft {
     ruleName: '',
     ruleType: qualityRuleTypes[0].key,
     columns: [],
-    rule: {},
+    rule: defaultRule(qualityRuleTypes[0].key),
     whereClause: '',
     ruleDescription: ''
   }
@@ -439,6 +443,9 @@ function EvaluateRowForm(props: {
     const next = checked ? [...draft.columns, name] : draft.columns.filter(item => item !== name)
     patch({ columns: shape === 'one' ? next.slice(-1) : next })
   }
+  const timeOrder = draft.ruleType === 'TIME_ORDER_VALIDATION'
+  const changeRule = (rule: Record<string, unknown>) =>
+    patch(timeOrder ? { rule, columns: timeOrderColumns(rule) } : { rule })
   return (
     <fieldset className="space-y-2 rounded-md border p-3">
       <legend className="px-1 text-sm text-muted-foreground">{draft.name || '新规则'}</legend>
@@ -464,7 +471,9 @@ function EvaluateRowForm(props: {
             aria-label="规则类型"
             className={SELECT_CLASS}
             value={draft.ruleType}
-            onChange={event => patch({ ruleType: event.target.value, columns: [], rule: {} })}
+            onChange={event =>
+              patch({ ruleType: event.target.value, columns: [], rule: defaultRule(event.target.value) })
+            }
           >
             {qualityRuleTypes.map(item => (
               <option key={item.key} value={item.key}>
@@ -503,38 +512,46 @@ function EvaluateRowForm(props: {
           </Field>
         </div>
       </div>
-      <Field label={shape === 'one' ? '检查字段' : '检查字段（可多选）'}>
-        {shape === 'one' ? (
-          <select
-            aria-label="检查字段"
-            className={SELECT_CLASS}
-            value={draft.columns[0] ?? ''}
-            required
-            onChange={event => patch({ columns: event.target.value ? [event.target.value] : [] })}
-          >
-            <option value="">{columns.isPending ? '加载中…' : '请选择字段'}</option>
-            {(columns.data ?? []).map(name => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <div className="flex flex-wrap gap-3 rounded-md border p-2">
-            {(columns.data ?? []).map(name => (
-              <label key={name} className="flex items-center gap-1 text-sm">
-                <input
-                  type="checkbox"
-                  checked={draft.columns.includes(name)}
-                  onChange={event => toggleColumn(name, event.target.checked)}
-                />
-                {name}
-              </label>
-            ))}
-            {columns.data?.length === 0 ? <span className="text-muted-foreground">没有可发现的字段</span> : null}
-          </div>
-        )}
-      </Field>
+      {!timeOrder ? (
+        <Field label={shape === 'one' ? '检查字段' : '检查字段（可多选）'}>
+          {shape === 'one' ? (
+            <select
+              aria-label="检查字段"
+              className={SELECT_CLASS}
+              value={draft.columns[0] ?? ''}
+              required
+              onChange={event => patch({ columns: event.target.value ? [event.target.value] : [] })}
+            >
+              <option value="">{columns.isPending ? '加载中…' : '请选择字段'}</option>
+              {(columns.data ?? []).map(name => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className="flex flex-wrap gap-3 rounded-md border p-2">
+              {(columns.data ?? []).map(name => (
+                <label key={name} className="flex items-center gap-1 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={draft.columns.includes(name)}
+                    onChange={event => toggleColumn(name, event.target.checked)}
+                  />
+                  {name}
+                </label>
+              ))}
+              {columns.data?.length === 0 ? <span className="text-muted-foreground">没有可发现的字段</span> : null}
+            </div>
+          )}
+        </Field>
+      ) : null}
+      <RuleConfigFields
+        ruleType={draft.ruleType}
+        rule={draft.rule}
+        columns={columns.data ?? []}
+        onChange={changeRule}
+      />
       <Field label="过滤条件（WHERE 片段，可空）">
         <Textarea
           aria-label="过滤条件"

@@ -4,6 +4,20 @@ import { Badge } from '@/components/ui/badge'
 import { EntityDrawer } from '@/components/entity-drawer'
 import { getQualityTask, qualityRuleTypeLabels, type QualityTaskDetail } from '@/lib/api/quality'
 
+/** A saved rule form as one readable line: `字段 = 值`, lists and objects in JSON. */
+function ruleConfigText(rule: Record<string, unknown>): string {
+  return Object.entries(rule)
+    .map(([key, value]) => {
+      if (value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)) {
+        return ''
+      }
+      const shown = typeof value === 'object' ? JSON.stringify(value) : String(value)
+      return `${key} = ${shown}`
+    })
+    .filter(Boolean)
+    .join('；')
+}
+
 function Row(props: { readonly label: string; readonly value: string | null | undefined }) {
   return (
     <p>
@@ -49,6 +63,9 @@ export function QualityTaskDetailBody(props: { readonly detail: QualityTaskDetai
                 {evaluate.objectName} · {evaluate.columns.join(', ')}
                 {evaluate.whereClause ? ` · ${evaluate.whereClause}` : ''}
               </span>
+              {ruleConfigText(evaluate.rule) ? (
+                <p className="ml-2 text-xs text-muted-foreground">{ruleConfigText(evaluate.rule)}</p>
+              ) : null}
             </li>
           ))}
         </ul>

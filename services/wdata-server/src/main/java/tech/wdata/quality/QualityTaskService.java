@@ -267,6 +267,8 @@ public class QualityTaskService {
                 known.add(column.name());
             }
             if (!known.containsAll(evaluate.columns())) throw bad("评测规则指定的字段不存在或不可发现");
+            // The form is checked against the confirmed columns: a group or time-order rule names its columns again.
+            QualityRules.validate(evaluate.ruleType(), evaluate.columns(), evaluate.rule());
         }
         return new Prepared(input.taskName().trim(), input.catCode().trim(), contactId, input.description(),
             input.assetId(), input.objects(), evaluates);

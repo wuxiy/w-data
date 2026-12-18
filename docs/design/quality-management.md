@@ -18,6 +18,40 @@
 
 规则名称与编码由用户填写，审计规则库不在本批。任务的删除、上线 / 下线与调度周期不在本批。
 
+## 评测规则
+
+七类规则沿用 qData 前端注册表的键；每条规则指定一个稽查对象、检查字段、过滤条件与类型专属的表单。服务端按类型校验表单（不符合返回 400「评测规则无效」），字段必须都是该对象表上发现的字段；单字段类型恰好一个字段，字段组完整性与时间顺序类型检查多个字段（至多 20 个，不重复）。
+
+| 类型（注册表键） | 表单字段 | 校验 |
+| --- | --- | --- |
+| `DECIMAL_PRECISION_VALIDATION` 小数位数 | `scale`、`skipInteger`、`ignoreNullValue` | `scale` 为 0 到 30 的整数，必填 |
+| `CHARACTER_VALIDATION` 字符校验 | `useRegexFlag`；正则时 `regex`，否则 `allowedChars`（`1` 数字、`2` 字母、`3` 空格、`4` 特殊字符）；`ignoreNullValue` | 正则 1 到 500 个字符且必填；字符类至少选一个且只取这四个值 |
+| `LENGTH_VALIDATION` 长度范围 | `minLength`、`maxLength`（至少一个）、`ignoreNullValue` | 0 到 100000 的整数，有下限时下限不大于上限 |
+| `NUMERIC_RANGE_VALIDATION` 数值范围 | `minValue`、`maxValue`（至少一个）、`includeBoundary` | 数值；有下限时下限不大于上限；缺省不含边界 |
+| `ENUM_VALIDATION` 枚举 | `validValues`（至多 1000 个，不重复）、`ignoreCase` | 每个值 1 到 256 个字符 |
+| `GROUP_FIELD_COMPLETENESS` 字段组完整性 | `fillStrategy`（`1` 全部非空，`2` 全部为空或全部非空；缺省 `1`） | 只取 1 或 2 |
+| `TIME_ORDER_VALIDATION` 时间顺序 | `conditions`（至多 20 条，每条 `leftField`、`operator`、`rightField`）、`ignoreNullValue` | 比较符取 `=`、`<>`、`!=`、`<`、`>`、`<=`、`>=`；两侧字段都必须在规则的检查字段里 |
+
+开关类的字段接受 JSON 布尔、`0` / `1` 及其文本形式，缺省为关；数值字段接受数字或数字文本。
+
+空值语义沿用 qData：带「忽略空值」的规则在忽略时空值不算错误、不忽略时空值算错误；数值范围与枚举是比较，空值参与比较既不算错误也不算通过，所以永不算错误；字段组完整性只看是否为空，空串算已填写。
+
+表达式按数据源类型各一份（`QualityRules`），字段与表名都是元数据发现取得的标识符并按方言加引号（PostgreSQL 双引号、Doris 反引号），字符串字面量里单引号写成两个，Doris 的字面量里反斜杠再写一次（它的字面量把反斜杠当转义）：
+
+| 规则 | 通过条件（`S` 为转成文本的字段：PostgreSQL `CAST(字段 AS text)`，Doris `CAST(字段 AS STRING)`；`DOT` 为小数点位置：PostgreSQL `POSITION('.' IN S)`，Doris `INSTR(S, '.')`） |
+| --- | --- |
+| 小数位数 | `(LENGTH(S) - DOT = scale AND DOT > 0)`；`skipInteger` 时为 `(DOT = 0 OR …)` |
+| 字符校验 | PostgreSQL `S ~ '模式'`，Doris `REGEXP(S, '模式')`；字符类拼成 `^[类]+$`，依次为 `0-9`、`a-zA-Z`、`\s`、`[:punct:]` |
+| 长度范围 | `LENGTH(S) >= minLength AND LENGTH(S) <= maxLength`（只写表单给了的一侧）；长度按 `LENGTH` 计，Doris 上是字节数，与 qData 一致 |
+| 数值范围 | `字段 >= minValue AND 字段 <= maxValue`，不含边界时为 `>`、`<`；数值不带多余零 |
+| 枚举 | `S IN ('值', …)`；`ignoreCase` 时为 `UPPER(S) IN ('大写的值', …)` |
+| 字段组完整性 | 策略 1：`字段1 IS NOT NULL AND …`；策略 2：`(全部 IS NULL) OR (全部 IS NOT NULL)` |
+| 时间顺序 | 每条 `左 比较符 右`，通过条件用 `AND` 连接、失败条件用 `OR` 连接 |
+
+忽略空值的单字段规则，通过条件是 `字段 IS NULL OR 通过片段`，失败条件是 `NOT (通过片段)`；不忽略时通过条件就是通过片段，失败条件是 `字段 IS NULL OR NOT (通过片段)`。时间顺序规则忽略空值时每条通过条件带 `左 IS NULL OR 右 IS NULL OR …`、失败条件是 `NOT (比较)`；不忽略时失败条件是 `左 IS NULL OR 右 IS NULL OR NOT (比较)`。其余类型的失败条件都是 `NOT (通过片段)`。
+
+语句的形状：核对语句 `SELECT COUNT(*) AS wdata_total, SUM(CASE WHEN 失败条件 THEN 1 ELSE 0 END) AS wdata_problems FROM 表 [WHERE (过滤条件)]`；明细语句 `SELECT * FROM 表 WHERE (失败条件) [AND (过滤条件)]`；正常数据语句把失败条件换成通过条件。语句一律经只读查询入口执行，入口的语句规则照常适用——标识符或字面量之外出现禁用词（例如 Doris 上一个名叫 `update` 的反引号字段）时整条被拒。
+
 ## 配置与权限
 
 - 权限串沿用 qData 种子原文：质量任务 `da:qualityTask:index`（列表、向导用的候选数据源与字段）、`add`（新建）、`edit`（修改）、`info`（详情）、`once`（执行一次）；质量任务日志 `da:qualityLog:index`、`edit`。qData 种子里日志详情按钮的权限串写作 `dp:qualityLog:edit`，与所在菜单的前缀不一致，w-data 登记为 `da:qualityLog:edit`；抽查 `da:qualityLog:spotCheck` 是 w-data 按同一命名风格新登记的。qData 模块里没有方法级注解的端点，w-data 一律在后端按这些权限串校验。

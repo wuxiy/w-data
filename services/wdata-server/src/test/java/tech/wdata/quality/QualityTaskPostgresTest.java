@@ -223,6 +223,11 @@ class QualityTaskPostgresTest {
             Long.toString(project), List.of(object("客户", fixtureDatasource, "customer_%")), List.of()))));
         assertEquals(404, status(() -> service.create(owner, new TaskInput("负责人不存在", "trade", "999", null, null,
             Long.toString(project), List.of(object("客户", fixtureDatasource, "customer_%")), List.of()))));
+        // A form that does not fit its type: a length rule with neither bound.
+        assertEquals(400, status(() -> service.create(owner, input(
+            List.of(object("客户", fixtureDatasource, "customer_%")),
+            List.of(new EvaluateInput("客户", "名字", "CODE", "规则", "LENGTH_VALIDATION", List.of("id"),
+                Map.of(), null, null))))));
         // An evaluate that names no object of the task.
         assertEquals(400, status(() -> service.create(owner, input(
             List.of(object("客户", fixtureDatasource, "customer_%")), List.of(evaluate("陌生人", "id", null))))));
