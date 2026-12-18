@@ -1,0 +1,210 @@
+---
+status: active
+mission: qdata-migration
+work-item: M7-WI27
+work-items: [M7-WI27, M7-WI28, M7-WI29]
+review: risk-triggered
+verify: [web, runner, backend, migration, admin, browser, modeling-browser, governance-browser, ledger, docs]
+---
+
+# 2026-12-18-1210 质量治理功能批次（M7-WI27 + M7-WI28 + M7-WI29）
+
+> Source: `docs/roadmaps/qdata-migration-roadmap.md` 的 Batches 节（批次 B 质量治理）；`docs/analysis/2026-12-17-1131-fast-migration-redesign.md` §2.7 与 §7
+> Related: `docs/plans/qdata-migration/2026-12-17-1300-modeling-feature-batch-plan.md`（批次单与竖切写法的参照）；`docs/design/datasource-management.md`（本批借用并扩展数据源能力的出处）
+
+## Current Baseline
+
+- w-data 在治理域没有实现：业务包 `tech.wdata.project`、`tech.wdata.scheduler`、`tech.wdata.datasource`、`tech.wdata.modeling`，以及 `tech.wdata.security` 与中立契约包 `tech.wdata.linkage`；迁移止于 `016-modeling-materialization.sql`；Admin 覆盖层的菜单种子用到编号 `900000000000000085`，「数据资产」一级菜单（`900000000000000017`，路径 `/asset`）下只有「数据连接」。
+- 数据源域可借用的现状：公开服务面 `discoverable`、`discoverColumn`、`tableShape`、`createTable`（只对 Doris 开放）；连接器只读元数据，除建表外不运行 SQL。隔离运行器 `/scripts/isolated-doris-stack.mjs` 有 `--backend-tests` 模式（类名模式不超过 80 个字符）和 Doris 账号 `wi18_writer`、`wi18_viewer`。
+- qData 1.6.11 治理域共 43 张表；本批涉及 17 张（字段清单以 `docs/references/qdata-1.6.11/qdata-1.6.11-schema-fields.csv` 为准，合计 452 列）：采集与结构化元数据 9 张（`mc_task`、`mc_task_scope`、`mc_task_instance`、`mc_task_instance_log`、`mc_db`、`mc_table`、`mc_column`、`mc_table_log`、`mc_column_log`）、资产 3 张（`da_asset`、`da_asset_column`、`da_asset_project_rel`）、质量 5 张（`dpp_quality_task`、`dpp_quality_task_obj`、`dpp_quality_task_evaluate`、`dpp_quality_log`、`dpp_evaluate_log`）。`dpp_evaluate_log` 在分类基线里按源码所在包被归到数据研发与集成域，它实际是质量规则的结果表，由本批实现。
+- 菜单（`docs/references/qdata-1.6.11/qdata-1.6.11-menu-seed.csv`）：资产地图 2329 及按钮 2330–2335、数据资产字段 2322（隐藏）及按钮 2323–2328、数据查询 2554、数据质量任务 2565 及按钮 2566–2571、质量任务日志 2563 及按钮 2564，都在「数据资产」下；「数据治理 → 元数据管理」下有采集任务 2725、采集实例 2726、最新元数据 2727 及按钮 2745–2749、定版元数据 2728（这四个菜单里只有最新元数据带权限串与按钮）。
+- qData 1.6.11 的行为事实（读源码得出，位置见「对照来源」）：
+  - 采集任务：表单选来源系统、数据源、采集范围（整个数据源或自定义库）、调度引擎与周期；「立即执行」经 Redis 锁后由 DolphinScheduler 或 Quartz 回调，实际采集是直接读 JDBC 元数据——逐库比对表与字段，新增与变更写版本日志，消失的表被删除；实例状态 1 运行中、2 失败、9 成功。元数据模块没有方法级权限注解。
+  - 结构化元数据：`status` 0 未发布、1 已发布；「定版」是把状态切到 1，已定版不可编辑；「处理」页是手工登记与编辑表单；版本管理页签在上游是写死的演示数据。
+  - 资产：卡片列表加左侧三棵分类树（业务分类、主题域、数仓分层，来自建模域）；七种资产类型（数据库表、外部 API、GIS、矢量、视频、Excel、文件）；表类型资产的详情页签是字段、预览、质量、概览，血缘页签在上游被注释掉。
+  - 数据查询：页面把 SQL 交给 `executeSqlQuery`；服务端拒绝多语句、要求 select 前缀、去掉字符串字面量后整词禁用写关键字，按页查询。
+  - 质量：任务 → 稽查对象（数据源与表）→ 评测规则；执行由独立服务以纯 JDBC 完成，每条规则一条核对 SQL（`totalCount`、`errorCount`）与一条明细 SQL，结果行写 `dpp_evaluate_log`，错误行写进 MongoDB 的集合 `quality_error_data`；手动执行与定时都经 DolphinScheduler 的 HTTP 任务回调；问题数据的「修复」会直接改写源业务表。质量控制器只有三个端点带权限注解。
+  - 血缘：Neo4j 里只有表节点与任务节点、`TABLE_TO_TASK` 与 `TASK_TO_TABLE` 两种关系，查询是一跳的上游与下游，节点按「数据源主机端口加全限定表名」标识，没有字段级血缘。
+- 对照目标锚定 qData 1.6.11；上游 v2.0.0 的信息性差分见「增量待办」。
+- 批次基线：激活后的批次单所在的提交（切片 1 之前的 HEAD）；审计者按 `git diff <批次基线>..HEAD` 审全部切片。
+
+## Goals
+
+- M7-WI28：质量明细（MongoDB 的 `quality_error_data`）与血缘（Neo4j）的 PostgreSQL 替代原型在隔离 PostgreSQL 上验证——表形状、访问路径、数据量与耗时写进分析记录。
+- M7-WI29：采集任务（新增、采集范围、立即采集、实例与日志）、结构化元数据（最新与定版、详情、手工登记与编辑、版本记录）、资产目录（从发现的表登记资产、字段、详情、数据预览）、数据查询、血缘的存储与查询接口。
+- M7-WI27：质量任务（列表、新增向导的稽查对象与七类规则、执行一次、实例）、质量任务日志（每次运行的核对结果、问题数据、抽查、备注与忽略）。
+- 每个切片自检后本地提交；批次末本单的验证键各跑一次、一次独立审计、一次推送。
+
+## Non-Goals
+
+- 不迁（没有菜单入口或在 1.6.11 里不可达）：数据发现（`da_discovery_*` 四张表）、数据分类 / 分级 / 脱敏 / 白名单页面、资产稽查（`da_asset_audit_*` 三张表，没有任何调用方）、操作申请、`mc_domain` 字典、`mc_table_column_rel_log`（没有写入方）、前端指向不存在端点的 `/da/term*` 与 `/da/apply` 接口文件。
+- 不迁（随别的域或后续批次）：非表资产的六种登记表单及其表（外部 API、GIS、矢量、视频、Excel、文件）、资产导入导出、调度引擎与周期（Quartz / DolphinScheduler）、上线 / 下线开关、回调端点 `mc/taskExecutor`、`mc_task_scheduler`、第八类规则 `COMPOSITE_UNIQUENESS_VALIDATION`（向导里没有）、采集与质量日志文件的下载。
+- 不做：问题数据「修复」对源业务表的写回；预览与查询的敏感脱敏；物化成功的表自动登记为资产；SQL 编辑器组件（本批用多行文本框）；逐项台账（WI42 在本域优化阶段生成并结清）；更换对照基线。
+
+## 批次决定
+
+已由所有者确认：批次 B 的组成与受保护面（2026-12-17 重设计 §6 与路线图 Batches 节）；对照目标锚定 1.6.11。
+
+待所有者决定（都带默认值；答复后由协调者写进本节与 Execution，执行者按最新答复做）：
+
+1. 删除（受保护区域「数据删除」，开始前要所有者批准）：采集任务、元数据表、资产、质量任务的删除。默认不做——本批不提供这些记录的删除入口，批准后作为追加切片写进 Phase 4（逻辑删除加引用保护，与批次 A 相同），不批准则留给本域的优化阶段。
+2. 血缘的交付口径（页签在上游不可达，来源是研发 / 集成任务）：默认交付存储、登记契约、查询接口与原型验证（M7-WI28、M7-WI29 的「血缘」按此口径勾选），页签随 M5 的第一个来源一起接入。
+3. 域内可达但不在重设计表里的能力：敏感等级（菜单 2343，资产字段与元数据治理页在用）、资产标签与标签类目（菜单 2770、2763）、来源系统（菜单 2738）、审计规则库（质量向导的规则下拉）。默认不在本批——这些表单字段与下拉在本批省略，留到本域优化阶段或所属域（基础管理）立项时定范围。
+4. 问题数据「修复」（改写源业务表）：默认不做，只保留备注与忽略。
+
+协调者定下的做法（执行者按此做，偏离先写进本节的 Execution 记录）：
+
+- 包与依赖：新业务包 `tech.wdata.metadata`、`tech.wdata.asset`、`tech.wdata.quality`，端点基址分别是 `/wdata/metadata`、`/wdata/assets`（数据查询在它名下）、`/wdata/quality`。依赖方向 `quality` → `asset` → `metadata`，三者都可用 `project`、`security` 与 `datasource` 的公开服务面；`asset` 与 `quality` 可 import `modeling` 的公开只读服务面（业务分类、主题域、数仓分层、数据元与代码表的查询），不写建模域的表；其他业务包不 import 这三个包。`ModuleBoundaryTest` 扩到新包。
+- 表：沿用 qData 表名并加 `tenant_id` 与审计列；Liquibase 变更集 `017` 起只追加，每个切片至多一个变更集文件，登记进 `/services/wdata-server/src/main/resources/db/changelog.xml`。新增两张 w-data 自己的表：`dpp_evaluate_error_data`（替代 MongoDB 集合）与 `lineage_edge`（血缘，qData 没有对应的关系表）。不迁的列在 Execution 的决定记录里逐表写明——没有表单来源、或只服务于调度与非本批能力的列不迁，其中包括带非空约束的来源系统编号与名称、优先级、Worker 组、重试与周期。两个原型用例只在隔离库里建表，两张新表随切片 10 与切片 13 的变更集登记。
+- 租户、项目与授权：采集任务、元数据、资产、质量任务按租户管理，不带项目列。凡要读目标数据源的请求——采集、登记资产时发现表与字段、预览、数据查询、质量执行、抽查——都带当前项目，经数据源域的同一套判定（平台 `da:dataSource:query`、项目成员身份与项目角色、有效的项目关联），与元数据发现相同，不放宽。登记资产时自动写一条与当前项目的关联（`da_asset_project_rel`）。异步运行（采集、质量执行）不带用户的访问令牌，数据源域为此提供不带调用者的内部方法（发现与 `select` 各一个，不是 HTTP 端点），判定集合恰好是「数据源启用，且仍分配给实例行上记录的项目」，没有别的放宽。
+- 只读查询入口（受保护区域「外部集成」，证据在批次内产出）：数据源域新增公开方法 `select(调用者, 项目, 数据源, 语句, 最大行数)`，是本批唯一读取目标数据的入口，预览、数据查询、质量核对与抽查都经它。约定：
+  - 授权与发现类方法逐条相同（平台 `da:dataSource:query`、项目成员身份与项目角色、有效的项目关联）。数据范围由登记账号的权限决定：元数据发现只露出数据源登记的 schema 或库，而语句能读到该账号有权限的其他对象——PostgreSQL 把会话的搜索路径设为登记的 schema，Doris 只能访问登记的库；域文档写明这一差别，并提示用于查询与核对的数据源应登记权限合适的账号。
+  - 语句规则在数据源域内执行，调用方不能绕过：恰一条语句（去掉注释后分号只能出现在末尾或没有）；首个关键字是 `SELECT` 或 `WITH`；去掉字符串字面量与注释后整词禁用 `INSERT`、`UPDATE`、`DELETE`、`MERGE`、`CREATE`、`ALTER`、`DROP`、`TRUNCATE`、`GRANT`、`REVOKE`、`CALL`、`COPY`、`EXECUTE`、`EXEC`、`INTO`、`LOCK`、`SET`，比对不区分大小写；语句长度不超过 20000 个字符。
+  - 执行方式：把语句包成子查询并加行数上限（形如 `SELECT * FROM (…)` 加 `LIMIT 最大行数 + 1`），包不进去的语句在数据库里就是语法错误；以 `WITH` 开头的语句能否被包裹由切片 1 在真实 Doris 上实测，不能时不包裹执行，改用驱动或会话的行数上限，截断的判定方式随之写进域文档。`select` 走自己的执行路径，不复用元数据发现的连接参数（那里的套接字与语句超时是 5 秒）：语句超时默认 30 秒——PostgreSQL 只读事务加语句超时，Doris 会话查询超时——套接字超时大于语句超时。行数上限由调用方给出、不超过 1000；单个值超过 1 MB 时置空并标记；累计结果超过 8 MB 时停止读取并标记截断。
+  - 结果三种：已完成（列名、列类型、行、是否截断）；被拒绝（违反语句规则或数据库返回错误——固定文案，最多带数据库错误代码，不带驱动原文、不回显语句）；结果未知（驱动报告超时，或语句发出后连接中断）——只读语句没有副作用，调用方按失败处理，不自动重发。
+  - 数据源域不保存、不记录语句原文；错误信息与日志里不出现凭据。
+  - 服务内部生成的语句（预览、核对、明细、抽查）只使用经元数据发现取得的标识符并按方言加引号。规则的过滤条件是用户输入的 WHERE 片段，它不是语句，按片段规则单独校验：去掉字符串字面量与注释后不含分号、括号配对、长度不超过 2000 个字符、整词不出现语句规则里的禁用词与 `UNION`、`INTERSECT`、`EXCEPT`、`SELECT`、`WITH`、`FROM`、`FOR`（即不允许子查询与集合运算）；片段放进被包裹的 SELECT 里，不是布尔表达式时由数据库拒绝。
+- 采集：采集任务的表单是名称、数据源（当前项目内可发现的数据源）、采集范围（整个数据源或自定义 schema 列表）、负责人、描述；「立即采集」在业务服务进程内异步执行，同一任务同时只跑一个实例（数据库层面的约束保证，重复触发返回 409）。异步执行不带用户的访问令牌：触发请求在鉴权通过后写实例行，并把触发人与当前项目记在实例行上（w-data 新增的两列）；异步任务只认这一条实例行，读目标数据源前经数据源域确认该数据源仍分配给该项目且启用，否则实例落定为失败；运行期间撤销触发人的权限不中断已在进行的运行。实例状态沿用 1 运行中、2 失败、9 成功，新增 3 已中断（进程重启后遗留的「运行中」行在下一次查看或执行时落定，不自动重跑）。采集逐库比对：新表记版本 1；表注释或字段有变化的，表与变化的字段各加一个版本并写版本日志（`mc_table_log` 带产生它的实例编号；`mc_column_log` 沿用 qData 的形状不带实例编号，靠表编号与版本对应到同一次运行）；消失的表与字段按本仓库惯例做逻辑删除并记一行「删除」日志；已定版的表同样被更新，「定版」只是当前行上的状态。
+- 结构化元数据：最新元数据页列出未定版与已定版的表（库树筛选、名称检索、状态开关即定版与取消定版、未定版可编辑）；「处理」是手工登记与编辑的抽屉（基本信息、技术信息、业务信息三组字段）；详情页签是基本信息、字段列表、治理信息（本批只有关联数据元）、版本记录（来自 `mc_table_log` 的真实记录，替代上游的演示数据）；定版元数据页是只读列表加版本号。
+- 资产：只做表类型资产。注册入口是选数据源 → schema → 表（实时发现）后批量登记，表单字段为资产名称、类目（建模域的简单类目）、所属数仓分层、业务分类、数据分域、主题域、表类型、描述；每张表生成一个资产与一份字段快照（登记时取一次行数，统计失败留空）。详情页签是概览、字段（可编辑中文名、描述、是否必填、主键、关联数据元）、预览（前 100 行）、质量（切片 14）、血缘（按待所有者决定第 2 项）。
+- 数据查询：左侧是当前项目内可发现的数据源 → schema → 表 → 字段的树，点节点把名字插进多行文本框；执行经只读查询入口（最多 1000 行），结果表格在已取回的行上分页，导出 CSV 由前端生成。
+- 血缘：`lineage_edge` 一行表示「某任务读取来源表、写入目标表」，节点标识沿用 qData 的「数据源主机端口加全限定表名」，行上带来源表与目标表的显示属性快照（数据源名称与类型、库名、schema、表名）和任务的编码、名称、类型（沿用 qData 的取值：1 离线集成、2 实时、3 数据开发、4 作业）；任务的最近运行状态本批不存，将来由任务域在查询时补充。登记契约是服务接口（供任务域调用，没有 HTTP 入口）；查询接口按资产的数据源与表返回一跳的上游与下游（任务与表）。本批没有真实的登记方，接口与契约用隔离 PostgreSQL 上的合成边验证。
+- 质量：任务（名称、类目、负责人、描述）→ 稽查对象（数据源、schema、表，经当前项目发现）→ 评测规则。七类规则沿用 qData 前端注册表的键与表单字段，规则名称与编码由用户填写（规则库不在本批）：
+  - `DECIMAL_PRECISION_VALIDATION` 小数位数（`scale`、`skipInteger`、`ignoreNullValue`）、`CHARACTER_VALIDATION` 字符校验（正则或允许字符集）、`LENGTH_VALIDATION` 长度范围、`NUMERIC_RANGE_VALIDATION` 数值范围（含是否含边界）、`ENUM_VALIDATION` 枚举（忽略大小写）、`GROUP_FIELD_COMPLETENESS` 组合字段完整性（全部非空，或全部为空 / 全部非空）、`TIME_ORDER_VALIDATION` 时间顺序（若干条「左字段 比较 右字段」）。
+  - 核对语句：`SELECT 总数, SUM(CASE WHEN 错误条件 THEN 1 ELSE 0 END) FROM 表 WHERE 过滤条件`；明细语句取满足错误条件的前 1000 行。表达式按数据源类型生成（PostgreSQL 与 Doris 各一份），忽略空值的语义与其他规则相同（忽略时空值不算错误，不忽略时空值算错误）。
+  - 「执行一次」在进程内异步执行，同一任务同时只跑一次（约束保证，重复触发 409）；异步执行的授权上下文与采集相同——触发请求在鉴权通过后写运行记录，并把触发人与当前项目记在该行上（w-data 新增的两列），异步任务读目标数据源前经数据源域确认该数据源仍分配给该项目且启用。每次运行写一行 `dpp_quality_log`（成功标志沿用 0 成功、1 失败、2 运行中，新增 3 已中断，含义与采集实例相同；问题数据数是各规则问题数之和），每条规则写一行 `dpp_evaluate_log`（总数、问题数、核对时间、规则快照），错误行写 `dpp_evaluate_error_data`（行数据存 JSONB，带备注与忽略标记、修改前快照）。
+  - 质量任务日志页：运行列表、详情里每条规则的核对结果、问题数据（分页）、抽查（问题数据与正常数据的 SQL 预览）、备注与忽略。
+- 菜单与权限：「数据资产」下新增资产地图（`/asset/catalog`）、数据查询（`/asset/query`）、「数据质量」及数据质量任务（`/asset/quality/task`）、质量任务日志（`/asset/quality/log`）；新增一级菜单「数据治理」及「元数据管理」下的采集任务（`/governance/collection/task`）、采集实例（`/governance/collection/instance`）、最新元数据（`/governance/metadata/latest`）、定版元数据（`/governance/metadata/released`）。权限串沿用 qData 的原文：资产 `da:asset:list`、`query`、`add`、`edit`，字段 `da:assetColumn:list`、`query`、`edit`，数据查询 `da:dataQuery:list`，质量任务 `da:qualityTask:index`、`add`、`edit`、`info`、`once`，质量日志 `da:qualityLog:index`、`edit`，采集任务 `mc:task:structured:list`、`query`、`add`、`edit`，采集实例 `mc:instance:structured:list`、`mc:instance:structured:log:view`，最新元数据 `mc:metadata:table:list`、`query`、`add`、`edit`、`detail`，定版元数据 `md:released:structured:table:list`、`detail`；种子没有权限串的菜单与抽查（`da:qualityLog:spotCheck`）是 w-data 按同一命名风格新登记的。种子里两处前缀不一致的按钮权限串按所在菜单的前缀处理：字段删除按钮 `da:assetColumn:assetcolumn:remove`（本批没有删除入口，不登记）、质量日志详情按钮 `dp:qualityLog:edit`（登记为 `da:qualityLog:edit`），差异记进能力清单。qData 模块里没有方法级注解的端点，w-data 一律按上面的权限串在后端校验。菜单编号从 `900000000000000090` 起，种子写在 Admin 覆盖层的 `db/changelog/wdata/governance-menu.sql`，登记进 `db.changelog-wdata-postgresql.yaml`；菜单需要显式授予平台角色。
+
+## Task Route
+
+- Type: `app-layer design change`（三个新业务域的行为）+ `architecture change`（新业务包、跨包依赖、只读查询入口、两个存储替代）+ `implementation-only change`（各切片）
+- Owner Docs: 新建 docs/design/metadata-management.md（切片 3 建档）、docs/design/asset-management.md（切片 7 建档）、docs/design/quality-management.md（切片 11 建档），之后每个切片更新对应段落；`docs/design/datasource-management.md`（只读查询入口写进「供其他域借用的发现能力」）；同步 `docs/architecture/module-boundaries.md`、`docs/architecture/integration-and-transaction-patterns.md`（只读查询的结果分类、进程内异步执行与单飞约束）、`docs/architecture/system-architecture.md`（两个存储替代的定案）、`docs/architecture/system-baseline.md`、`docs/design/domain-design-guidelines.md`、`docs/design/app-overview.md`、`docs/design/feature-inventory.md`、`docs/design/roles-and-permissions.md`、`docs/context/codebase-map.md`、`docs/context/project-context.md`（新验证键）
+- Skill Selection Basis: 切片实现遵循 `docs/guides/coding-conventions.md`；提交遵循 nop-git 技能的消息格式（切片提交不带 `AGE-Plan` 尾注）
+
+## Infrastructure And Config Prereqs
+
+批内长驻的开发环境由执行者用隔离运行器按需建立，只用隔离容器与合成数据；真实 PostgreSQL 与 Doris 上的契约用例自建自清（Doris 用运行器给的 `WDATA_E2E_DORIS_WRITER_*` 账号与一次性库），凭据只经环境注入。自检（L0）命令：
+
+- 后端纯单测：`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test -Dtest='<类名模式>'`
+- 后端需要 PostgreSQL 或 Doris 的用例：`bash /scripts/isolated-doris-stack.sh --backend-tests '<类名模式>'`（不超过 80 个字符）
+- 运行器改动：`bash /scripts/test-isolated-doris-stack.sh`
+- 前端：`cd apps/web && pnpm typecheck && pnpm lint && pnpm exec vitest run <本片的测试文件>`；提交前 `pnpm fmt:check`
+
+批次末验证键（L1，各跑一次，结果写进本单 Verification）：
+
+| 键 | 命令 |
+| --- | --- |
+| `web` | `cd apps/web && pnpm check` |
+| `runner` | `bash /scripts/test-isolated-doris-stack.sh` |
+| `backend` | `bash /scripts/isolated-doris-stack.sh --backend`（隔离库 `mvn verify` 加 Doris 真实用例；本批新增的 PG 与 Doris 契约用例按环境启用，在 `mvn verify` 里运行，不再单独派发） |
+| `migration` | `bash /scripts/verify-datasource-liquibase.sh`（仍然从头全量应用变更日志并做备份恢复演练，截断点随最新变更集前移） |
+| `admin` | 按 `docs/guides/runtime-environment.md` 重放覆盖层到新的空目录并以 JDK 21 执行 `mvn -pl :continew-server -am -Pfat-jar verify`；运行器经 `WDATA_ADMIN_JAR` 指向新包 |
+| `browser` | `WDATA_E2E_BROWSER=<浏览器> WDATA_ADMIN_JAR=<admin 键构建的包> bash /scripts/isolated-doris-stack.sh bash -c 'node scripts/verify-datasource-association.mjs && cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'` |
+| `modeling-browser` | `WDATA_E2E_BROWSER=<浏览器> WDATA_ADMIN_JAR=<admin 键构建的包> bash /scripts/isolated-doris-stack.sh bash -c 'cd apps/web && pnpm exec playwright test -c playwright.modeling.config.ts'` |
+| `governance-browser` | `WDATA_E2E_BROWSER=<浏览器> WDATA_ADMIN_JAR=<admin 键构建的包> bash /scripts/isolated-doris-stack.sh bash -c 'cd apps/web && pnpm exec playwright test -c playwright.governance.config.ts'`（切片 15 新增的套件并登记为运行器的放行命令；同样须经 `WDATA_ADMIN_JAR` 指向 `admin` 键构建的包） |
+| `ledger` | `fnm exec --using=22 node scripts/qdata-reference/ledger.mjs --check --domain modeling && fnm exec --using=22 node scripts/qdata-reference/ledger.mjs --check --domain datasource && fnm exec --using=22 node scripts/qdata-reference/anchors.mjs --check --domain modeling && fnm exec --using=22 node scripts/qdata-reference/anchors.mjs --check --domain datasource`（设 `QDATA_SNAPSHOT_DIR`；本批不建治理域台账，WI42 在优化阶段生成） |
+| `docs` | `fnm exec --using=22 node tools/check-doc-timeliness.mjs`、`fnm exec --using=22 node tools/check-doc-references.mjs`（带 `AGE_ALLOW_LINE_REFS=1`；`AGE_ACTIVE_DOC_FILES` 点名本单、路线图与交付时改动的其他 `docs/` 文档）、`fnm exec --using=22 node tools/plan-status.mjs --roadmap docs/roadmaps/qdata-migration-roadmap.md`、临时索引下的 `fnm exec --using=22 node tools/check-docs-garbled.mjs --blocking` |
+
+对照来源：菜单与权限见上面的菜单种子；端点在 qData 控制器 `mc/task`、`mc/table`、`mc/db`、`mc/column`（元数据模块没有方法级权限注解）、`da/asset`、`da/assetColumn`、`da/dataSource` 的 `executeSqlQuery`、`dpp/qualityTask`、`dpp/qualityTaskEvaluate`、`dpp/qualityLog`、`dpp/evaluateLog`；页面在 qdata-ui/src/views 下的 `mc/task/structured`、`mc/instance/structured`、`meta/unreleased/structured/table`、`meta/released/structured`、`da/asset`、`da/dataQuery`、`da/quality/qualityTask`（规则注册表是规则组件目录下的 registry.js）、`da/quality/qualityTaskLog`；规则表达式在 qdata-service-quality 的 `QualityFragSql` 与 `ComponentItem`；血缘在 qdata-framework 的 `qdata-neo4j`。每个切片提交时在能力清单（切片 3 新建 docs/references/qdata-1.6.11/capabilities/quality-governance.md）增加自己的行（菜单或页面 → 实现位置 → 测试），并更新域文档的对应段落。
+
+## Phase 1 — 只读查询入口与替代原型（M7-WI28）
+
+Targets: `/services/wdata-server` 的 `tech.wdata.datasource`、`/scripts/isolated-doris-stack.mjs`、`docs/design/datasource-management.md`、`docs/architecture/integration-and-transaction-patterns.md`、`docs/architecture/system-architecture.md`
+Skill: `none`
+
+- [ ] Add: 切片 1 — 只读查询入口。按「批次决定」的约定实现 `DatasourceService.select`（语句规则、过滤片段规则、自己的执行路径与超时、行数与大小上限）与两个连接器的执行策略；契约用例——真实 PostgreSQL 与真实 Doris 上各一组：普通查询、带排序与限制的查询、以 `WITH` 开头的查询（Doris 上能否被包裹的实测结论写进域文档）；拒绝多语句、写关键字、`SELECT … INTO`、带写语句的公共表表达式、注释与字符串里的关键字不误伤；过滤片段的拒绝用例（分号、集合运算、子查询、括号不配对）；行数上限、累计大小与截断标记；超过语句超时的查询落「被拒绝」或「结果未知」，且不被元数据发现那条路径的 5 秒超时提前截断；错误信息里没有语句回显、驱动原文与凭据；调用方不在项目里或缺平台权限时 403 / 404 与发现类方法一致。契约写进两份文档。
+  自检：两类后端自检。
+- [ ] Add: 切片 2 — PostgreSQL 替代原型（M7-WI28）。隔离 PostgreSQL 上两组验证用例与分析记录 docs/analysis/2026-12-18-1500-quality-detail-and-lineage-postgres-prototype.md：质量明细——`dpp_evaluate_error_data` 的表形状（JSONB 行数据、按核对记录分页的索引），一次运行 10 万行问题数据的写入、按核对记录分页、按行数据里的字段值筛选、单行更新（备注与忽略）；血缘——`lineage_edge` 的表形状与唯一约束，登记 1 万条边，一跳上游与下游查询，环上的多跳查询（递归查询加深度上限，不发散）。记录数据量、语句与耗时，结论写进 `docs/architecture/system-architecture.md` 的决定行（MongoDB 与 Neo4j 由 PostgreSQL 替代）。两组用例只在隔离库里建表；两张新表的形状由本片定下，随切片 10（`lineage_edge`，变更集 `020`）与切片 13（`dpp_evaluate_error_data`，变更集 `022`）登记进变更日志。
+  自检：`bash /scripts/isolated-doris-stack.sh --backend-tests '<两个原型用例类>'`。
+
+## Phase 2 — 元数据采集与结构化元数据（M7-WI29）
+
+Targets: `/services/wdata-server` 的 `tech.wdata.metadata`、Admin 覆盖层、`apps/web`
+Skill: `none`
+
+- [ ] Add: 切片 3 — 采集任务。迁移 `017`（`mc_task`、`mc_task_scope`、`mc_task_instance`、`mc_task_instance_log`、`mc_db`）：采集任务列表、新增与修改抽屉、详情（基本信息、实例列表、日志对话框）、「立即采集」（本片只落库记录：发现 schema 与库并写入 `mc_db`）、采集实例页；菜单种子；域文档 docs/design/metadata-management.md 建档（范围、配置与权限）；能力清单建档；`ModuleBoundaryTest` 扩到 `tech.wdata.metadata`；前端 API 客户端与路由。
+  自检：两类后端自检加前端自检。
+- [ ] Add: 切片 4 — 采集落库与比对。迁移 `018`（`mc_table`、`mc_column`、`mc_table_log`、`mc_column_log`）；「立即采集」逐库比对（新增、变更、消失的表与字段，版本与日志按「批次决定」），实例的成功数、失败数与新增 / 修改 / 删除计数；真实 PostgreSQL 与 Doris 上各一个采集用例（两次采集之间改一张表）。
+  自检：两类后端自检。
+- [ ] Add: 切片 5 — 最新元数据页。库树筛选、名称检索、分页列表、定版与取消定版的开关；「处理」抽屉（手工登记与编辑，已定版不可编辑）；菜单种子。
+  自检：两类后端自检加前端自检。
+- [ ] Add: 切片 6 — 元数据详情与定版元数据。详情页签（基本信息、字段列表、治理信息里的关联数据元、版本记录）；定版元数据页（只读列表加版本号）；菜单种子。
+  自检：两类后端自检加前端自检。
+
+## Phase 3 — 资产目录、数据查询与血缘（M7-WI29）
+
+Targets: `/services/wdata-server` 的 `tech.wdata.asset`、Admin 覆盖层、`apps/web`
+Skill: `none`
+
+- [ ] Add: 切片 7 — 资产注册与列表。迁移 `019`（`da_asset`、`da_asset_column`、`da_asset_project_rel`）：注册对话框（选数据源 → schema → 表，表单字段按「批次决定」）与批量登记、资产地图（左侧分类树、类型与名称与状态筛选、卡片）；菜单种子；域文档 docs/design/asset-management.md 建档；`ModuleBoundaryTest` 扩到 `tech.wdata.asset`。
+  自检：两类后端自检加前端自检。
+- [ ] Add: 切片 8 — 资产详情（概览与字段）。概览页签（基本信息、数据源与表、行数与字段数）、字段页签（列表与编辑）。
+  自检：两类后端自检加前端自检。
+- [ ] Add: 切片 9 — 数据预览与数据查询。资产详情的预览页签（前 100 行，经只读查询入口）；数据查询页（树、多行文本框、执行、结果表格、导出）；真实 PostgreSQL 与 Doris 上的预览与查询用例；菜单种子。
+  自检：两类后端自检加前端自检。
+- [ ] Add: 切片 10 — 血缘存储与查询。迁移 `020`（`lineage_edge`，形状取自切片 2）；登记契约（服务接口）与上下游查询接口；按「待所有者决定」第 2 项决定是否带资产详情的血缘页签。
+  自检：两类后端自检。
+
+## Phase 4 — 质量（M7-WI27）
+
+Targets: `/services/wdata-server` 的 `tech.wdata.quality`、Admin 覆盖层、`apps/web`
+Skill: `none`
+
+- [ ] Add: 切片 11 — 质量任务、稽查对象与列表。迁移 `021`（`dpp_quality_task`、`dpp_quality_task_obj`、`dpp_quality_task_evaluate`）：质量任务列表、新增向导的前两步（基本信息与稽查对象、规则列表骨架）、修改、详情；菜单种子；域文档 docs/design/quality-management.md 建档；`ModuleBoundaryTest` 扩到 `tech.wdata.quality`。
+  自检：两类后端自检加前端自检。
+- [ ] Add: 切片 12 — 规则向导与规则表达式。七类规则的表单、校验与规则列表的增改删；规则表达式按 PostgreSQL 与 Doris 各一份，语句生成的单元测试覆盖七类规则与忽略空值的两种取值。
+  自检：两类后端自检加前端自检。
+- [ ] Add: 切片 13 — 执行与日志。迁移 `022`（`dpp_quality_log`、`dpp_evaluate_log`、`dpp_evaluate_error_data`，最后一张的形状取自切片 2）：「执行一次」（进程内异步、单飞约束、重复触发 409、重启后遗留运行中行落定为已中断）、核对与明细语句、日志列表与详情；真实 PostgreSQL 与 Doris 上各一组用例（七类规则各一条，含不忽略空值时空值算错误、过滤条件、行数上限）；故障用例：某条规则出错时该规则记失败、其余规则照常，整次运行记失败。
+  自检：两类后端自检加前端自检。
+- [ ] Add: 切片 14 — 问题数据、抽查与资产质量页签。问题数据（分页、备注、忽略、修改前快照）、抽查（问题数据与正常数据的预览）；资产详情的质量页签（该资产最近的核对结果与「新建质量任务」入口）；菜单种子。
+  自检：两类后端自检加前端自检。
+
+## Phase 5 — 批次收尾
+
+Targets: `docs/`、`apps/web/e2e`、`/scripts/isolated-doris-stack.mjs`
+Skill: `none`
+
+- [ ] Add: 切片 15 — 治理浏览器套件与文档对齐。Playwright 套件（配置 apps/web/playwright.governance.config.ts，真实 Admin、业务服务、一次性 PostgreSQL 与 Doris）：有权限的管理员看得到菜单并走通 采集任务 → 立即采集 → 最新元数据 → 注册资产 → 预览与数据查询 → 质量任务（若干类规则）→ 执行 → 日志与问题数据 的主流程；不在项目里的操作员与访客的权限边界。能力清单补齐本批全部行（不迁的项也列出并写明原因）；域文档与各跨域文档对齐；运行器放行该套件。
+  自检：`bash /scripts/isolated-doris-stack.sh bash -c 'cd apps/web && pnpm exec playwright test -c playwright.governance.config.ts'`（须设 `WDATA_ADMIN_JAR`）、前端自检、文档门禁。
+  - 留给批次末：各验证键各跑一次并写进 Verification；独立审计者与执行者及评审者都不同。
+
+Exit Criteria:
+
+- [ ] 全部切片本地提交，每片的勾选处有三行小结（做了什么、自检命令与退出码、留给下一片的事）。
+- [ ] 上述验证键各跑一次并把结果写进 Verification；失败按新提交返修，不回滚切片。
+- [ ] 域文档、能力清单对齐，或写明「无需更新」的原因。
+
+## Execution
+
+- 协调者记录（2026-12-18，立项）：「待所有者决定」的四项在派发草案评审时向所有者提出，没有得到答复，按各项写明的默认值推进——删除不做、血缘只交付存储 / 登记契约 / 查询接口、域内其余四项能力不在本批、问题数据不改写源表。所有者在批次关闭前作出答复时，由协调者写进「批次决定」；批准删除时作为追加切片写进 Phase 4。
+- Executor: s-batchB-exec-01
+- 协调者派发说明（2026-12-18）：执行者从切片 1 起按序做完全部切片，每片自检后本地提交并勾选；切片 15 完成后停下，批次末的验证键、独立审计与推送由协调者负责。
+
+## Draft Review Record
+
+- dispatch review #review-batchB-2026-12-18-1210-2026-12-18-1210-governance-feature-batch-plan-1-99185b3f to s-batchB-review-01
+- 2026-12-18：iteration 1，共识 reject #review-batchB-2026-12-18-1210-2026-12-18-1210-governance-feature-batch-plan-1-99185b3f
+- 评审意见的处置（协调者）：两条 P1——`dpp_evaluate_error_data` 没有变更集登记它（改为随切片 13 的变更集 `022` 登记，原型只在隔离库建表）、过滤片段按语句规则校验自相矛盾且禁用词漏了集合运算（片段改为单独的规则：不含分号、括号配对、长度上限、禁用词加 `UNION`、`INTERSECT`、`EXCEPT`、`SELECT`、`WITH`、`FROM`、`FOR`）；六条 P2——只读查询沿用元数据发现的 5 秒超时（改为自己的执行路径）、没有累计结果大小上限（加 8 MB）、Doris 上公共表表达式能否被包裹没有实测（切片 1 实测并给出退路）、`mc_column_log` 没有实例编号列（改为只由表日志带实例编号）、非空约束列没有表单来源（列为不迁并逐表记录）、异步执行没有写明授权上下文（触发人与项目记在实例行上，运行前经数据源域复核关联）；四条 P3——两处前缀不一致的按钮权限串、「已中断」的取值（新增 3）、血缘行携带的属性、PostgreSQL 查询的数据范围，都已写进「批次决定」。
+- dispatch review #review-batchB-2026-12-18-1210-2026-12-18-1210-governance-feature-batch-plan-2-aae08fe8 to s-batchB-review-01
+- 2026-12-18：iteration 2，共识 pass #review-batchB-2026-12-18-1210-2026-12-18-1210-governance-feature-batch-plan-2-aae08fe8
+- 第 2 轮是同一评审者对改动行的窄范围复核：十二条意见全部确认已解决；留下一条不阻断的提醒——异步运行不带访问令牌，而发现与 `select` 都要调用者，需要不带调用者的内部方法——已在「批次决定」的授权一条写明其判定集合。
+
+## Closure Findings
+
+## Verification
+
+## Closure
+
+## Deferred But Adjudicated
+
+## 增量待办
+
+上游 v2.0.0 相对 1.6.11 在治理域的变化，立项时由信息性差分得出，只作信息；涉及本批能力的在批次内看一眼，其余留到优化阶段或所有者决定换基线时处理。
+
+- 差分口径：v2.0.0 为标签对应的提交 `bb79a0c1ba47787e2ec15b1581349322374c4cbc`，对两个提交的 tree 做只读比较（只比路径与对象编号，不取文件内容）；报告由协调者会话留存，不进仓库。
+- 元数据采集模块基本没变：控制器 13 → 13，8 个文件有改动；前端 `mc` 与 `meta` 目录多是文件改名（如 `BaseInfo.vue` 改为 `baseInfo.vue`），新增 `CollectionSourceCell.vue` 与 `tableColumns.js`。
+- 质量任务：`DppQualityTaskController`、`DppQualityTaskEvaluateController`、`DppQualityLogController`、`DppEvaluateLogController` 有改动，`DppQualityTaskObjController` 被删除；前端新增任务详情页的四个文件（index、info、inspectionObject、inspectionRule），七个规则组件都有改动。
+- 资产模块控制器 23 → 28，新增资产集市（`DaAssetMartController` 及申请、类目）与术语（`AssetColumnTermController`、`DaTermCatController`）；前端删除了血缘页签的两个组件与 `assetDetail.vue`、Excel 与视频登记表单，数据查询页面重做。
+- 治理模块控制器 11 → 7，数据分级与白名单的控制器被删除。
+- 对本批的影响：不改变对照基线，切片照常。上游删除血缘页签组件、Excel 与视频登记、数据分级与白名单，与本批的不迁清单方向一致；质量任务详情页、数据查询的重做、资产集市与术语留到优化阶段或所有者决定换基线时处理。
