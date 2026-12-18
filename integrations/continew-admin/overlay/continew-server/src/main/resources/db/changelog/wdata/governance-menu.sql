@@ -19,3 +19,14 @@ VALUES
 
 UPDATE sys_menu SET redirect='/governance/collection/task' WHERE id=900000000000000090 AND redirect IS NULL;
 UPDATE sys_menu SET redirect='/governance/collection/task' WHERE id=900000000000000091 AND redirect IS NULL;
+
+-- changeset wdata:governance-menu-002
+-- Batch B slice 5: latest structured metadata (qData menu 2727 with buttons 2745-2749; the remove
+-- button is not seeded because this batch ships no delete entry; the C menu itself carries list).
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000100,'最新元数据',900000000000000091,2,'/governance/metadata/latest','GovernanceMetadataLatest',NULL,NULL,'table',false,false,false,'mc:metadata:table:list',3,1,1,NOW()),
+(900000000000000101,'最新元数据查询',900000000000000100,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'mc:metadata:table:query',1,1,1,NOW()),
+(900000000000000102,'最新元数据新增',900000000000000100,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'mc:metadata:table:add',2,1,1,NOW()),
+(900000000000000103,'最新元数据修改',900000000000000100,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'mc:metadata:table:edit',3,1,1,NOW()),
+(900000000000000104,'最新元数据详情',900000000000000100,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'mc:metadata:table:detail',4,1,1,NOW());

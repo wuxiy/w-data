@@ -50,6 +50,7 @@ import { Route as mainappTenantPackageRouteRouteImport } from './routes/(main)/(
 import { Route as mainappUserMessageRouteRouteImport } from './routes/(main)/(app)/user/message/route'
 import { Route as mainappGovernanceCollectionInstanceRouteRouteImport } from './routes/(main)/(app)/governance/collection/instance/route'
 import { Route as mainappGovernanceCollectionTaskRouteRouteImport } from './routes/(main)/(app)/governance/collection/task/route'
+import { Route as mainappGovernanceMetadataLatestRouteRouteImport } from './routes/(main)/(app)/governance/metadata/latest/route'
 import { Route as mainappSystemSmsLogRouteRouteImport } from './routes/(main)/(app)/system/sms/log/route'
 
 const externalIndexRoute = externalIndexRouteImport.update({
@@ -277,6 +278,12 @@ const mainappGovernanceCollectionTaskRouteRoute =
     path: '/governance/collection/task',
     getParentRoute: () => mainappRouteRoute,
   } as any)
+const mainappGovernanceMetadataLatestRouteRoute =
+  mainappGovernanceMetadataLatestRouteRouteImport.update({
+    id: '/governance/metadata/latest',
+    path: '/governance/metadata/latest',
+    getParentRoute: () => mainappRouteRoute,
+  } as any)
 const mainappSystemSmsLogRouteRoute =
   mainappSystemSmsLogRouteRouteImport.update({
     id: '/system/sms/log',
@@ -325,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof mainappDashboardIndexRoute
   '/governance/collection/instance': typeof mainappGovernanceCollectionInstanceRouteRoute
   '/governance/collection/task': typeof mainappGovernanceCollectionTaskRouteRoute
+  '/governance/metadata/latest': typeof mainappGovernanceMetadataLatestRouteRoute
   '/system/sms/log': typeof mainappSystemSmsLogRouteRoute
 }
 export interface FileRoutesByTo {
@@ -368,6 +376,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof mainappDashboardIndexRoute
   '/governance/collection/instance': typeof mainappGovernanceCollectionInstanceRouteRoute
   '/governance/collection/task': typeof mainappGovernanceCollectionTaskRouteRoute
+  '/governance/metadata/latest': typeof mainappGovernanceMetadataLatestRouteRoute
   '/system/sms/log': typeof mainappSystemSmsLogRouteRoute
 }
 export interface FileRoutesById {
@@ -413,6 +422,7 @@ export interface FileRoutesById {
   '/(main)/(app)/dashboard/': typeof mainappDashboardIndexRoute
   '/(main)/(app)/governance/collection/instance': typeof mainappGovernanceCollectionInstanceRouteRoute
   '/(main)/(app)/governance/collection/task': typeof mainappGovernanceCollectionTaskRouteRoute
+  '/(main)/(app)/governance/metadata/latest': typeof mainappGovernanceMetadataLatestRouteRoute
   '/(main)/(app)/system/sms/log': typeof mainappSystemSmsLogRouteRoute
 }
 export interface FileRouteTypes {
@@ -458,6 +468,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/governance/collection/instance'
     | '/governance/collection/task'
+    | '/governance/metadata/latest'
     | '/system/sms/log'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -501,6 +512,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/governance/collection/instance'
     | '/governance/collection/task'
+    | '/governance/metadata/latest'
     | '/system/sms/log'
   id:
     | '__root__'
@@ -545,6 +557,7 @@ export interface FileRouteTypes {
     | '/(main)/(app)/dashboard/'
     | '/(main)/(app)/governance/collection/instance'
     | '/(main)/(app)/governance/collection/task'
+    | '/(main)/(app)/governance/metadata/latest'
     | '/(main)/(app)/system/sms/log'
   fileRoutesById: FileRoutesById
 }
@@ -845,6 +858,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof mainappGovernanceCollectionTaskRouteRouteImport
       parentRoute: typeof mainappRouteRoute
     }
+    '/(main)/(app)/governance/metadata/latest': {
+      id: '/(main)/(app)/governance/metadata/latest'
+      path: '/governance/metadata/latest'
+      fullPath: '/governance/metadata/latest'
+      preLoaderRoute: typeof mainappGovernanceMetadataLatestRouteRouteImport
+      parentRoute: typeof mainappRouteRoute
+    }
     '/(main)/(app)/system/sms/log': {
       id: '/(main)/(app)/system/sms/log'
       path: '/system/sms/log'
@@ -891,6 +911,7 @@ interface mainappRouteRouteChildren {
   mainappDashboardIndexRoute: typeof mainappDashboardIndexRoute
   mainappGovernanceCollectionInstanceRouteRoute: typeof mainappGovernanceCollectionInstanceRouteRoute
   mainappGovernanceCollectionTaskRouteRoute: typeof mainappGovernanceCollectionTaskRouteRoute
+  mainappGovernanceMetadataLatestRouteRoute: typeof mainappGovernanceMetadataLatestRouteRoute
   mainappSystemSmsLogRouteRoute: typeof mainappSystemSmsLogRouteRoute
 }
 
@@ -934,6 +955,8 @@ const mainappRouteRouteChildren: mainappRouteRouteChildren = {
     mainappGovernanceCollectionInstanceRouteRoute,
   mainappGovernanceCollectionTaskRouteRoute:
     mainappGovernanceCollectionTaskRouteRoute,
+  mainappGovernanceMetadataLatestRouteRoute:
+    mainappGovernanceMetadataLatestRouteRoute,
   mainappSystemSmsLogRouteRoute: mainappSystemSmsLogRouteRoute,
 }
 

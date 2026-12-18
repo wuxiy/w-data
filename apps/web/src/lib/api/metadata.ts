@@ -160,3 +160,73 @@ export function listInstanceLogs(instanceId: string, signal?: AbortSignal) {
     signal
   })
 }
+
+export type DbTreeRow = {
+  id: string
+  datasourceId: string
+  dbType: string
+  dbName: string
+  schemaName: string | null
+  status: string
+  version: number
+}
+
+export function listMetadataDbs(signal?: AbortSignal) {
+  return http.get<DbTreeRow[]>('/wdata/metadata/metadata-dbs', { ...metadataRequest, signal })
+}
+
+export type TableInfo = {
+  id: string
+  dbId: string
+  datasourceId: string
+  tableName: string
+  tableComment: string | null
+  dbName: string
+  schemaName: string | null
+  status: '0' | '1'
+  version: number
+  columnCount: number | null
+  description: string | null
+  remark: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+}
+
+export type TableQuery = {
+  page: number
+  size: number
+  dbId?: string
+  name?: string
+  status?: '0' | '1'
+  sort?: 'id,asc' | 'id,desc' | 'tableName,asc' | 'tableName,desc' | 'updateTime,desc'
+}
+
+export function listMetadataTables(query: TableQuery, signal?: AbortSignal) {
+  return http.get<Page<TableInfo>>('/wdata/metadata/metadata-tables', { ...metadataRequest, query, signal })
+}
+
+export type TableInput = {
+  dbId: string
+  tableName: string
+  tableComment: string | null
+  description: string | null
+  remark: string | null
+}
+
+export function registerMetadataTable(input: TableInput) {
+  return http.post<{ id: string }>('/wdata/metadata/metadata-tables', input, metadataRequest)
+}
+
+export function updateMetadataTable(id: string, input: TableInput) {
+  return http.put<void>(`/wdata/metadata/metadata-tables/${encodeURIComponent(id)}`, input, metadataRequest)
+}
+
+export function changeMetadataTableStatus(id: string, status: '0' | '1') {
+  return http.patch<void>(`/wdata/metadata/metadata-tables/${encodeURIComponent(id)}/status`, null, {
+    ...metadataRequest,
+    query: { status },
+    silent: true
+  })
+}

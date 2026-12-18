@@ -1,13 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  changeMetadataTableStatus,
   createCollectionTask,
   listCollectionInstances,
   listCollectionTasks,
   listDiscoverables,
   listInstanceLogs,
+  listMetadataDbs,
+  listMetadataTables,
+  registerMetadataTable,
   runCollectionTask,
-  updateCollectionTask
+  updateCollectionTask,
+  updateMetadataTable
 } from '@/lib/api/metadata'
 import { setForbiddenHandler } from '@/lib/http'
 
@@ -115,5 +120,48 @@ describe('metadata collection api requests', () => {
     setForbiddenHandler(handled)
     await expect(listDiscoverables('5')).rejects.toMatchObject({ status: 403, message: '没有操作权限' })
     expect(handled).not.toHaveBeenCalled()
+  })
+})
+
+describe('metadata structured api requests', () => {
+  it('requests the db tree and the table list with their filters', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => ok([]))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(listMetadataDbs()).resolves.toEqual([])
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/metadata/metadata-dbs')
+
+    await expect(
+      listMetadataTables({ page: 1, size: 10, dbId: '4', name: 'dwd', status: '0' })
+    ).resolves.toEqual([])
+    expect(String(fetch.mock.calls[1][0])).toBe(
+      '/wdata/metadata/metadata-tables?page=1&size=10&dbId=4&name=dwd&status=0'
+    )
+  })
+
+  it('sends the register and update requests with the form body', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => ok({ id: '3' }))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(
+      registerMetadataTable({ dbId: '4', tableName: 'dwd_x', tableComment: '注释', description: null, remark: null })
+    ).resolves.toEqual({ id: '3' })
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/metadata/metadata-tables')
+    expect(fetch.mock.calls[0][1]!.method).toBe('POST')
+
+    await expect(
+      updateMetadataTable('3', { dbId: '4', tableName: 'dwd_x', tableComment: null, description: null, remark: null })
+    ).resolves.toEqual({ id: '3' })
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/metadata/metadata-tables/3')
+    expect(fetch.mock.calls[1][1]!.method).toBe('PUT')
+  })
+
+  it('sends the publish toggle as a patch with the status query', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => ok(null))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(changeMetadataTableStatus('3', '1')).resolves.toBeNull()
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/metadata/metadata-tables/3/status?status=1')
+    expect(fetch.mock.calls[0][1]!.method).toBe('PATCH')
   })
 })
