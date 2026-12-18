@@ -142,3 +142,24 @@ export function previewAsset(id: string, projectId: string, signal?: AbortSignal
     { ...assetRequest, signal }
   )
 }
+
+export type QueryResult = {
+  outcome: 'COMPLETED' | 'REFUSED' | 'UNKNOWN'
+  columns: { name: string; type: string }[] | null
+  rows: (string | null)[][] | null
+  truncated: boolean
+  reason: string | null
+  vendorCode: number | null
+}
+
+export function runDataQuery(
+  input: {
+    projectId: string
+    datasourceId: string
+    statement: string
+    maxRows: number
+  },
+  signal?: AbortSignal
+) {
+  return http.post<QueryResult>('/wdata/assets/query', input, { ...assetRequest, signal })
+}

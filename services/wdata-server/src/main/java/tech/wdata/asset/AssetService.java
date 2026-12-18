@@ -11,6 +11,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import tech.wdata.datasource.DatasourceService;
+import tech.wdata.datasource.Selection;
+import tech.wdata.datasource.SelectExecution;
+import tech.wdata.datasource.SelectOutcome;
 import tech.wdata.datasource.PgDatasourceConnector.ColumnInfo;
 import tech.wdata.security.IdentityClient.Principal;
 
@@ -251,6 +254,40 @@ public class AssetService {
             .addValue("id", columnId).addValue("comment", input.columnComment())
             .addValue("nullable", input.nullableFlag()).addValue("pk", input.pkFlag())
             .addValue("elem", input.dataElemId()).addValue("description", input.description()));
+    }
+
+    /** The preview payload of the read-only query entry, shaped for the detail drawer's tab. */
+    public record Preview(List<Selection.SelectionColumn> columns, List<List<String>> rows, boolean truncated) {}
+
+    /** The asset's own table, first 100 rows, via the read-only query entry. */
+    public Preview preview(Principal principal, long id, long projectId) {
+        AssetModels.Asset asset = get(principal, id);
+        long datasourceId = Long.parseLong(asset.datasourceId());
+        List<String> schemas = datasources.schemas(principal, projectId, datasourceId);
+        if (schemas.size() != 1) throw notFound();
+        String schema = schemas.get(0);
+        String quoted = "PostgreSQL".equals(datasourceType(principal, id))
+            ? '"' + asset.tableName().replace("\"", "\"\"") + '"'
+            : '`' + asset.tableName().replace("`", "``") + '`';
+        SelectExecution execution = datasources.select(principal, projectId, datasourceId,
+            "SELECT * FROM " + quoted, 100);
+        if (execution.outcome() != SelectOutcome.COMPLETED || execution.selection() == null) {
+            throw bad("数据预览失败：" + execution.reason());
+        }
+        Selection selection = execution.selection();
+        return new Preview(selection.columns(), selection.rows(), selection.truncated());
+    }
+
+    /** The data query page: the caller's one read-only statement against a project datasource. */
+    public SelectExecution query(Principal principal, long projectId, long datasourceId, String statement,
+        int maxRows) {
+        principal.require("da:dataQuery:list");
+        return datasources.select(principal, projectId, datasourceId, statement, maxRows);
+    }
+
+    private String datasourceType(Principal principal, long id) {
+        return jdbc.queryForObject("SELECT datasource_type FROM da_asset WHERE tenant_id=:tenant AND id=:id "
+            + "AND del_flag='0'", AssetSupport.args(principal).addValue("id", id), String.class);
     }
 
     private void asset(Principal principal, long id) {

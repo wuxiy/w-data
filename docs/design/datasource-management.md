@@ -70,7 +70,7 @@ ContiNew 菜单增加“数据资产 → 数据连接”和数据源操作权限
 
 数据范围由登记账号的权限决定：元数据发现只露出数据源登记的 schema 或库，而语句能读到该账号有权限的其他对象——PostgreSQL 把会话搜索路径设为登记的 schema，限定名仍可达该账号有权限的其他 schema；Doris 的连接以登记的库为目录，库外对象只能以限定名触达并受账号权限限制。用于查询与核对的数据源应登记权限合适的账号。
 
-现行使用方是建模域：资产关联（`discoverable`、`discoverColumn`）与发布模型（`discoverable`、`tableShape`、`createTable`），行为见 `docs/design/modeling-management.md`，未知结果的归属见 `docs/architecture/integration-and-transaction-patterns.md`；治理批次的质量域经 `select` 与 `requireFilterFragment` 承载资产预览、数据查询与质量核对抽查（域文档随其切片建档）。建表用的是已登记数据源的凭据（所有者 2026-12-17 决定）：账号需要哪个库的建表权限，在登记数据源时决定。
+现行使用方：建模域的资产关联（`discoverable`、`discoverColumn`）与发布模型（`discoverable`、`tableShape`、`createTable`），行为见 `docs/design/modeling-management.md`，未知结果的归属见 `docs/architecture/integration-and-transaction-patterns.md`；元数据域的采集（`discoverable` 与不带调用者的内部发现 `discoverSchemasInternal` / `discoverTablesInternal`），行为见 `docs/design/metadata-management.md`；资产域的登记（`discoverable`、`schemas`、`columns`、`select` 取行数）、数据预览与数据查询（`select`），行为见 `docs/design/asset-management.md`；质量域的核对与抽查经 `select` 与 `requireFilterFragment`。建表用的是已登记数据源的凭据（所有者 2026-12-17 决定）：账号需要哪个库的建表权限，在登记数据源时决定。
 
 ## 限制与未验证边界
 

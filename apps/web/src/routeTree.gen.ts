@@ -18,6 +18,7 @@ import { Route as mainAuthLoginRouteRouteImport } from './routes/(main)/auth/log
 import { Route as mainSocialCallbackRouteRouteImport } from './routes/(main)/social/callback/route'
 import { Route as mainappAssetCatalogRouteRouteImport } from './routes/(main)/(app)/asset/catalog/route'
 import { Route as mainappAssetDatasourceRouteRouteImport } from './routes/(main)/(app)/asset/datasource/route'
+import { Route as mainappAssetQueryRouteRouteImport } from './routes/(main)/(app)/asset/query/route'
 import { Route as mainappBasicProjectRouteRouteImport } from './routes/(main)/(app)/basic/project/route'
 import { Route as mainappDashboardIndexRouteImport } from './routes/(main)/(app)/dashboard/index'
 import { Route as mainappDashboardSplatRouteImport } from './routes/(main)/(app)/dashboard/$'
@@ -101,6 +102,11 @@ const mainappAssetDatasourceRouteRoute =
     path: '/asset/datasource',
     getParentRoute: () => mainappRouteRoute,
   } as any)
+const mainappAssetQueryRouteRoute = mainappAssetQueryRouteRouteImport.update({
+  id: '/asset/query',
+  path: '/asset/query',
+  getParentRoute: () => mainappRouteRoute,
+} as any)
 const mainappBasicProjectRouteRoute =
   mainappBasicProjectRouteRouteImport.update({
     id: '/basic/project',
@@ -314,6 +320,7 @@ export interface FileRoutesByFullPath {
   '/$': typeof mainappSplatRoute
   '/asset/catalog': typeof mainappAssetCatalogRouteRoute
   '/asset/datasource': typeof mainappAssetDatasourceRouteRoute
+  '/asset/query': typeof mainappAssetQueryRouteRoute
   '/basic/project': typeof mainappBasicProjectRouteRoute
   '/dashboard/analysis': typeof mainappDashboardAnalysisRouteRoute
   '/dashboard/profile': typeof mainappDashboardProfileRouteRoute
@@ -360,6 +367,7 @@ export interface FileRoutesByTo {
   '/$': typeof mainappSplatRoute
   '/asset/catalog': typeof mainappAssetCatalogRouteRoute
   '/asset/datasource': typeof mainappAssetDatasourceRouteRoute
+  '/asset/query': typeof mainappAssetQueryRouteRoute
   '/basic/project': typeof mainappBasicProjectRouteRoute
   '/dashboard/analysis': typeof mainappDashboardAnalysisRouteRoute
   '/dashboard/profile': typeof mainappDashboardProfileRouteRoute
@@ -408,6 +416,7 @@ export interface FileRoutesById {
   '/(main)/(app)/$': typeof mainappSplatRoute
   '/(main)/(app)/asset/catalog': typeof mainappAssetCatalogRouteRoute
   '/(main)/(app)/asset/datasource': typeof mainappAssetDatasourceRouteRoute
+  '/(main)/(app)/asset/query': typeof mainappAssetQueryRouteRoute
   '/(main)/(app)/basic/project': typeof mainappBasicProjectRouteRoute
   '/(main)/(app)/dashboard/analysis': typeof mainappDashboardAnalysisRouteRoute
   '/(main)/(app)/dashboard/profile': typeof mainappDashboardProfileRouteRoute
@@ -456,6 +465,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/asset/catalog'
     | '/asset/datasource'
+    | '/asset/query'
     | '/basic/project'
     | '/dashboard/analysis'
     | '/dashboard/profile'
@@ -502,6 +512,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/asset/catalog'
     | '/asset/datasource'
+    | '/asset/query'
     | '/basic/project'
     | '/dashboard/analysis'
     | '/dashboard/profile'
@@ -549,6 +560,7 @@ export interface FileRouteTypes {
     | '/(main)/(app)/$'
     | '/(main)/(app)/asset/catalog'
     | '/(main)/(app)/asset/datasource'
+    | '/(main)/(app)/asset/query'
     | '/(main)/(app)/basic/project'
     | '/(main)/(app)/dashboard/analysis'
     | '/(main)/(app)/dashboard/profile'
@@ -658,6 +670,13 @@ declare module '@tanstack/react-router' {
       path: '/asset/datasource'
       fullPath: '/asset/datasource'
       preLoaderRoute: typeof mainappAssetDatasourceRouteRouteImport
+      parentRoute: typeof mainappRouteRoute
+    }
+    '/(main)/(app)/asset/query': {
+      id: '/(main)/(app)/asset/query'
+      path: '/asset/query'
+      fullPath: '/asset/query'
+      preLoaderRoute: typeof mainappAssetQueryRouteRouteImport
       parentRoute: typeof mainappRouteRoute
     }
     '/(main)/(app)/basic/project': {
@@ -919,6 +938,7 @@ interface mainappRouteRouteChildren {
   mainappSplatRoute: typeof mainappSplatRoute
   mainappAssetCatalogRouteRoute: typeof mainappAssetCatalogRouteRoute
   mainappAssetDatasourceRouteRoute: typeof mainappAssetDatasourceRouteRoute
+  mainappAssetQueryRouteRoute: typeof mainappAssetQueryRouteRoute
   mainappBasicProjectRouteRoute: typeof mainappBasicProjectRouteRoute
   mainappDashboardAnalysisRouteRoute: typeof mainappDashboardAnalysisRouteRoute
   mainappDashboardProfileRouteRoute: typeof mainappDashboardProfileRouteRoute
@@ -961,6 +981,7 @@ const mainappRouteRouteChildren: mainappRouteRouteChildren = {
   mainappSplatRoute: mainappSplatRoute,
   mainappAssetCatalogRouteRoute: mainappAssetCatalogRouteRoute,
   mainappAssetDatasourceRouteRoute: mainappAssetDatasourceRouteRoute,
+  mainappAssetQueryRouteRoute: mainappAssetQueryRouteRoute,
   mainappBasicProjectRouteRoute: mainappBasicProjectRouteRoute,
   mainappDashboardAnalysisRouteRoute: mainappDashboardAnalysisRouteRoute,
   mainappDashboardProfileRouteRoute: mainappDashboardProfileRouteRoute,

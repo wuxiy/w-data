@@ -119,12 +119,12 @@ class MetadataCollectionDorisLiveTest {
         service = new CollectionTaskService(jdbc, transactions, identity, datasources,
             new CollectionRunner(jdbc, transactions, datasources));
         project = Long.parseLong(transactions.execute(status -> projects.create(owner,
-            new tech.wdata.project.ProjectModels.ProjectInput("多oris比对", "11", null, "1", null))));
-        long datasource = Long.parseLong(datasources.create(owner, new DatasourceModels.Input(null, "多oris比对源",
+            new tech.wdata.project.ProjectModels.ProjectInput("Doris比对", "11", null, "1", null))));
+        long datasource = Long.parseLong(datasources.create(owner, new DatasourceModels.Input(null, "Doris比对源",
             "Doris", host, port, writerDatabase, writerDatabase, env("WDATA_E2E_DORIS_WRITER_USERNAME"),
             env("WDATA_E2E_DORIS_WRITER_PASSWORD"), "disable", "synthetic", null, "1",
             List.of(Long.toString(project)))));
-        task = Long.parseLong(service.create(owner, project, new MetadataModels.TaskInput("多oris比对任务",
+        task = Long.parseLong(service.create(owner, project, new MetadataModels.TaskInput("Doris比对任务",
             Long.toString(datasource), "2", null, null, null, null)).id());
     }
 

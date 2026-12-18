@@ -116,23 +116,32 @@ export function testDataSource(input: DataSourceInput, id?: string) {
   )
 }
 
-export function listDataSourceSchemas(id: string, projectId: string) {
+export function listDataSourceSchemas(id: string, projectId: string, signal?: AbortSignal) {
   return http.get<string[]>(`/wdata/datasources/${encodeURIComponent(id)}/schemas`, {
     ...datasourceRequest,
-    query: { projectId }
+    query: { projectId },
+    signal
   })
 }
 
-export function listDataSourceTables(id: string, projectId: string, schema: string) {
+export function listDataSourceTables(id: string, projectId: string, schema: string, signal?: AbortSignal) {
   return http.get<DataSourceTable[]>(`/wdata/datasources/${encodeURIComponent(id)}/tables`, {
     ...datasourceRequest,
-    query: { projectId, schema }
+    query: { projectId, schema },
+    signal
   })
 }
 
-export function listDataSourceColumns(id: string, projectId: string, schema: string, table: string) {
+export function listDataSourceColumns(
+  id: string,
+  projectId: string,
+  schema: string,
+  table: string,
+  signal?: AbortSignal
+) {
   return http.get<DataSourceColumn[]>(`/wdata/datasources/${encodeURIComponent(id)}/columns`, {
     ...datasourceRequest,
-    query: { projectId, schema, table }
+    query: { projectId, schema, table },
+    signal
   })
 }

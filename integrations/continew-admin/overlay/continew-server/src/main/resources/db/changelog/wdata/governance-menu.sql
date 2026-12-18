@@ -48,3 +48,15 @@ VALUES
 (900000000000000108,'资产地图查询',900000000000000107,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:asset:query',1,1,1,NOW()),
 (900000000000000109,'资产地图新增',900000000000000107,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:asset:add',2,1,1,NOW()),
 (900000000000000110,'资产地图修改',900000000000000107,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:asset:edit',3,1,1,NOW());
+
+-- changeset wdata:governance-menu-005
+-- Batch B slice 9: data query (qData menu 2554). The asset column permissions (qData's hidden menu
+-- 2322 with buttons 2323-2328) are registered as buttons under the asset map, as the modeling batch
+-- did for its hidden menus: the column tab lives in the asset detail drawer, so no page row is seeded,
+-- and the remove button is not seeded because this batch ships no delete entry.
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000111,'数据查询',900000000000000017,2,'/asset/query','AssetQuery',NULL,NULL,'icon-data-query',false,false,false,'da:dataQuery:list',5,1,1,NOW()),
+(900000000000000112,'数据资产字段列表',900000000000000107,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:assetColumn:list',4,1,1,NOW()),
+(900000000000000113,'数据资产字段查询',900000000000000107,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:assetColumn:query',5,1,1,NOW()),
+(900000000000000114,'数据资产字段修改',900000000000000107,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:assetColumn:edit',6,1,1,NOW());

@@ -10,24 +10,25 @@ import { usePermission } from '@/hooks/use-permission'
 import {
   getAsset,
   listAssetColumns,
+  previewAsset,
   updateAsset,
   updateAssetColumn,
-  type AssetColumn
+  type AssetColumn,
+  type AssetPreview
 } from '@/lib/api/asset'
+import { useProjectContext } from '@/stores/project-context'
 import { reportError } from '@/lib/http'
 
 /**
  * The asset detail drawer: 概览 and 字段 tabs. 预览 and 质量 tabs land with their slices; the
  * column edit dialog edits 中文名、是否必填、主键、关联数据元、描述 behind da:assetColumn:edit.
  */
-export function AssetDetailDrawer(props: {
-  readonly assetId: string
-  readonly onClose: () => void
-}) {
+export function AssetDetailDrawer(props: { readonly assetId: string; readonly onClose: () => void }) {
   const { hasPermission } = usePermission()
   const canEdit = hasPermission('da:asset:edit')
   const canEditColumns = hasPermission('da:assetColumn:edit')
-  const [tab, setTab] = React.useState<'overview' | 'columns'>('overview')
+  const [tab, setTab] = React.useState<'overview' | 'columns' | 'preview'>('overview')
+  const projectId = useProjectContext(state => state.projectId)
   const queryClient = useQueryClient()
 
   const detail = useQuery({
@@ -54,7 +55,7 @@ export function AssetDetailDrawer(props: {
     >
       <div className="space-y-3 px-1 pb-4">
         <div className="flex gap-2 text-sm">
-          {(['overview', 'columns'] as const).map(value => (
+          {(['overview', 'columns', 'preview'] as const).map(value => (
             <Button
               key={value}
               type="button"
@@ -62,7 +63,7 @@ export function AssetDetailDrawer(props: {
               size="sm"
               onClick={() => setTab(value)}
             >
-              {value === 'overview' ? '概览' : '字段'}
+              {value === 'overview' ? '概览' : value === 'columns' ? '字段' : '预览'}
             </Button>
           ))}
         </div>
@@ -72,21 +73,35 @@ export function AssetDetailDrawer(props: {
             <InfoRow label="数据源" value={table?.datasourceName} />
             <InfoRow label="表名称" value={table?.tableName} />
             <InfoRow label="表注释" value={table?.tableComment} />
-            <InfoRow label="行数" value={table?.dataCount === null || table?.dataCount === undefined ? '—' : String(table.dataCount)} />
-            <InfoRow label="字段数" value={table?.fieldCount === null || table?.fieldCount === undefined ? '—' : String(table.fieldCount)} />
+            <InfoRow
+              label="行数"
+              value={table?.dataCount === null || table?.dataCount === undefined ? '—' : String(table.dataCount)}
+            />
+            <InfoRow
+              label="字段数"
+              value={table?.fieldCount === null || table?.fieldCount === undefined ? '—' : String(table.fieldCount)}
+            />
             <InfoRow label="描述" value={table?.description} />
-            {canEdit ? <AssetEditForm assetId={props.assetId} table={table} onSaved={() => {
-              void queryClient.invalidateQueries({ queryKey: ['asset-detail', props.assetId] })
-              void queryClient.invalidateQueries({ queryKey: ['asset-catalog'] })
-            }} /> : null}
+            {canEdit ? (
+              <AssetEditForm
+                assetId={props.assetId}
+                table={table}
+                onSaved={() => {
+                  void queryClient.invalidateQueries({ queryKey: ['asset-detail', props.assetId] })
+                  void queryClient.invalidateQueries({ queryKey: ['asset-catalog'] })
+                }}
+              />
+            ) : null}
           </div>
-        ) : (
+        ) : tab === 'columns' ? (
           <ColumnsPanel
             assetId={props.assetId}
             columns={columns.data ?? []}
             isLoading={columns.isPending}
             canEdit={canEditColumns}
           />
+        ) : (
+          <PreviewPanel assetId={props.assetId} projectId={projectId ?? ''} active={tab === 'preview'} />
         )}
       </div>
     </EntityDrawer>
@@ -108,12 +123,14 @@ function InfoRow(props: { readonly label: string; readonly value: string | null 
 
 function AssetEditForm(props: {
   readonly assetId: string
-  readonly table: {
-    name: string
-    catCode: string | null
-    tableType: string | null
-    description: string | null
-  } | undefined
+  readonly table:
+    | {
+        name: string
+        catCode: string | null
+        tableType: string | null
+        description: string | null
+      }
+    | undefined
   readonly onSaved: () => void
 }) {
   const [name, setName] = React.useState(props.table?.name ?? '')
@@ -150,7 +167,12 @@ function AssetEditForm(props: {
       </label>
       <label className="flex items-center gap-2 text-sm">
         <span className="w-20 text-muted-foreground">描述</span>
-        <Input className="h-7" value={description} onChange={event => setDescription(event.target.value)} maxLength={512} />
+        <Input
+          className="h-7"
+          value={description}
+          onChange={event => setDescription(event.target.value)}
+          maxLength={512}
+        />
       </label>
       <div className="flex justify-end">
         <Button type="submit" size="sm" disabled={save.isPending}>
@@ -243,7 +265,9 @@ function ColumnsPanel(props: {
                       <input
                         type="checkbox"
                         checked={form.nullable === '1'}
-                        onChange={event => setForm(previous => ({ ...previous, nullable: event.target.checked ? '1' : '0' }))}
+                        onChange={event =>
+                          setForm(previous => ({ ...previous, nullable: event.target.checked ? '1' : '0' }))
+                        }
                       />
                       必填
                     </label>
@@ -271,8 +295,12 @@ function ColumnsPanel(props: {
                     placeholder="描述"
                   />
                   <div className="flex gap-1">
-                    <Button size="sm" variant="outline" disabled={save.isPending}
-                      onClick={() => save.mutate({ columnId: column.id })}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={save.isPending}
+                      onClick={() => save.mutate({ columnId: column.id })}
+                    >
                       保存
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
@@ -286,5 +314,63 @@ function ColumnsPanel(props: {
         ))}
       </tbody>
     </table>
+  )
+}
+
+function PreviewPanel(props: { readonly assetId: string; readonly projectId: string; readonly active: boolean }) {
+  const preview = useQuery({
+    queryKey: ['asset-preview', props.assetId, props.projectId],
+    queryFn: ({ signal }) => previewAsset(props.assetId, props.projectId, signal),
+    enabled: props.active && props.projectId !== '',
+    refetchOnMount: 'always'
+  })
+
+  if (props.projectId === '') {
+    return <p className="text-sm text-muted-foreground">请先在页头选择当前项目。</p>
+  }
+  if (preview.isPending) return <p className="text-sm text-muted-foreground">加载中…</p>
+  if (preview.isError) {
+    return (
+      <div className="space-y-2 text-sm">
+        <p className="text-muted-foreground">数据预览失败。</p>
+        <Button variant="outline" size="sm" onClick={() => void preview.refetch()}>
+          重试
+        </Button>
+      </div>
+    )
+  }
+  const result: AssetPreview = preview.data
+  if (result.rows.length === 0) {
+    return <p className="text-sm text-muted-foreground">前 100 行没有数据。</p>
+  }
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-muted-foreground">前 100 行{result.truncated ? '（已按行数或大小截断）' : ''}</p>
+      <div className="max-h-80 overflow-auto rounded-md border">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 bg-background">
+            <tr className="text-left">
+              {result.columns.map(column => (
+                <th key={column.name} className="px-2 py-1 font-medium whitespace-nowrap">
+                  {column.name}
+                  <span className="ml-1 font-normal text-muted-foreground">{column.type}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {result.rows.map((row, index) => (
+              <tr key={index} className="border-t">
+                {row.map((value, index2) => (
+                  <td key={index2} className="px-2 py-1 whitespace-nowrap">
+                    {value === null ? 'NULL' : value}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }
