@@ -43,14 +43,14 @@ verify: [web, runner, backend, migration, admin, browser, modeling-browser, gove
 
 ## 批次决定
 
-已由所有者确认：批次 B 的组成与受保护面（2026-12-17 重设计 §6 与路线图 Batches 节）；对照目标锚定 1.6.11。
+已由所有者确认：批次 B 的组成与受保护面（2026-12-17 重设计 §6 与路线图 Batches 节）；对照目标锚定 1.6.11，批次 B 按已对齐的版本实现；批次之后先对 qData 当时最新的版本做对齐检查并给出是否换基线的建议，换不换由所有者决定（2026-12-18，原话「先按照对齐的版本实现批次 B，再从 qData 的最新版本检查是否需要跟最新版本对齐」，路线图 M2-WI55）。
 
-待所有者决定（都带默认值；答复后由协调者写进本节与 Execution，执行者按最新答复做）：
+所有者确认的四项（2026-12-18，原话「按照默认值推进」；立项时作为带默认值的待决事项提出，执行者按默认值做）：
 
-1. 删除（受保护区域「数据删除」，开始前要所有者批准）：采集任务、元数据表、资产、质量任务的删除。默认不做——本批不提供这些记录的删除入口，批准后作为追加切片写进 Phase 4（逻辑删除加引用保护，与批次 A 相同），不批准则留给本域的优化阶段。
-2. 血缘的交付口径（页签在上游不可达，来源是研发 / 集成任务）：默认交付存储、登记契约、查询接口与原型验证（M7-WI28、M7-WI29 的「血缘」按此口径勾选），页签随 M5 的第一个来源一起接入。
-3. 域内可达但不在重设计表里的能力：敏感等级（菜单 2343，资产字段与元数据治理页在用）、资产标签与标签类目（菜单 2770、2763）、来源系统（菜单 2738）、审计规则库（质量向导的规则下拉）。默认不在本批——这些表单字段与下拉在本批省略，留到本域优化阶段或所属域（基础管理）立项时定范围。
-4. 问题数据「修复」（改写源业务表）：默认不做，只保留备注与忽略。
+1. 删除（受保护区域「数据删除」）：本批不提供采集任务、元数据表、资产、质量任务的删除入口，留给本域的优化阶段。
+2. 血缘的交付口径（页签在上游不可达，来源是研发 / 集成任务）：交付存储、登记契约、查询接口与原型验证（M7-WI28、M7-WI29 的「血缘」按此口径勾选），页签随 M5 的第一个来源一起接入。
+3. 域内可达但不在重设计表里的能力：敏感等级（菜单 2343，资产字段与元数据治理页在用）、资产标签与标签类目（菜单 2770、2763）、来源系统（菜单 2738）、审计规则库（质量向导的规则下拉）不在本批——这些表单字段与下拉在本批省略，留到本域优化阶段或所属域（基础管理）立项时定范围。
+4. 问题数据「修复」（改写源业务表）：不做，只保留备注与忽略。
 
 协调者定下的做法（执行者按此做，偏离先写进本节的 Execution 记录）：
 
@@ -131,7 +131,7 @@ Skill: `none`
 
 - [x] Add: 切片 3 — 采集任务。迁移 `017`（`mc_task`、`mc_task_scope`、`mc_task_instance`、`mc_task_instance_log`、`mc_db`）：采集任务列表、新增与修改抽屉、详情（基本信息、实例列表、日志对话框）、「立即采集」（本片只落库记录：发现 schema 与库并写入 `mc_db`）、采集实例页；菜单种子；域文档 docs/design/metadata-management.md 建档（范围、配置与权限）；能力清单建档；`ModuleBoundaryTest` 扩到 `tech.wdata.metadata`；前端 API 客户端与路由。
   自检：两类后端自检加前端自检。
-  - 做了什么：迁移 `017-metadata-collection.sql`（五张表 + 运行实例的部分唯一索引「每任务至多一条运行中」+ `mc_db` 的身份部分唯一索引「每数据源每（库，模式）一行」）并登记 changelog；`tech.wdata.metadata` 包——`CollectionTaskService`（列表筛选分页、详情带范围、新增与修改整体替换范围、立即采集、实例列表、实例日志、候选数据源）与 `CollectionRunner`（进程内单线程异步：不带用户令牌，按实例行记录的租户与项目经数据源域内部发现方法读目标库，写 `mc_db`、逐条实例日志并落定实例状态 9/2），`CollectionTaskController` / `CollectionInstanceController`（`/wdata/metadata/collection-tasks`、`/collection-instances`、`/collection-discoverables`）；数据源域新增不带调用者的 `discoverSchemasInternal`（判定集合恰好是「数据源启用且仍分配给记录的项目」）；`ModuleBoundaryTest` 加 metadata 包的表归属与两条反向 import 守卫；菜单种子 `governance-menu-001`（数据治理、元数据管理、采集任务及四条按钮、采集实例及两条按钮，id `900000000000000090`–`…099`）登记进 `db.changelog-wdata-postgresql.yaml`；域文档 `docs/design/metadata-management.md`、能力清单 `docs/references/qdata-1.6.11/capabilities/quality-governance.md` 建档；module-boundaries、roles-and-permissions、feature-inventory、domain-design-guidelines、codebase-map 同步；前端 `apps/web/src/lib/api/metadata.ts`、`/governance/collection/task` 与 `/governance/collection/instance` 两页（列表、新增/修改抽屉、详情抽屉、立即采集确认、实例列表与日志对话框、PersonPicker 复用）与 `tests/metadata-api.test.ts`。
+  - 做了什么：迁移 `017-metadata-collection.sql`（五张表 + 运行实例的部分唯一索引「每任务至多一条运行中」+ `mc_db` 的身份部分唯一索引「每数据源每（库，模式）一行」）并登记 changelog；`tech.wdata.metadata` 包——`CollectionTaskService`（列表筛选分页、详情带范围、新增与修改整体替换范围、立即采集、实例列表、实例日志、候选数据源）与 `CollectionRunner`（进程内单线程异步：不带用户令牌，按实例行记录的租户与项目经数据源域内部发现方法读目标库，写 `mc_db`、逐条实例日志并落定实例状态 9/2），`CollectionTaskController` / `CollectionInstanceController`（`/wdata/metadata/collection-tasks`、`/collection-instances`、`/collection-discoverables`）；数据源域新增不带调用者的 `discoverSchemasInternal`（判定集合恰好是「数据源启用且仍分配给记录的项目」）；`ModuleBoundaryTest` 加 metadata 包的表归属与两条反向 import 守卫；菜单种子 `governance-menu-001`（数据治理、元数据管理、采集任务及四条按钮、采集实例及两条按钮，id `900000000000000090`–`…099`）登记进 `db.changelog-wdata-postgresql.yaml`；域文档 `docs/design/metadata-management.md`、能力清单 `docs/references/qdata-1.6.11/capabilities/quality-governance.md` 建档；module-boundaries、roles-and-permissions、feature-inventory、domain-design-guidelines、codebase-map 同步；前端 `apps/web/src/lib/api/metadata.ts`、`/governance/collection/task` 与 `/governance/collection/instance` 两页（列表、新增/修改抽屉、详情抽屉、立即采集确认、实例列表与日志对话框、PersonPicker 复用）与 `apps/web/tests/metadata-api.test.ts`。
   - 自检：`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test -Dtest='ModuleBoundaryTest'` exit=0（Tests run: 8, Failures: 0）；`bash scripts/isolated-doris-stack.sh --backend-tests 'ModuleBoundaryTest,MetadataPostgresTest'` 前两轮 exit=1（第一轮我方用例把平台权限集与元数据权限集混在一起、未知数据源应 404 而非 400，第二轮清理与在途异步运行竞争——先等运行落定再清数据），第三轮 exit=0（Tests run: 12, Failures: 0, Errors: 0，其中边界 8 项、元数据 4 项）；`pnpm typecheck`、`pnpm lint`、`pnpm exec vitest run tests/metadata-api.test.ts`（5 项）、`pnpm fmt:check`、`pnpm exec vite build`（重新生成路由树）均 exit=0；`git status apps/web/pnpm-lock.yaml` 无变化。
   - 留给下一片：切片 4 用迁移 `018` 建 `mc_table`、`mc_column`、`mc_table_log`、`mc_column_log` 并把「立即采集」扩成逐库比对（走 `CollectionRunner` 的同一条异步路径）；真实 PostgreSQL 与 Doris 各一个「两次采集之间改一张表」的用例；发现类候选与范围行里 PostgreSQL 的库 / 模式取值已按「db_name=登记库、schema_name=登记模式（Doris 模式为空）」落定，切片 4 的比对沿用。
 - [x] Add: 切片 4 — 采集落库与比对。迁移 `018`（`mc_table`、`mc_column`、`mc_table_log`、`mc_column_log`）；「立即采集」逐库比对（新增、变更、消失的表与字段，版本与日志按「批次决定」），实例的成功数、失败数与新增 / 修改 / 删除计数；真实 PostgreSQL 与 Doris 上各一个采集用例（两次采集之间改一张表）。
@@ -157,7 +157,7 @@ Skill: `none`
 
 - [x] Add: 切片 7 — 资产注册与列表。迁移 `019`（`da_asset`、`da_asset_column`、`da_asset_project_rel`）：注册对话框（选数据源 → schema → 表，表单字段按「批次决定」）与批量登记、资产地图（左侧分类树、类型与名称与状态筛选、卡片）；菜单种子；域文档 docs/design/asset-management.md 建档；`ModuleBoundaryTest` 扩到 `tech.wdata.asset`。
   自检：两类后端自检加前端自检。
-  - 做了什么：迁移 `019-asset-catalog.sql`（`da_asset` 带数据源名称 / 类型快照列与「租户内每数据源每表一资产」部分唯一索引、`da_asset_column` 字段快照、`da_asset_project_rel` 登记 + 当前项目关联）并登记 changelog；`tech.wdata.asset` 包——`AssetService`（列表筛选分页、批量登记（字段快照经元数据发现、行数经只读查询入口 `SELECT COUNT(*)` 失败留空、每资产一条当前项目关联、同数据源同名表 409）、详情、修改、字段编辑（中文名 / 必填 / 主键 / 关联数据元 / 描述，`da:assetColumn:edit`））与 `AssetController`（`/wdata/assets`）；`ModuleBoundaryTest` 加 asset 包的表归属与反向 import 两条守卫；菜单种子 `governance-menu-004`（资产地图 C 菜单与 list / query / add / edit 按钮，id `900000000000000107`–`…110`；remove / export / import 不种）；域文档 `docs/design/asset-management.md` 建档，能力清单、domain-design-guidelines、roles-and-permissions 同步；前端 `/asset/catalog` 资产地图（列表、注册抽屉：数据源 → 库 → 表实时发现 → 勾选批量登记，共享表单字段 + 每表资产名）与 `src/lib/api/asset.ts`。
+  - 做了什么：迁移 `019-asset-catalog.sql`（`da_asset` 带数据源名称 / 类型快照列与「租户内每数据源每表一资产」部分唯一索引、`da_asset_column` 字段快照、`da_asset_project_rel` 登记 + 当前项目关联）并登记 changelog；`tech.wdata.asset` 包——`AssetService`（列表筛选分页、批量登记（字段快照经元数据发现、行数经只读查询入口 `SELECT COUNT(*)` 失败留空、每资产一条当前项目关联、同数据源同名表 409）、详情、修改、字段编辑（中文名 / 必填 / 主键 / 关联数据元 / 描述，`da:assetColumn:edit`））与 `AssetController`（`/wdata/assets`）；`ModuleBoundaryTest` 加 asset 包的表归属与反向 import 两条守卫；菜单种子 `governance-menu-004`（资产地图 C 菜单与 list / query / add / edit 按钮，id `900000000000000107`–`…110`；remove / export / import 不种）；域文档 `docs/design/asset-management.md` 建档，能力清单、domain-design-guidelines、roles-and-permissions 同步；前端 `/asset/catalog` 资产地图（列表、注册抽屉：数据源 → 库 → 表实时发现 → 勾选批量登记，共享表单字段 + 每表资产名）与 `apps/web/src/lib/api/asset.ts`。
   - 自检：`bash scripts/isolated-doris-stack.sh --backend-tests 'AssetPostgresTest,ModuleBoundaryTest'` 首轮 exit=1（登记把发现的数据源库名当成 PG 的 schema 传入 columns 被数据源域 404，改经 `schemas()` 取登记的模式；另有一处断言把登记注释误期望成发现备注），修正后单独重跑 `--backend-tests 'AssetPostgresTest'` exit=0（Tests run: 2, Failures: 0；同轮 ModuleBoundaryTest 10 项含 asset 守卫 2 项 exit=0）；`pnpm typecheck`、`pnpm lint`、`pnpm fmt:check`、`pnpm exec vite build` 均 exit=0。
   - 留给下一片：切片 8 的详情抽屉（概览与字段页签）已在后续提交落地，详情入口在资产地图行上；切片 9 的预览页签与数据查询页经 `select` 读数。
 - [x] Add: 切片 8 — 资产详情（概览与字段）。概览页签（基本信息、数据源与表、行数与字段数）、字段页签（列表与编辑）。
@@ -204,6 +204,8 @@ Exit Criteria:
 - 协调者记录（2026-12-18，立项）：「待所有者决定」的四项在派发草案评审时向所有者提出，没有得到答复，按各项写明的默认值推进——删除不做、血缘只交付存储 / 登记契约 / 查询接口、域内其余四项能力不在本批、问题数据不改写源表。所有者在批次关闭前作出答复时，由协调者写进「批次决定」；批准删除时作为追加切片写进 Phase 4。
 - Executor: s-batchB-exec-01
 - 协调者派发说明（2026-12-18）：执行者从切片 1 起按序做完全部切片，每片自检后本地提交并勾选；切片 15 完成后停下，批次末的验证键、独立审计与推送由协调者负责。
+- 协调者记录（2026-12-18，所有者答复）：「待所有者决定」的四项，所有者答复「按照默认值推进」，已改写进「批次决定」；执行者的做法不变。
+- 协调者记录（2026-12-18，中断与暂停）：执行者在开始切片 9 时被模型的 5 小时使用上限打断（14:17，错误 1308），14:19 由同一个执行者从断点续跑；14:20 所有者要求「暂停本轮及后台任务，待后续再次启动」，协调者停掉执行者与看门狗，并清掉运行器被中断后留下的一次性容器（三个 `wi18-*` 容器，按运行器的标签与精确名称核对后删除）与锁目录，九个预存容器未被触碰。暂停时的状态：切片 1 至 8 已提交（HEAD `3fbcd56`），切片 9 的在途改动（`AssetController`、`AssetService`、资产详情抽屉与 API 客户端四个文件，加一个未跟踪的真实用例类，共 148 行）存为贮藏（说明以「batch B slice 9 in-flight」开头），工作区干净。接续办法：`git stash pop` 取回在途改动后从切片 9 继续，之后的切片与批次末步骤不变；再次启动时执行者句柄不变。
 - 决定记录（切片 1）：`WITH` 包裹实测——真实隔离 Doris（4.1.5 all-in-one）上 `SELECT * FROM (WITH … SELECT …) AS wdata_sel LIMIT n` 执行成功，PostgreSQL 同样可行，两个连接器一律包裹，不启用「不包裹加驱动行数上限」的退路；结论已写进 `docs/design/datasource-management.md`。过滤片段的落点——片段随质量域生成的语句走（核对语句的片段必须在聚合前的基表上生效，包不进 `select` 的外层包装），数据源域以公开方法 `requireFilterFragment` 单独执行片段校验，质量域先校验再加括号嵌入，校验实现仍只在数据源域一份；与「批次决定」的差异仅在校验的调用方式，规则本身逐条一致。隔离运行器的夹具扩充：`fixture."customer_%"` 新增 3 行合成数据、`wi18_doris` 新增 `doris_select_rows`（1200 行）并授予 reader，替身测试 43 项不受影响。
 - 决定记录（切片 2）：原型用例的耗时证据取自 surefire 报告的逐用例耗时（隔离运行器有意不透传测试进程的标准输出，运行器日志纪律不为此改动）；两张表的形状如分析记录所列——`dpp_evaluate_error_data` 是 w-data 自己的表（qData 无对应关系表），列名在本批实现时按仓库惯例对齐审计列；`lineage_edge` 的节点标识沿用 qData 的「主机:端口/库.模式.表」，多跳走查在接口实现时复用「先按节点对去重再递归 + UNION 去重 + 深度上限」的形状（原型已证 1 万条并行任务边不成环也不发散）。
 - 决定记录（切片 7）：qData 表里不迁的列——`da_asset` 的 `source`（登记来源只有一条路径）、`valid_flag`（状态已表达）、`create_type`（只有完整资产创建）、`portal_visible` 与门户相关列；`da_asset_column` 的 `data_elem_code_flag` / `data_elem_code_id`（代码关联随基础管理域）、`sensitive_level_id`（敏感等级不在批内）、`rel_clean_flag` / `rel_audit_flag`（清洗与稽查规则关联不在批内）、`rel_data_elme_flag`（`data_elem_id` 非空即已关联）。w-data 新增 `datasource_name` / `datasource_type` 快照列（qData 只存编号，目录展示不回查数据源表）。资产服务端不校验类目 / 分层 / 分域 / 业务分类 / 数据元引用的存在性（页面直连建模接口取候选，与 metadata 域同一口径）。行数统计失败（被拒、超时、结果未知）一律留空。登记后的资产状态取 qData 的 `2` 已发布。

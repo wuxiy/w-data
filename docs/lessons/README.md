@@ -16,3 +16,4 @@ Numbered filenames `NN-<short-rule-statement>.md`; when a bug, retrospective, or
 - 04 — [台账代码行号锚点随被引用文件的改动漂移，校验通过不是锚点有效的证据](04-ledger-code-anchors-drift-when-cited-files-change.md)：改动了被台账引用的文件，交付前要用覆盖全集的脚本列出未被触碰的台账行里指向这些文件的锚点并逐个按内容重新定位；`ledger --check` 只校验路径存在与行号不越界（2026-12-13）
 - 05 — [计划不得把受保护区域的必需证据判为「不适用」](05-plans-must-not-waive-required-evidence-in-protected-areas.md)：计划里对受保护区域的某项必需证据写「不适用 / 以…替代 / 豁免」，就是一次放宽；没有所有者针对这一项的明确确认记录就不算通过，无法及时确认时按更严的一档把证据做出来；所有者对计划核心设计的批准不覆盖后来新增的豁免（2026-12-15）
 - 06 — [验证键命令必须自带环境前置，缺省值不能静默指向旧产物](06-verification-keys-must-carry-their-environment-preconditions.md)：验证键表里的命令复制到新 shell 原样运行应当与记录一致；自检时加在命令行前的变量要当场回写到键表与验证命令表，缺省值指向的产物有对应构建键时不得作为批次末验证的依据（2026-12-18）
+- 07 — [计划与路线图的内容只用内置编辑工具改，机械的一处更正也不例外](07-task-documents-are-edited-only-with-built-in-tools.md)：对计划或路线图的修改不是由内置 Edit / Write 完成的就是违规，不管改动多机械、事后的 diff 多干净；发现已经用了脚本就用 `git diff` 逐行核对改动范围并在日志里如实记录（2026-12-18）
