@@ -623,6 +623,45 @@ public class DatasourceService {
         return new InternalTables(datasourceId, current.name(), current.type(), current.database(), schema, tables);
     }
 
+    /** What lineage needs about one table of a datasource: its node identity and its display labels. */
+    public record LineageNode(String nodeId, String datasourceName, String datasourceType, String database,
+        String schema, String table) {}
+
+    /**
+     * The lineage identity of a table the caller may discover in the project, built the same way as
+     * {@link #lineageNodeInternal}: qData's identity, the datasource host and port followed by the
+     * fully qualified table name ({@code host:port/database.schema.table}; Doris has
+     * {@code host:port/database.table}). Checks and re-checks are those of the discovery endpoints.
+     */
+    public LineageNode lineageNode(Principal principal, long projectId, long datasourceId, String table) {
+        Metadata metadata = metadata(principal, projectId, datasourceId);
+        LineageNode node = lineageNode(metadata.source(), table);
+        recheckMetadata(principal, projectId, metadata.source());
+        return node;
+    }
+
+    /**
+     * The same identity without a caller, for task runs that carry no access token: the datasource
+     * must be enabled and still assigned to the project recorded on the run (same check as
+     * {@link #discoverTablesInternal}). Not an HTTP endpoint.
+     */
+    public LineageNode lineageNodeInternal(long tenantId, long datasourceId, long projectId, String table) {
+        Source current = sourceInternal(tenantId, datasourceId);
+        if (!"1".equals(current.validFlag()) || !assignedToProject(tenantId, projectId, datasourceId)) {
+            throw notFound();
+        }
+        return lineageNode(current, table);
+    }
+
+    private static LineageNode lineageNode(Source source, String table) {
+        if (table == null || table.isBlank() || table.length() > 63 || hasControl(table)) throw bad("表名无效");
+        String qualified = "Doris".equals(source.type())
+            ? source.database() + "." + table
+            : source.database() + "." + source.schema() + "." + table;
+        return new LineageNode(source.host() + ":" + source.port() + "/" + qualified, source.name(), source.type(),
+            source.database(), "Doris".equals(source.type()) ? null : source.schema(), table);
+    }
+
     private Source sourceInternal(long tenantId, long id) {
         if (id <= 0) throw bad("数据源编号无效");
         try {

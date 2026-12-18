@@ -36,4 +36,17 @@ public record AssetModels() {
     public record ProjectRef(String id, String projectId, String code) {}
 
     public record Page<T>(List<T> list, long total) {}
+
+    /** A table as lineage labels it: never its node identity, which stays inside the storage. */
+    public record LineageTable(String datasourceName, String datasourceType, String database, String schema,
+        String table) {}
+
+    /** qData's task types: 1 batch integration, 2 streaming, 3 data development, 4 job. */
+    public record LineageTaskView(String code, String name, String type) {}
+
+    /** One hop: the task that carries the edge and the table on its other end. */
+    public record LineageHop(LineageTaskView task, LineageTable table) {}
+
+    /** One hop upstream and one hop downstream of an asset's table. */
+    public record Lineage(LineageTable table, List<LineageHop> upstream, List<LineageHop> downstream) {}
 }

@@ -33,7 +33,17 @@ class ModuleBoundaryTest {
         assertNoReference("tech/wdata/linkage", "org.springframework", "org/springframework",
             "java.sql", "java/sql", "javax.sql", "javax/sql",
             "tech.wdata.project", "tech/wdata/project", "tech.wdata.datasource", "tech/wdata/datasource",
-            "tech.wdata.scheduler", "tech/wdata/scheduler", "tech.wdata.security", "tech/wdata/security");
+            "tech.wdata.scheduler", "tech/wdata/scheduler", "tech.wdata.security", "tech/wdata/security",
+            "tech.wdata.modeling", "tech/wdata/modeling", "tech.wdata.metadata", "tech/wdata/metadata",
+            "tech.wdata.asset", "tech/wdata/asset");
+    }
+
+    @Test
+    void lineageEdgeRowsBelongToTheAssetPackageOnly() throws Exception {
+        for (String packageName : new String[] {"tech/wdata/project", "tech/wdata/datasource", "tech/wdata/scheduler",
+            "tech/wdata/security", "tech/wdata/linkage", "tech/wdata/modeling", "tech/wdata/metadata"}) {
+            assertNoReference(packageName, "lineage_edge");
+        }
     }
 
     @Test
@@ -66,10 +76,9 @@ class ModuleBoundaryTest {
 
     @Test
     void assetCodeStaysOutsideOtherDomainTablesAndUpstreamPackages() throws Exception {
-        assertNoReference("tech/wdata/asset", "dm_", "dp_", "dpp_", "mc_", "att_", "lineage_edge",
+        assertNoReference("tech/wdata/asset", "dm_", "dp_", "dpp_", "mc_", "att_",
             "wdata_scheduler_project", "tech.wdata.scheduler", "tech/wdata/scheduler",
-            "tech.wdata.metadata", "tech/wdata/metadata", "tech.wdata.quality", "tech/wdata/quality",
-            "tech.wdata.lineage", "tech/wdata/lineage");
+            "tech.wdata.metadata", "tech/wdata/metadata", "tech.wdata.quality", "tech/wdata/quality");
     }
 
     @Test

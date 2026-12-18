@@ -18,6 +18,7 @@ import tech.wdata.asset.AssetModels.AssetInput;
 import tech.wdata.asset.AssetModels.AssetQuery;
 import tech.wdata.asset.AssetModels.ColumnInput;
 import tech.wdata.asset.AssetModels.Id;
+import tech.wdata.asset.AssetModels.Lineage;
 import tech.wdata.asset.AssetModels.Page;
 import tech.wdata.asset.AssetModels.RegisterInput;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,9 +32,11 @@ import tech.wdata.security.IdentityFilter;
 @RequestMapping("/wdata/assets")
 public class AssetController {
     private final AssetService service;
+    private final LineageService lineage;
 
-    public AssetController(AssetService service) {
+    public AssetController(AssetService service, LineageService lineage) {
         this.service = service;
+        this.lineage = lineage;
     }
 
     @GetMapping
@@ -81,6 +84,13 @@ public class AssetController {
     public Result<SelectExecution> query(HttpServletRequest request, @Valid @RequestBody QueryBody body) {
         return Result.ok(service.query(principal(request), Long.parseLong(body.projectId()),
             Long.parseLong(body.datasourceId()), body.statement(), body.maxRows() == null ? 200 : body.maxRows()));
+    }
+
+    /** One hop each way for the asset's table; the page tab itself lands with the first lineage source. */
+    @GetMapping("/{id}/lineage")
+    public Result<Lineage> lineage(HttpServletRequest request, @PathVariable("id") long id,
+        @RequestParam("projectId") long projectId) {
+        return Result.ok(lineage.lineage(principal(request), id, projectId));
     }
 
     public record ProjectBody(String projectId) {}

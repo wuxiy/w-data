@@ -59,4 +59,7 @@
   <changeSet id="019-asset-catalog" author="wdata">
     <sqlFile path="db/migration/019-asset-catalog.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="020-lineage-edge" author="wdata">
+    <sqlFile path="db/migration/020-lineage-edge.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>
