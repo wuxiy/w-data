@@ -623,6 +623,39 @@ public class DatasourceService {
         return new InternalTables(datasourceId, current.name(), current.type(), current.database(), schema, tables);
     }
 
+    /**
+     * The read-only query entry without a caller, for in-process asynchronous runs that carry no
+     * access token (quality checks, spot checks of a recorded run): the same statement rules and
+     * execution path as {@link #select}. The datasource must be enabled and still assigned to the
+     * project recorded on the run, before and after the statement. Not an HTTP endpoint.
+     */
+    public SelectExecution selectInternal(long tenantId, long projectId, long datasourceId, String statement,
+        int maxRows) {
+        requireInternalTarget(tenantId, projectId, datasourceId);
+        String query = SelectRules.requireQueryStatement(statement);
+        if (maxRows < 1 || maxRows > MAX_SELECT_ROWS) throw bad("行数上限无效");
+        Source current = sourceInternal(tenantId, datasourceId);
+        SelectExecution execution = connectorFor(current.type()).executeSelect(current.connection(),
+            internalPassword(tenantId, datasourceId), current.schema(), query, maxRows);
+        requireInternalTarget(tenantId, projectId, datasourceId);
+        return execution;
+    }
+
+    private void requireInternalTarget(long tenantId, long projectId, long datasourceId) {
+        Source current = sourceInternal(tenantId, datasourceId);
+        if (!"1".equals(current.validFlag()) || !assignedToProject(tenantId, projectId, datasourceId)) {
+            throw notFound();
+        }
+    }
+
+    private String internalPassword(long tenantId, long datasourceId) {
+        try {
+            return secrets.decrypt(tenantId, datasourceId, secretBytesInternal(tenantId, datasourceId));
+        } catch (IllegalArgumentException ex) {
+            throw conflict("数据源凭据不可用");
+        }
+    }
+
     /** What lineage needs about one table of a datasource: its node identity and its display labels. */
     public record LineageNode(String nodeId, String datasourceName, String datasourceType, String database,
         String schema, String table) {}

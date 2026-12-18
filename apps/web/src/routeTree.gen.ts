@@ -50,6 +50,7 @@ import { Route as mainappSystemUserRouteRouteImport } from './routes/(main)/(app
 import { Route as mainappTenantManagementRouteRouteImport } from './routes/(main)/(app)/tenant/management/route'
 import { Route as mainappTenantPackageRouteRouteImport } from './routes/(main)/(app)/tenant/package/route'
 import { Route as mainappUserMessageRouteRouteImport } from './routes/(main)/(app)/user/message/route'
+import { Route as mainappAssetQualityLogRouteRouteImport } from './routes/(main)/(app)/asset/quality/log/route'
 import { Route as mainappAssetQualityTaskRouteRouteImport } from './routes/(main)/(app)/asset/quality/task/route'
 import { Route as mainappGovernanceCollectionInstanceRouteRouteImport } from './routes/(main)/(app)/governance/collection/instance/route'
 import { Route as mainappGovernanceCollectionTaskRouteRouteImport } from './routes/(main)/(app)/governance/collection/task/route'
@@ -281,6 +282,12 @@ const mainappUserMessageRouteRoute = mainappUserMessageRouteRouteImport.update({
   path: '/user/message',
   getParentRoute: () => mainappRouteRoute,
 } as any)
+const mainappAssetQualityLogRouteRoute =
+  mainappAssetQualityLogRouteRouteImport.update({
+    id: '/asset/quality/log',
+    path: '/asset/quality/log',
+    getParentRoute: () => mainappRouteRoute,
+  } as any)
 const mainappAssetQualityTaskRouteRoute =
   mainappAssetQualityTaskRouteRouteImport.update({
     id: '/asset/quality/task',
@@ -359,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/user/message': typeof mainappUserMessageRouteRoute
   '/dashboard/$': typeof mainappDashboardSplatRoute
   '/dashboard/': typeof mainappDashboardIndexRoute
+  '/asset/quality/log': typeof mainappAssetQualityLogRouteRoute
   '/asset/quality/task': typeof mainappAssetQualityTaskRouteRoute
   '/governance/collection/instance': typeof mainappGovernanceCollectionInstanceRouteRoute
   '/governance/collection/task': typeof mainappGovernanceCollectionTaskRouteRoute
@@ -407,6 +415,7 @@ export interface FileRoutesByTo {
   '/user/message': typeof mainappUserMessageRouteRoute
   '/dashboard/$': typeof mainappDashboardSplatRoute
   '/dashboard': typeof mainappDashboardIndexRoute
+  '/asset/quality/log': typeof mainappAssetQualityLogRouteRoute
   '/asset/quality/task': typeof mainappAssetQualityTaskRouteRoute
   '/governance/collection/instance': typeof mainappGovernanceCollectionInstanceRouteRoute
   '/governance/collection/task': typeof mainappGovernanceCollectionTaskRouteRoute
@@ -457,6 +466,7 @@ export interface FileRoutesById {
   '/(main)/(app)/user/message': typeof mainappUserMessageRouteRoute
   '/(main)/(app)/dashboard/$': typeof mainappDashboardSplatRoute
   '/(main)/(app)/dashboard/': typeof mainappDashboardIndexRoute
+  '/(main)/(app)/asset/quality/log': typeof mainappAssetQualityLogRouteRoute
   '/(main)/(app)/asset/quality/task': typeof mainappAssetQualityTaskRouteRoute
   '/(main)/(app)/governance/collection/instance': typeof mainappGovernanceCollectionInstanceRouteRoute
   '/(main)/(app)/governance/collection/task': typeof mainappGovernanceCollectionTaskRouteRoute
@@ -507,6 +517,7 @@ export interface FileRouteTypes {
     | '/user/message'
     | '/dashboard/$'
     | '/dashboard/'
+    | '/asset/quality/log'
     | '/asset/quality/task'
     | '/governance/collection/instance'
     | '/governance/collection/task'
@@ -555,6 +566,7 @@ export interface FileRouteTypes {
     | '/user/message'
     | '/dashboard/$'
     | '/dashboard'
+    | '/asset/quality/log'
     | '/asset/quality/task'
     | '/governance/collection/instance'
     | '/governance/collection/task'
@@ -604,6 +616,7 @@ export interface FileRouteTypes {
     | '/(main)/(app)/user/message'
     | '/(main)/(app)/dashboard/$'
     | '/(main)/(app)/dashboard/'
+    | '/(main)/(app)/asset/quality/log'
     | '/(main)/(app)/asset/quality/task'
     | '/(main)/(app)/governance/collection/instance'
     | '/(main)/(app)/governance/collection/task'
@@ -909,6 +922,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof mainappUserMessageRouteRouteImport
       parentRoute: typeof mainappRouteRoute
     }
+    '/(main)/(app)/asset/quality/log': {
+      id: '/(main)/(app)/asset/quality/log'
+      path: '/asset/quality/log'
+      fullPath: '/asset/quality/log'
+      preLoaderRoute: typeof mainappAssetQualityLogRouteRouteImport
+      parentRoute: typeof mainappRouteRoute
+    }
     '/(main)/(app)/asset/quality/task': {
       id: '/(main)/(app)/asset/quality/task'
       path: '/asset/quality/task'
@@ -990,6 +1010,7 @@ interface mainappRouteRouteChildren {
   mainappUserMessageRouteRoute: typeof mainappUserMessageRouteRoute
   mainappDashboardSplatRoute: typeof mainappDashboardSplatRoute
   mainappDashboardIndexRoute: typeof mainappDashboardIndexRoute
+  mainappAssetQualityLogRouteRoute: typeof mainappAssetQualityLogRouteRoute
   mainappAssetQualityTaskRouteRoute: typeof mainappAssetQualityTaskRouteRoute
   mainappGovernanceCollectionInstanceRouteRoute: typeof mainappGovernanceCollectionInstanceRouteRoute
   mainappGovernanceCollectionTaskRouteRoute: typeof mainappGovernanceCollectionTaskRouteRoute
@@ -1036,6 +1057,7 @@ const mainappRouteRouteChildren: mainappRouteRouteChildren = {
   mainappUserMessageRouteRoute: mainappUserMessageRouteRoute,
   mainappDashboardSplatRoute: mainappDashboardSplatRoute,
   mainappDashboardIndexRoute: mainappDashboardIndexRoute,
+  mainappAssetQualityLogRouteRoute: mainappAssetQualityLogRouteRoute,
   mainappAssetQualityTaskRouteRoute: mainappAssetQualityTaskRouteRoute,
   mainappGovernanceCollectionInstanceRouteRoute:
     mainappGovernanceCollectionInstanceRouteRoute,

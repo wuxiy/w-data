@@ -1,8 +1,20 @@
 import * as React from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { CellContext, ColumnDef, PaginationState } from '@tanstack/react-table'
 import { Plus } from 'lucide-react'
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { toast } from '@/components/ui/toast'
 import { Input } from '@/components/ui/input'
 import { DataTable } from '@/components/data-table'
 import { ListPageCard } from '@/components/list-page-card'
@@ -11,7 +23,14 @@ import { TableToolbar } from '@/components/table-toolbar'
 import { useFullscreenTransition } from '@/hooks/use-fullscreen-transition'
 import { useListTable } from '@/hooks/use-list-table'
 import { usePermission } from '@/hooks/use-permission'
-import { getQualityTask, listQualityTasks, type QualityTask, type QualityTaskDetail } from '@/lib/api/quality'
+import {
+  getQualityTask,
+  listQualityTasks,
+  runQualityTask,
+  type QualityTask,
+  type QualityTaskDetail
+} from '@/lib/api/quality'
+import { reportError } from '@/lib/http'
 import { useProjectContext } from '@/stores/project-context'
 import type { DataTableFeatures } from '@/lib/data-table-features'
 
@@ -33,8 +52,10 @@ type Ctx = CellContext<DataTableFeatures, QualityTask, unknown>
 interface QualityTaskTableContextValue {
   readonly canEdit: boolean
   readonly canRead: boolean
+  readonly canRun: boolean
   readonly onDetail: (task: QualityTask) => void
   readonly onEdit: (task: QualityTask) => void
+  readonly onRun: (task: QualityTask) => void
 }
 
 const QualityTaskTableContext = React.createContext<QualityTaskTableContextValue | null>(null)
@@ -56,6 +77,11 @@ function ActionsCell({ row }: Ctx) {
       {context?.canEdit ? (
         <Button variant="ghost" size="sm" onClick={() => context.onEdit(row.original)}>
           修改
+        </Button>
+      ) : null}
+      {context?.canRun ? (
+        <Button variant="ghost" size="sm" onClick={() => context.onRun(row.original)}>
+          执行一次
         </Button>
       ) : null}
     </div>
@@ -83,7 +109,20 @@ export function QualityTaskList() {
   const canAdd = hasPermission('da:qualityTask:add')
   const canEdit = hasPermission('da:qualityTask:edit')
   const canRead = hasPermission('da:qualityTask:info')
+  const canRun = hasPermission('da:qualityTask:once')
   const projectId = useProjectContext(state => state.projectId)
+  const queryClient = useQueryClient()
+  const [runTarget, setRunTarget] = React.useState<QualityTask | null>(null)
+
+  const runMutation = useMutation({
+    mutationFn: (task: QualityTask) => runQualityTask(task.id, projectId ?? ''),
+    onSettled: () => setRunTarget(null),
+    onSuccess: () => {
+      toast.add({ title: '已开始执行，可在质量任务日志里查看结果', type: 'success' })
+      void queryClient.invalidateQueries({ queryKey: ['quality-logs'] })
+    },
+    onError: error => reportError(error, '触发执行失败')
+  })
 
   const buildQuery = React.useCallback(
     (pagination: PaginationState) => {
@@ -111,12 +150,14 @@ export function QualityTaskList() {
     () => ({
       canEdit,
       canRead,
+      canRun,
       onDetail: task => setDetailId(task.id),
+      onRun: task => setRunTarget(task),
       onEdit: task => {
         void openEdit(task)
       }
     }),
-    [canEdit, canRead]
+    [canEdit, canRead, canRun]
   )
 
   const addButton =
@@ -209,6 +250,29 @@ export function QualityTaskList() {
       </ListPageCard>
       {detailId ? (
         <QualityTaskDetailDrawer taskId={detailId} canRead={canRead} onClose={() => setDetailId(null)} />
+      ) : null}
+      {runTarget ? (
+        <AlertDialog
+          open
+          onOpenChange={open => {
+            if (!open) setRunTarget(null)
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>执行一次</AlertDialogTitle>
+              <AlertDialogDescription>
+                确认要立即执行「{runTarget.taskName}」吗？同一任务同时只执行一次，结果写入质量任务日志。
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>取消</AlertDialogCancel>
+              <AlertDialogAction disabled={runMutation.isPending} onClick={() => runMutation.mutate(runTarget)}>
+                执行
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       ) : null}
       {wizard && projectId ? (
         <QualityTaskWizard projectId={projectId} detail={wizard.detail} onClose={() => setWizard(null)} />

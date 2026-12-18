@@ -77,3 +77,12 @@ VALUES
 (900000000000000120,'数据质量任务新增',900000000000000116,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:qualityTask:add',4,1,1,NOW());
 
 UPDATE sys_menu SET redirect='/asset/quality/task' WHERE id=900000000000000115 AND redirect IS NULL;
+
+-- changeset wdata:governance-menu-007
+-- Batch B slice 13: quality task logs (qData menu 2563 and its detail button 2564). The button's
+-- permission string is dp:qualityLog:edit in the qData seed; it is registered under its own menu's
+-- prefix as da:qualityLog:edit, which in w-data authorizes the remark and ignore writes.
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000121,'质量任务日志',900000000000000115,2,'/asset/quality/log','AssetQualityLog',NULL,NULL,'history',false,false,false,'da:qualityLog:index',11,1,1,NOW()),
+(900000000000000122,'质量任务日志详情',900000000000000121,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:qualityLog:edit',1,1,1,NOW());

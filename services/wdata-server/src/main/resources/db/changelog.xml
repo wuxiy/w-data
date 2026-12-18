@@ -65,4 +65,7 @@
   <changeSet id="021-quality-task" author="wdata">
     <sqlFile path="db/migration/021-quality-task.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="022-quality-execution" author="wdata">
+    <sqlFile path="db/migration/022-quality-execution.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

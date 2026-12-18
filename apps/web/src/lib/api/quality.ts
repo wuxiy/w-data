@@ -120,3 +120,73 @@ export function createQualityTask(input: QualityTaskInput) {
 export function updateQualityTask(id: string, input: QualityTaskInput) {
   return http.put<void>(`/wdata/quality/tasks/${encodeURIComponent(id)}`, input, qualityRequest)
 }
+
+export type QualityLog = {
+  id: string
+  taskId: string
+  taskName: string | null
+  /** qData's 0 succeeded, 1 failed, 2 running, plus w-data's 3 interrupted. */
+  successFlag: '0' | '1' | '2' | '3'
+  startTime: string
+  endTime: string | null
+  durationSeconds: number | null
+  problemData: number | null
+  failCause: string | null
+  triggerBy: string
+  projectId: string
+}
+
+export const qualityRunStatusLabels: Record<
+  string,
+  { label: string; variant: 'default' | 'destructive' | 'outline' | 'secondary' }
+> = {
+  '0': { label: '成功', variant: 'secondary' },
+  '1': { label: '失败', variant: 'destructive' },
+  '2': { label: '执行中', variant: 'default' },
+  '3': { label: '已中断', variant: 'outline' }
+}
+
+export type EvaluateLog = {
+  id: string
+  evaluateId: string
+  tableName: string | null
+  columnName: string | null
+  ruleCode: string | null
+  ruleName: string | null
+  ruleType: string | null
+  ruleDescription: string | null
+  rule: Record<string, unknown>
+  totalCount: number
+  problemTotal: number
+  /** 0 checked, 1 the rule could not be checked. */
+  successFlag: '0' | '1'
+  failCause: string | null
+  checkDate: string
+}
+
+export type QualityLogDetail = {
+  log: QualityLog
+  evaluates: EvaluateLog[]
+}
+
+export function runQualityTask(id: string, projectId: string) {
+  return http.post<{ id: string }>(
+    `/wdata/quality/tasks/${encodeURIComponent(id)}/run`,
+    {},
+    {
+      ...qualityRequest,
+      query: { projectId }
+    }
+  )
+}
+
+export function listQualityLogs(query: { page: number; size: number; taskId?: string }, signal?: AbortSignal) {
+  return http.get<Page<QualityLog>>('/wdata/quality/logs', { ...qualityRequest, query, signal })
+}
+
+export function getQualityLog(id: string, signal?: AbortSignal) {
+  return http.get<QualityLogDetail>(`/wdata/quality/logs/${encodeURIComponent(id)}`, {
+    ...qualityRequest,
+    signal
+  })
+}

@@ -4,7 +4,9 @@ import {
   createQualityTask,
   listQualityColumns,
   listQualityDiscoverables,
+  listQualityLogs,
   listQualityTasks,
+  runQualityTask,
   updateQualityTask
 } from '@/lib/api/quality'
 import { setForbiddenHandler } from '@/lib/http'
@@ -139,5 +141,21 @@ describe('quality rule form helpers', () => {
     expect(timeOrderColumns({ conditions: [] })).toEqual([])
     expect(timeOrderColumns({ conditions: 'not a list' })).toEqual([])
     expect(timeOrderColumns({})).toEqual([])
+  })
+})
+
+describe('quality execution api requests', () => {
+  it('posts the trigger with the current project and lists the runs', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => ok({ id: '31' }))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(runQualityTask('8', '5')).resolves.toEqual({ id: '31' })
+    const [url, init] = fetch.mock.calls[0]
+    expect(String(url)).toBe('/wdata/quality/tasks/8/run?projectId=5')
+    expect(init!.method).toBe('POST')
+
+    fetch.mockImplementation(async () => ok({ list: [], total: 0 }))
+    await expect(listQualityLogs({ page: 1, size: 10, taskId: '8' })).resolves.toEqual({ list: [], total: 0 })
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/quality/logs?page=1&size=10&taskId=8')
   })
 })

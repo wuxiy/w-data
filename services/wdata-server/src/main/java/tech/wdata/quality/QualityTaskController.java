@@ -27,9 +27,18 @@ import tech.wdata.security.IdentityFilter;
 @RequestMapping("/wdata/quality")
 public class QualityTaskController {
     private final QualityTaskService service;
+    private final QualityLogService logs;
 
-    public QualityTaskController(QualityTaskService service) {
+    public QualityTaskController(QualityTaskService service, QualityLogService logs) {
         this.service = service;
+        this.logs = logs;
+    }
+
+    /** Executes the task once in the background (qData button 2566 `da:qualityTask:once`). */
+    @PostMapping("/tasks/{id}/run")
+    public Result<Id> run(HttpServletRequest request, @PathVariable("id") long id,
+        @RequestParam("projectId") long projectId) {
+        return Result.ok(logs.trigger(principal(request), id, projectId));
     }
 
     @GetMapping("/tasks")

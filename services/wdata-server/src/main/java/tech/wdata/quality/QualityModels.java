@@ -36,4 +36,18 @@ public record QualityModels() {
     public record TaskQuery(String name, int page, int size) {}
 
     public record TaskDetail(Task task, List<ObjectRow> objects, List<EvaluateRow> evaluates) {}
+
+    /** One execution of a task; the success flag keeps qData's 0 / 1 / 2 and adds w-data's 3 interrupted. */
+    public record QualityLog(String id, String taskId, String taskName, String successFlag, Instant startTime,
+        Instant endTime, Integer durationSeconds, Long problemData, String failCause, String triggerBy,
+        String projectId) {}
+
+    public record LogQuery(String taskId, int page, int size) {}
+
+    /** One rule's check result of one execution, with the rule's form as it was checked. */
+    public record EvaluateLog(String id, String evaluateId, String tableName, String columnName, String ruleCode,
+        String ruleName, String ruleType, String ruleDescription, Map<String, Object> rule, long totalCount,
+        long problemTotal, String successFlag, String failCause, Instant checkDate) {}
+
+    public record QualityLogDetail(QualityLog log, List<EvaluateLog> evaluates) {}
 }
