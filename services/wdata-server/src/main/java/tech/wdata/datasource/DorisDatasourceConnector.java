@@ -173,6 +173,111 @@ public class DorisDatasourceConnector implements DatasourceConnector {
     private <T> T with(ConnectionInfo info, String password, PgDatasourceConnector.Operation<T> op) {
         return policy.withConnection(info, password, op, provider);
     }
+
+    private static final int SELECT_TIMEOUT_SECONDS = PgDatasourceConnector.SELECT_TIMEOUT_SECONDS;
+    private static final int SELECT_SOCKET_TIMEOUT_SECONDS = 40;
+
+    /**
+     * Runs one read-only SELECT. The statement is wrapped as a derived table with a row limit one
+     * above the caller's cap, which is how truncation is detected. The wrapped form of a statement
+     * starting with WITH works on the real isolated Doris (measured in
+     * {@code DorisDatasourceSelectLiveTest}), so every statement is wrapped.
+     */
+    public SelectExecution executeSelect(ConnectionInfo info, String password, String schema, String statement,
+        int maxRows) {
+        String wrapped = "SELECT * FROM (" + statement + ") AS wdata_sel LIMIT " + (maxRows + 1);
+        try {
+            return policy.withQueryConnection(info, password, DorisDatasourceConnector::openQuery, connection -> {
+                try (Statement session = connection.createStatement()) {
+                    session.execute("SET SESSION query_timeout=" + SELECT_TIMEOUT_SECONDS);
+                } catch (SQLException ex) {
+                    return classifyFailure(ex);
+                }
+                try (Statement query = connection.createStatement()) {
+                    query.setQueryTimeout(SELECT_TIMEOUT_SECONDS);
+                    try (ResultSet rows = query.executeQuery(wrapped)) {
+                        return completed(readRows(rows, maxRows));
+                    }
+                } catch (SQLException ex) {
+                    return classifyFailure(ex);
+                }
+            });
+        } catch (PgDatasourceConnector.OpenFailed ex) {
+            return SelectExecution.refused("无法连接数据源，查询未执行");
+        } catch (SQLException ex) {
+            // Unreachable in practice: the operation above reports every SQL error as an execution.
+            return classifyFailure(ex);
+        }
+    }
+
+    private static SelectExecution completed(Selection selection) {
+        return new SelectExecution(SelectOutcome.COMPLETED, selection, "查询已完成", null);
+    }
+
+    private static SelectExecution classifyFailure(SQLException ex) {
+        String state = ex.getSQLState() == null ? "" : ex.getSQLState();
+        if (ex instanceof SQLTimeoutException) return SelectExecution.unknown("查询超时，结果未知");
+        if (ex instanceof SQLTransientConnectionException || ex instanceof SQLNonTransientConnectionException
+            || ex instanceof SQLRecoverableException || state.startsWith("08")) {
+            return SelectExecution.unknown("连接中断，结果未知");
+        }
+        Integer code = ex.getErrorCode() == 0 ? null : ex.getErrorCode();
+        return SelectExecution.refused("数据库拒绝了查询" + (code == null ? "" : "（错误代码 " + code + "）"), code);
+    }
+
+    /** Reads rows under the caps, mirroring the PostgreSQL connector. */
+    private static Selection readRows(ResultSet rows, int maxRows) throws SQLException {
+        java.sql.ResultSetMetaData meta = rows.getMetaData();
+        int count = meta.getColumnCount();
+        List<Selection.SelectionColumn> columns = new ArrayList<>(count);
+        for (int i = 1; i <= count; i++) {
+            columns.add(new Selection.SelectionColumn(meta.getColumnLabel(i), meta.getColumnTypeName(i)));
+        }
+        List<List<String>> result = new ArrayList<>();
+        long totalBytes = 0;
+        boolean truncated = false;
+        while (rows.next() && result.size() <= maxRows) {
+            if (result.size() == maxRows) {
+                truncated = true;
+                break;
+            }
+            List<String> row = new ArrayList<>(count);
+            for (int i = 1; i <= count; i++) {
+                String value = rows.getString(i);
+                if (value != null) {
+                    int bytes = value.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                    if (bytes > PgDatasourceConnector.MAX_CELL_BYTES) {
+                        value = null;
+                        truncated = true;
+                    } else {
+                        totalBytes += bytes;
+                    }
+                }
+                row.add(value);
+            }
+            result.add(row);
+            if (totalBytes > PgDatasourceConnector.MAX_TOTAL_BYTES) {
+                truncated = true;
+                break;
+            }
+        }
+        return new Selection(List.copyOf(columns), List.copyOf(result), truncated);
+    }
+
+    private static Connection openQuery(ConnectionInfo info, String password) throws SQLException {
+        MysqlDataSource source = new MysqlDataSource();
+        source.setServerName(info.host());
+        source.setPortNumber(info.port());
+        source.setDatabaseName(info.database());
+        source.setDatabaseTerm("CATALOG");
+        source.setSslMode(switch (info.sslMode()) { case "disable" -> "DISABLED"; case "require" -> "REQUIRED";
+            case "verify-full" -> "VERIFY_IDENTITY"; default -> throw new SQLException("Invalid TLS mode"); });
+        source.setConnectTimeout(3000);
+        source.setSocketTimeout(SELECT_SOCKET_TIMEOUT_SECONDS * 1000);
+        source.setAllowMultiQueries(false);
+        source.setAllowLoadLocalInfile(false);
+        return source.getConnection(info.username(), password);
+    }
     private static Connection open(ConnectionInfo info, String password) throws SQLException {
         MysqlDataSource source = new MysqlDataSource();
         source.setServerName(info.host());

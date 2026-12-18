@@ -350,6 +350,7 @@ GRANT SELECT_PRIV ON wi18_modeling.* TO 'wi18_viewer';
       this.docker(db.psql('wi18_target'), `
 CREATE SCHEMA fixture;
 CREATE TABLE fixture."customer_%" (id BIGINT PRIMARY KEY, "amount_%" numeric(10,2), note text);
+INSERT INTO fixture."customer_%" VALUES (1, 10.00, 'alpha'), (2, 20.00, 'beta'), (3, 30.00, 'gamma');
 GRANT USAGE ON SCHEMA fixture TO wi18_ro;
 GRANT SELECT ON ALL TABLES IN SCHEMA fixture TO wi18_ro;
 `)
@@ -359,8 +360,13 @@ GRANT SELECT ON ALL TABLES IN SCHEMA fixture TO wi18_ro;
         '  DISTRIBUTED BY HASH(alt_id) BUCKETS 1 PROPERTIES ("replication_num"="1");',
         'CREATE TABLE `wi18_doris`.`doris``quoted` (quoted_id INT NOT NULL, quoted_value VARCHAR(30)) DUPLICATE KEY(quoted_id)',
         '  DISTRIBUTED BY HASH(quoted_id) BUCKETS 1 PROPERTIES ("replication_num"="1");',
+        'CREATE TABLE `wi18_doris`.`doris_select_rows` (row_id INT NOT NULL, row_text VARCHAR(20))'
+          + ' DUPLICATE KEY(row_id) DISTRIBUTED BY HASH(row_id) BUCKETS 1 PROPERTIES ("replication_num"="1");',
+        'INSERT INTO `wi18_doris`.`doris_select_rows` VALUES '
+          + Array.from({ length: 1200 }, (_, i) => `(${i}, 'r${i}')`).join(',') + ';',
         "GRANT SELECT_PRIV ON `wi18-alt`.`doris_orders` TO 'wi18_reader';",
-        "GRANT SELECT_PRIV ON `wi18_doris`.`doris``quoted` TO 'wi18_reader';"
+        "GRANT SELECT_PRIV ON `wi18_doris`.`doris``quoted` TO 'wi18_reader';",
+        "GRANT SELECT_PRIV ON `wi18_doris`.`doris_select_rows` TO 'wi18_reader';"
       ].join('\n'))
       Object.assign(env, {
         WDATA_E2E_DORIS_ALT_DATABASE: 'wi18-alt',

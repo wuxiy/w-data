@@ -113,8 +113,11 @@ verify: [web, runner, backend, migration, admin, browser, modeling-browser, gove
 Targets: `/services/wdata-server` 的 `tech.wdata.datasource`、`/scripts/isolated-doris-stack.mjs`、`docs/design/datasource-management.md`、`docs/architecture/integration-and-transaction-patterns.md`、`docs/architecture/system-architecture.md`
 Skill: `none`
 
-- [ ] Add: 切片 1 — 只读查询入口。按「批次决定」的约定实现 `DatasourceService.select`（语句规则、过滤片段规则、自己的执行路径与超时、行数与大小上限）与两个连接器的执行策略；契约用例——真实 PostgreSQL 与真实 Doris 上各一组：普通查询、带排序与限制的查询、以 `WITH` 开头的查询（Doris 上能否被包裹的实测结论写进域文档）；拒绝多语句、写关键字、`SELECT … INTO`、带写语句的公共表表达式、注释与字符串里的关键字不误伤；过滤片段的拒绝用例（分号、集合运算、子查询、括号不配对）；行数上限、累计大小与截断标记；超过语句超时的查询落「被拒绝」或「结果未知」，且不被元数据发现那条路径的 5 秒超时提前截断；错误信息里没有语句回显、驱动原文与凭据；调用方不在项目里或缺平台权限时 403 / 404 与发现类方法一致。契约写进两份文档。
+- [x] Add: 切片 1 — 只读查询入口。按「批次决定」的约定实现 `DatasourceService.select`（语句规则、过滤片段规则、自己的执行路径与超时、行数与大小上限）与两个连接器的执行策略；契约用例——真实 PostgreSQL 与真实 Doris 上各一组：普通查询、带排序与限制的查询、以 `WITH` 开头的查询（Doris 上能否被包裹的实测结论写进域文档）；拒绝多语句、写关键字、`SELECT … INTO`、带写语句的公共表表达式、注释与字符串里的关键字不误伤；过滤片段的拒绝用例（分号、集合运算、子查询、括号不配对）；行数上限、累计大小与截断标记；超过语句超时的查询落「被拒绝」或「结果未知」，且不被元数据发现那条路径的 5 秒超时提前截断；错误信息里没有语句回显、驱动原文与凭据；调用方不在项目里或缺平台权限时 403 / 404 与发现类方法一致。契约写进两份文档。
   自检：两类后端自检。
+  - 做了什么：`DatasourceService.select`（授权与发现类方法一致并在执行前后各复核一次）与 `requireFilterFragment`；包内新增 `SelectRules`（单趟扫描去掉注释与字面量后做单语句、首关键字、整词禁用词与长度校验，片段规则另含括号配对与集合运算/子查询关键字）与 `SelectOutcome` / `Selection` / `SelectExecution` 三个结果类型；两个连接器各给 `executeSelect`——一律包裹为 `SELECT * FROM (语句) AS wdata_sel LIMIT n+1`、语句超时 30 秒、套接字 40 秒、PostgreSQL 只读事务并把会话搜索路径设为登记 schema、Doris 设会话 `query_timeout`、超时与发送后连接中断落「结果未知」、其余错误落「被拒绝」（固定文案加数据库错误代码）、单值 1 MB 置空与累计 8 MB 截断标记；隔离运行器的后端夹具给 `fixture."customer_%"` 灌 3 行并新建 `wi18_doris.doris_select_rows`（1200 行、reader 可读）；纯单测 `SelectRulesTest` 7 项，真实 PostgreSQL `PgDatasourceSelectLiveTest` 6 项、真实 Doris `DorisDatasourceSelectLiveTest` 7 项（含调用方 403/404 与语句规则的 400）；契约写进 `docs/design/datasource-management.md` 的「供其他域借用的发现能力」与 `docs/architecture/integration-and-transaction-patterns.md`。
+  - 自检：`cd services/wdata-server && JAVA_HOME=$(/usr/libexec/java_home -v 17) mvn -q test -Dtest='SelectRulesTest'` exit=0（Tests run: 7, Failures: 0）；`bash scripts/isolated-doris-stack.sh --backend-tests 'SelectRulesTest,*DatasourceSelect*Test,*PrototypeTest'` exit=0（Tests run: 32, Failures: 0, Errors: 0, Skipped: 0；前两轮 exit=1：第一轮我方测试初始化顺序与「SELECT 1」误列进拒绝用例，第二轮把 1 MB 单值上限的置空误当成累计上限触发器并发现 `to_json` 应为 `::jsonb`，均为测试修正）；`bash scripts/test-isolated-doris-stack.sh` exit=0（43 项）。
+  - 留给下一片：切片 2 只在隔离库建两张原型表（形状已由原型用例定下）；Doris 上包裹 `WITH` 实测可行，两个连接器一律包裹，无退路路径；`WITH` 的实测结论已写进数据源域文档；切片 9 的预览与数据查询、切片 13 的核对与抽查都经 `select`，过滤片段先经 `requireFilterFragment` 再嵌入各自生成的语句。
 - [ ] Add: 切片 2 — PostgreSQL 替代原型（M7-WI28）。隔离 PostgreSQL 上两组验证用例与分析记录 docs/analysis/2026-12-18-1500-quality-detail-and-lineage-postgres-prototype.md：质量明细——`dpp_evaluate_error_data` 的表形状（JSONB 行数据、按核对记录分页的索引），一次运行 10 万行问题数据的写入、按核对记录分页、按行数据里的字段值筛选、单行更新（备注与忽略）；血缘——`lineage_edge` 的表形状与唯一约束，登记 1 万条边，一跳上游与下游查询，环上的多跳查询（递归查询加深度上限，不发散）。记录数据量、语句与耗时，结论写进 `docs/architecture/system-architecture.md` 的决定行（MongoDB 与 Neo4j 由 PostgreSQL 替代）。两组用例只在隔离库里建表；两张新表的形状由本片定下，随切片 10（`lineage_edge`，变更集 `020`）与切片 13（`dpp_evaluate_error_data`，变更集 `022`）登记进变更日志。
   自检：`bash /scripts/isolated-doris-stack.sh --backend-tests '<两个原型用例类>'`。
 
@@ -180,6 +183,7 @@ Exit Criteria:
 - 协调者记录（2026-12-18，立项）：「待所有者决定」的四项在派发草案评审时向所有者提出，没有得到答复，按各项写明的默认值推进——删除不做、血缘只交付存储 / 登记契约 / 查询接口、域内其余四项能力不在本批、问题数据不改写源表。所有者在批次关闭前作出答复时，由协调者写进「批次决定」；批准删除时作为追加切片写进 Phase 4。
 - Executor: s-batchB-exec-01
 - 协调者派发说明（2026-12-18）：执行者从切片 1 起按序做完全部切片，每片自检后本地提交并勾选；切片 15 完成后停下，批次末的验证键、独立审计与推送由协调者负责。
+- 决定记录（切片 1）：`WITH` 包裹实测——真实隔离 Doris（4.1.5 all-in-one）上 `SELECT * FROM (WITH … SELECT …) AS wdata_sel LIMIT n` 执行成功，PostgreSQL 同样可行，两个连接器一律包裹，不启用「不包裹加驱动行数上限」的退路；结论已写进 `docs/design/datasource-management.md`。过滤片段的落点——片段随质量域生成的语句走（核对语句的片段必须在聚合前的基表上生效，包不进 `select` 的外层包装），数据源域以公开方法 `requireFilterFragment` 单独执行片段校验，质量域先校验再加括号嵌入，校验实现仍只在数据源域一份；与「批次决定」的差异仅在校验的调用方式，规则本身逐条一致。隔离运行器的夹具扩充：`fixture."customer_%"` 新增 3 行合成数据、`wi18_doris` 新增 `doris_select_rows`（1200 行）并授予 reader，替身测试 43 项不受影响。
 
 ## Draft Review Record
 

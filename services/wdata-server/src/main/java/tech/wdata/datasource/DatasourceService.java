@@ -539,6 +539,32 @@ public class DatasourceService {
         }
     }
 
+    /** The row cap of the read-only query entry: callers ask for at most one thousand rows. */
+    static final int MAX_SELECT_ROWS = 1000;
+
+    /**
+     * The one entry that reads a datasource's data, for preview, the query page, quality checks and
+     * spot checks. Same checks as discovery, before and after execution; the statement rules of
+     * {@link SelectRules} decide inside this domain, and the result is classified, never raw.
+     */
+    public SelectExecution select(Principal principal, long projectId, long id, String statement, int maxRows) {
+        Metadata metadata = metadata(principal, projectId, id);
+        String query = SelectRules.requireQueryStatement(statement);
+        if (maxRows < 1 || maxRows > MAX_SELECT_ROWS) throw bad("行数上限无效");
+        SelectExecution execution = connectorFor(metadata.source().type()).executeSelect(
+            metadata.source().connection(), metadata.password(), metadata.source().schema(), query, maxRows);
+        recheckMetadata(principal, projectId, metadata.source());
+        return execution;
+    }
+
+    /**
+     * Validates a WHERE fragment in this domain, before another domain embeds it into its own
+     * generated statement; the fragment is not a statement, so it cannot ride the wrapper.
+     */
+    public void requireFilterFragment(String fragment) {
+        SelectRules.requireFilterFragment(fragment);
+    }
+
     private Prepared prepareEdit(Principal principal, long id, Input input) {
         SecretSnapshot snapshot = secretSnapshot(principal, id);
         Source current = snapshot.source();

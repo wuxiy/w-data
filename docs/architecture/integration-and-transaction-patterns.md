@@ -45,6 +45,7 @@ Doris 契约与范围以 `docs/design/datasource-management.md` 为准。连接�
   - **核对只读。** 「核对」只读取目标表：不存在退回「未创建」（此后才能重试）；存在且列一致记「成功」并发布；存在但不一致记「失败」。被数据源域拒绝时原样返回，记录保持「创建中」。核对按模型当前的字段比对。
   - **租户内唯一。** 同一租户里一个（数据源，表名）只有一条有效记录（部分唯一索引）。两个租户把同一个物理库登记成各自的数据源时，后到的一方预检会看到表已存在，只得到「已存在」。
 - **历史编号不自动认领。** 迁移 `/services/wdata-server/src/main/resources/db/migration/003-scheduler-projects.sql` 把升级时 `att_project.code` 已有值的旧项目标为 `LEGACY`；这类记录没有 `target_id`、`attempt_id` 与 `remote_code`，不会被自动创建或认领。
+- **只读查询入口：结果未知就是没有副作用。** `DatasourceService.select` 的结果分「已完成 / 被拒绝 / 结果未知」三种；结果未知只出现在驱动明确报告超时或语句发出后连接中断。只读语句没有副作用，调用方按失败处理，不自动重发，也没有需要登记的未知态。语句与片段规则、行数与尺寸上限、超时与数据范围见 `docs/design/datasource-management.md` 的「供其他域借用的发现能力」。`select` 走自己的执行路径（语句超时 30 秒、套接字超时 40 秒），不复用元数据发现的 5 秒超时；执行前后的授权复核与元数据发现相同（数据源版本变化返回 `409`）。
 
 ## Transaction And Credential Boundaries
 

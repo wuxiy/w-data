@@ -28,9 +28,15 @@ public class PgDatasourceConnector implements DatasourceConnector {
     private static final int MAX_RESULTS = 5000;
     private static final int MAX_SCANNED = 20000;
     private static final Set<String> SSL_MODES = Set.of("disable", "require", "verify-full");
+    /** The read-only query entry waits longer than discovery: statement 30s, socket above that. */
+    static final int SELECT_TIMEOUT_SECONDS = 30;
+    private static final int SELECT_SOCKET_TIMEOUT_SECONDS = 40;
+    static final long MAX_CELL_BYTES = 1_000_000L;
+    static final long MAX_TOTAL_BYTES = 8_000_000L;
     private final Set<Endpoint> allowed;
     private final Semaphore permits = new Semaphore(8, true);
     private final ConnectionProvider provider;
+    private final QueryOpener queryOpener;
 
     public record ConnectionInfo(String host, int port, String database, String username, String sslMode) {}
     public record TableInfo(String name, String type, String remarks) {}
@@ -40,6 +46,9 @@ public class PgDatasourceConnector implements DatasourceConnector {
 
     @FunctionalInterface
     interface ConnectionProvider { Connection open(ConnectionInfo info, String password) throws SQLException; }
+    /** Opens the query profile: socket timeout above the statement timeout; callers close over the rest. */
+    @FunctionalInterface
+    interface QueryOpener { Connection open(ConnectionInfo info, String password) throws SQLException; }
     @FunctionalInterface
     interface Operation<T> { T apply(Connection connection) throws SQLException; }
     private static class TooManyResults extends RuntimeException {}
@@ -50,8 +59,13 @@ public class PgDatasourceConnector implements DatasourceConnector {
     }
 
     PgDatasourceConnector(String allowedHosts, ConnectionProvider provider) {
+        this(allowedHosts, provider, (info, password) -> openQuery(info, password, "public"));
+    }
+
+    PgDatasourceConnector(String allowedHosts, ConnectionProvider provider, QueryOpener queryOpener) {
         this.allowed = parseAllowedHosts(allowedHosts);
         this.provider = provider;
+        this.queryOpener = queryOpener;
     }
 
     public void test(ConnectionInfo info, String password) {
@@ -142,9 +156,132 @@ public class PgDatasourceConnector implements DatasourceConnector {
         });
     }
 
+    /**
+     * Runs one read-only SELECT on the query profile: statement timeout {@value #SELECT_TIMEOUT_SECONDS}s
+     * on a read-only transaction, socket timeout above it, and the session search path on the registered
+     * schema. SQL errors reach this class, which classifies them; the driver's own text never does.
+     */
+    public SelectExecution executeSelect(ConnectionInfo info, String password, String schema, String statement,
+        int maxRows) {
+        requireIdentifier(schema);
+        String wrapped = "SELECT * FROM (" + statement + ") AS wdata_sel LIMIT " + (maxRows + 1);
+        try {
+            return withQueryConnection(info, password, (safe, queryPassword) -> openQuery(safe, queryPassword, schema),
+                connection -> {
+                connection.setAutoCommit(false);
+                connection.setReadOnly(true);
+                try (Statement query = connection.createStatement()) {
+                    query.setQueryTimeout(SELECT_TIMEOUT_SECONDS);
+                    try (ResultSet rows = query.executeQuery(wrapped)) {
+                        return completed(readRows(rows, maxRows));
+                    }
+                } catch (SQLException ex) {
+                    return classifyFailure(ex);
+                } finally {
+                    try {
+                        connection.rollback();
+                    } catch (SQLException ignored) {
+                        // The read-only transaction carries no changes; a failed rollback cannot leak anything.
+                    }
+                }
+            });
+        } catch (OpenFailed ex) {
+            return SelectExecution.refused("无法连接数据源，查询未执行");
+        } catch (SQLException ex) {
+            // Unreachable in practice: the operation above reports every SQL error as an execution.
+            return classifyFailure(ex);
+        }
+    }
+
+    /** Reads rows under the caps: one fetch beyond the row cap, per-cell and total size limits. */
+    private static Selection readRows(ResultSet rows, int maxRows) throws SQLException {
+        java.sql.ResultSetMetaData meta = rows.getMetaData();
+        int count = meta.getColumnCount();
+        List<Selection.SelectionColumn> columns = new ArrayList<>(count);
+        for (int i = 1; i <= count; i++) {
+            columns.add(new Selection.SelectionColumn(meta.getColumnLabel(i), meta.getColumnTypeName(i)));
+        }
+        List<List<String>> result = new ArrayList<>();
+        long totalBytes = 0;
+        boolean truncated = false;
+        while (rows.next() && result.size() <= maxRows) {
+            if (result.size() == maxRows) {
+                truncated = true;
+                break;
+            }
+            List<String> row = new ArrayList<>(count);
+            for (int i = 1; i <= count; i++) {
+                String value = rows.getString(i);
+                if (value != null) {
+                    int bytes = value.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                    if (bytes > MAX_CELL_BYTES) {
+                        value = null;
+                        truncated = true;
+                    } else {
+                        totalBytes += bytes;
+                    }
+                }
+                row.add(value);
+            }
+            result.add(row);
+            if (totalBytes > MAX_TOTAL_BYTES) {
+                truncated = true;
+                break;
+            }
+        }
+        return new Selection(List.copyOf(columns), List.copyOf(result), truncated);
+    }
+
+    private static SelectExecution completed(Selection selection) {
+        return new SelectExecution(SelectOutcome.COMPLETED, selection, "查询已完成", null);
+    }
+
+    /** Timeout and lost connections leave the result unknown; everything else is a refusal. */
+    private static SelectExecution classifyFailure(SQLException ex) {
+        String state = ex.getSQLState() == null ? "" : ex.getSQLState();
+        boolean timeout = ex instanceof java.sql.SQLTimeoutException || "57014".equals(state);
+        if (timeout) return SelectExecution.unknown("查询超时，结果未知");
+        if (ex instanceof java.sql.SQLTransientConnectionException
+            || ex instanceof java.sql.SQLNonTransientConnectionException
+            || ex instanceof java.sql.SQLRecoverableException || state.startsWith("08")) {
+            return SelectExecution.unknown("连接中断，结果未知");
+        }
+        return SelectExecution.refused("数据库拒绝了查询（错误代码 " + vendorCode(ex) + "）", vendorCode(ex));
+    }
+
+    private static Integer vendorCode(SQLException ex) {
+        return ex.getErrorCode() == 0 ? null : ex.getErrorCode();
+    }
+
+    /**
+     * The query path of {@link #withWriteConnection}: validation, allow-list and permit are the same,
+     * the opener carries the query profile, and SQL errors reach the caller for classification.
+     */
+    <T> T withQueryConnection(ConnectionInfo info, String password, QueryOpener opener, Operation<T> operation)
+        throws SQLException {
+        ConnectionInfo safe = validate(info, password);
+        if (!permits.tryAcquire()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "数据源连接繁忙，请稍后重试");
+        }
+        try (Connection connection = openQueryOrFail(safe, password, opener)) {
+            return operation.apply(connection);
+        } finally {
+            permits.release();
+        }
+    }
+
+    private Connection openQueryOrFail(ConnectionInfo safe, String password, QueryOpener opener) {
+        try {
+            return opener.open(safe, password);
+        } catch (SQLException ex) {
+            throw new OpenFailed(ex);
+        }
+    }
+
     private <T> T withConnection(ConnectionInfo info, String password, Operation<T> operation) {
         return withConnection(info, password, operation, provider);
     }
+
 
     <T> T withConnection(ConnectionInfo info, String password, Operation<T> operation,
         ConnectionProvider selectedProvider) {
@@ -228,6 +365,22 @@ public class PgDatasourceConnector implements DatasourceConnector {
         source.setLoginTimeout(5);
         source.setQueryTimeout(5);
         source.setCancelSignalTimeout(2);
+        return source.getConnection(info.username(), password);
+    }
+
+    /** The query profile: no source-level timeout, socket above the statement timeout, schema set. */
+    private static Connection openQuery(ConnectionInfo info, String password, String schema) throws SQLException {
+        PGSimpleDataSource source = new PGSimpleDataSource();
+        String host = info.host().contains(":") ? "[" + info.host() + "]" : info.host();
+        source.setServerNames(new String[] {host});
+        source.setPortNumbers(new int[] {info.port()});
+        source.setDatabaseName(info.database());
+        source.setSslMode(info.sslMode());
+        source.setConnectTimeout(3);
+        source.setSocketTimeout(SELECT_SOCKET_TIMEOUT_SECONDS);
+        source.setLoginTimeout(5);
+        source.setCancelSignalTimeout(5);
+        source.setCurrentSchema(schema);
         return source.getConnection(info.username(), password);
     }
 
