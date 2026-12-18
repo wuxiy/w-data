@@ -35,6 +35,10 @@ final class AssetSupport {
             .addValue("actor", principal.username());
     }
 
+    static MapSqlParameterSource args(long tenantId) {
+        return new MapSqlParameterSource("tenant", tenantId);
+    }
+
     static ResponseStatusException bad(String message) {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }

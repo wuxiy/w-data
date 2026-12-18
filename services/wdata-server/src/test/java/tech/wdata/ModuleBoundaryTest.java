@@ -82,6 +82,22 @@ class ModuleBoundaryTest {
     }
 
     @Test
+    void qualityCodeStaysOutsideOtherDomainTablesAndTouchesTheAssetPackageOnlyThroughItsService() throws Exception {
+        assertNoReference("tech/wdata/quality", "dm_", "dp_", "mc_", "att_", "wdata_scheduler_project",
+            "da_asset", "da_datasource", "lineage_edge", "tech.wdata.scheduler", "tech/wdata/scheduler",
+            "tech.wdata.metadata", "tech/wdata/metadata", "tech.wdata.modeling", "tech/wdata/modeling");
+    }
+
+    @Test
+    void noBusinessPackageReachesTheQualityPackage() throws Exception {
+        for (String packageName : new String[] {"tech/wdata/project", "tech/wdata/datasource",
+            "tech/wdata/scheduler", "tech/wdata/security", "tech/wdata/linkage", "tech/wdata/metadata",
+            "tech/wdata/modeling", "tech/wdata/asset"}) {
+            assertNoReference(packageName, "tech.wdata.quality", "tech/wdata/quality");
+        }
+    }
+
+    @Test
     void noBusinessPackageReachesTheAssetPackage() throws Exception {
         for (String packageName : new String[] {"tech/wdata/project", "tech/wdata/datasource",
             "tech/wdata/scheduler", "tech/wdata/security", "tech/wdata/linkage", "tech/wdata/metadata",

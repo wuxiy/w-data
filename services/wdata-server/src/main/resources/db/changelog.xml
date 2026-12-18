@@ -62,4 +62,7 @@
   <changeSet id="020-lineage-edge" author="wdata">
     <sqlFile path="db/migration/020-lineage-edge.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="021-quality-task" author="wdata">
+    <sqlFile path="db/migration/021-quality-task.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

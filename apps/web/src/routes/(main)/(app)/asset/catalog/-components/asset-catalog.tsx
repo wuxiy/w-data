@@ -19,8 +19,8 @@ import { usePermission } from '@/hooks/use-permission'
 import { assetStatusLabels, listAssets, registerAssets, tableTypeLabels, type Asset } from '@/lib/api/asset'
 import { AssetDetailDrawer } from './asset-detail'
 import { listDiscoverables } from '@/lib/api/metadata'
-import { http } from '@/lib/http'
 import { listDataLayers, listDataDomains, getBusinessCategoryTree } from '@/lib/api/modeling'
+import { listDataSourceSchemas, listDataSourceTables } from '@/lib/api/datasource'
 import { useProjectContext } from '@/stores/project-context'
 import { reportError } from '@/lib/http'
 import type { DataTableFeatures } from '@/lib/data-table-features'
@@ -239,19 +239,21 @@ function RegisterDialog(props: {
     queryKey: ['metadata-collection-discoverables', props.projectId],
     queryFn: ({ signal }) => listDiscoverables(props.projectId, signal)
   })
-  const schema = discoverables.data?.find(item => item.id === datasourceId)?.database ?? ''
-  const tables = useQuery({
-    queryKey: ['asset-register-tables', datasourceId, schema],
-    queryFn: ({ signal }) =>
-      http
-        .get<{ name: string; remarks: string | null }[]>(
-          `/wdata/datasources/${encodeURIComponent(datasourceId)}/tables`,
-          { query: { projectId: props.projectId, schema }, signal, handleForbiddenLocally: true }
-        )
-        .then((items: { name: string; remarks: string | null }[]) =>
-          items.map(item => ({ name: item.name, comment: item.remarks }))
-        ),
+  // Discovery is scoped to the schema the datasource is registered with: the registered schema on
+  // PostgreSQL, where it differs from the database name, and the database on Doris.
+  const schemas = useQuery({
+    queryKey: ['asset-register-schemas', datasourceId, props.projectId],
+    queryFn: ({ signal }) => listDataSourceSchemas(datasourceId, props.projectId, signal),
     enabled: datasourceId !== ''
+  })
+  const schema = schemas.data?.[0] ?? ''
+  const tables = useQuery({
+    queryKey: ['asset-register-tables', datasourceId, schema, props.projectId],
+    queryFn: ({ signal }) =>
+      listDataSourceTables(datasourceId, props.projectId, schema, signal).then(items =>
+        items.map(item => ({ name: item.name, comment: item.remarks }))
+      ),
+    enabled: datasourceId !== '' && schema !== ''
   })
 
   const layers = useQuery({

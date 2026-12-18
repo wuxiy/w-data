@@ -290,6 +290,13 @@ public class AssetService {
             + "AND del_flag='0'", AssetSupport.args(principal).addValue("id", id), String.class);
     }
 
+    /** Whether an undeleted asset of the tenant exists; for a domain that has already authorized its own write. */
+    public boolean exists(long tenantId, long id) {
+        Long count = jdbc.queryForObject("SELECT count(*) FROM da_asset WHERE tenant_id=:tenant AND id=:id "
+            + "AND del_flag='0'", AssetSupport.args(tenantId).addValue("id", id), Long.class);
+        return count != null && count > 0;
+    }
+
     private void asset(Principal principal, long id) {
         Long count = jdbc.queryForObject("SELECT count(*) FROM da_asset WHERE tenant_id=:tenant AND id=:id "
             + "AND del_flag='0'", AssetSupport.args(principal).addValue("id", id), Long.class);

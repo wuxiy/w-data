@@ -60,3 +60,20 @@ VALUES
 (900000000000000112,'数据资产字段列表',900000000000000107,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:assetColumn:list',4,1,1,NOW()),
 (900000000000000113,'数据资产字段查询',900000000000000107,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:assetColumn:query',5,1,1,NOW()),
 (900000000000000114,'数据资产字段修改',900000000000000107,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:assetColumn:edit',6,1,1,NOW());
+
+-- changeset wdata:governance-menu-006
+-- Batch B slice 11: data quality under the existing 数据资产 menu (qData's directory 2555 and menu
+-- 2565 with buttons 2566-2571). The schedule button 2567 is not seeded (no scheduling in this batch)
+-- and neither is the remove button 2568 (no delete entry).
+UPDATE sys_menu SET sort=2 WHERE id=900000000000000107 AND sort=1;
+
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000115,'数据质量',900000000000000017,1,'/asset/quality','AssetQuality',NULL,NULL,NULL,false,false,false,NULL,8,1,1,NOW()),
+(900000000000000116,'数据质量任务',900000000000000115,2,'/asset/quality/task','AssetQualityTask',NULL,NULL,'icon-data-quality',false,false,false,'da:qualityTask:index',10,1,1,NOW()),
+(900000000000000117,'数据质量任务执行一次',900000000000000116,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:qualityTask:once',1,1,1,NOW()),
+(900000000000000118,'数据质量任务详情',900000000000000116,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:qualityTask:info',2,1,1,NOW()),
+(900000000000000119,'数据质量任务修改',900000000000000116,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:qualityTask:edit',3,1,1,NOW()),
+(900000000000000120,'数据质量任务新增',900000000000000116,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:qualityTask:add',4,1,1,NOW());
+
+UPDATE sys_menu SET redirect='/asset/quality/task' WHERE id=900000000000000115 AND redirect IS NULL;

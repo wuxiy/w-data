@@ -1,0 +1,114 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  createQualityTask,
+  listQualityColumns,
+  listQualityDiscoverables,
+  listQualityTasks,
+  updateQualityTask
+} from '@/lib/api/quality'
+import { setForbiddenHandler } from '@/lib/http'
+
+afterEach(() => {
+  setForbiddenHandler(null)
+  vi.unstubAllGlobals()
+})
+
+function ok(data: unknown) {
+  return Response.json({ success: true, code: '0', msg: '成功', data })
+}
+
+describe('quality task api requests', () => {
+  it('requests the task list with paging and the name filter', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => ok({ list: [], total: 0 }))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(listQualityTasks({ page: 1, size: 10, name: '订单' })).resolves.toEqual({ list: [], total: 0 })
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/quality/tasks?page=1&size=10&name=%E8%AE%A2%E5%8D%95')
+  })
+
+  it('maps the discoverable sources and asks for one table’s columns', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () => ok([{ id: 3, name: '分析库', type: 'Doris', database: 'wi18_modeling' }]))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(listQualityDiscoverables('5')).resolves.toEqual([
+      { id: '3', name: '分析库', type: 'Doris', database: 'wi18_modeling' }
+    ])
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/quality/tasks/discoverable?projectId=5')
+
+    fetch.mockImplementation(async () => ok(['id', 'note']))
+    await expect(listQualityColumns('5', '3', 'orders')).resolves.toEqual(['id', 'note'])
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/quality/tasks/columns?projectId=5&datasourceId=3&table=orders')
+  })
+
+  it('posts the whole task with its project, objects and evaluates', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => ok({ id: '8' }))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(
+      createQualityTask({
+        taskName: '订单质量',
+        catCode: 'trade',
+        contactId: 11,
+        description: null,
+        assetId: null,
+        projectId: '5',
+        objects: [{ name: '订单', datasourceId: '3', tableName: 'orders' }],
+        evaluates: [
+          {
+            objectName: '订单',
+            name: '金额非负',
+            ruleCode: 'AMOUNT',
+            ruleName: '金额规则',
+            ruleType: 'NUMERIC_RANGE_VALIDATION',
+            columns: ['amount'],
+            rule: { minValue: 0, includeBoundary: true },
+            whereClause: null,
+            ruleDescription: null
+          }
+        ]
+      })
+    ).resolves.toEqual({ id: '8' })
+    const [url, init] = fetch.mock.calls[0]
+    expect(String(url)).toBe('/wdata/quality/tasks')
+    expect(init!.method).toBe('POST')
+    expect(JSON.parse(String(init!.body))).toMatchObject({
+      projectId: '5',
+      contactId: 11,
+      objects: [{ name: '订单', tableName: 'orders' }],
+      evaluates: [{ ruleType: 'NUMERIC_RANGE_VALIDATION', columns: ['amount'] }]
+    })
+
+    fetch.mockImplementation(async () => ok(null))
+    await expect(
+      updateQualityTask('8', {
+        taskName: '订单质量',
+        catCode: 'trade',
+        contactId: null,
+        description: null,
+        assetId: null,
+        projectId: '5',
+        objects: [{ name: '订单', datasourceId: '3', tableName: 'orders' }],
+        evaluates: []
+      })
+    ).resolves.toBeNull()
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/quality/tasks/8')
+    expect(fetch.mock.calls[1][1]!.method).toBe('PUT')
+  })
+
+  it('reports a 403 locally without invoking the global forbidden handler', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () =>
+        Response.json({ success: false, code: '403', msg: '没有操作权限' }, { status: 403 })
+      )
+    vi.stubGlobal('fetch', fetch)
+    const handled = vi.fn()
+    setForbiddenHandler(handled)
+
+    await expect(listQualityTasks({ page: 1, size: 10 })).rejects.toMatchObject({ status: 403 })
+    expect(handled).not.toHaveBeenCalled()
+  })
+})

@@ -19,6 +19,7 @@
 
 | 资产目录 | `docs/design/asset-management.md` | 表类型资产的注册、目录、详情、字段快照与数据预览的行为 || ContiNew 基础管理与底座适配 | `docs/design/continew-foundation.md` | 基础管理菜单的已接入范围，以及补丁与覆盖层带来的适配约束 |
 
+| 质量任务 | `docs/design/quality-management.md` | 质量任务的稽查对象与评测规则、执行、日志、问题数据与抽查的行为 |
 `docs/design/app-overview.md`（应用总览）、`docs/design/feature-inventory.md`（功能清单）与 `docs/design/roles-and-permissions.md`（角色模型）是跨域文档：它们只做总览、状态汇总与路由，不拥有任何单一业务域的行为规则。
 
 ## Cross-Domain Attribution
