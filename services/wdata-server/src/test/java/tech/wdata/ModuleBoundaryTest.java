@@ -49,10 +49,26 @@ class ModuleBoundaryTest {
     }
 
     @Test
+    void metadataCodeStaysOutsideOtherDomainTablesAndDownstreamPackages() throws Exception {
+        assertNoReference("tech/wdata/metadata", "dm_", "dp_", "dpp_", "da_asset", "lineage_edge",
+            "tech.wdata.scheduler", "tech/wdata/scheduler", "tech.wdata.modeling", "tech/wdata/modeling",
+            "tech.wdata.asset", "tech/wdata/asset", "tech.wdata.quality", "tech/wdata/quality",
+            "tech.wdata.lineage", "tech/wdata/lineage");
+    }
+
+    @Test
     void noBusinessPackageReachesTheModelingPackage() throws Exception {
         for (String packageName : new String[] {"tech/wdata/project", "tech/wdata/datasource",
-            "tech/wdata/scheduler", "tech/wdata/security", "tech/wdata/linkage"}) {
+            "tech/wdata/scheduler", "tech/wdata/security", "tech/wdata/linkage", "tech/wdata/metadata"}) {
             assertNoReference(packageName, "tech.wdata.modeling", "tech/wdata/modeling");
+        }
+    }
+
+    @Test
+    void noBusinessPackageReachesTheMetadataPackage() throws Exception {
+        for (String packageName : new String[] {"tech/wdata/project", "tech/wdata/datasource",
+            "tech/wdata/scheduler", "tech/wdata/security", "tech/wdata/linkage"}) {
+            assertNoReference(packageName, "tech.wdata.metadata", "tech/wdata/metadata");
         }
     }
 

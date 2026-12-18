@@ -1,0 +1,162 @@
+import { http } from '@/lib/http'
+import type { Page } from '@/lib/api/project'
+
+const metadataRequest = { handleForbiddenLocally: true } as const
+
+export type CollectionScope = '1' | '2'
+
+export const collectionScopeLabels: Record<CollectionScope, string> = {
+  '1': '自定义库',
+  '2': '整个数据源'
+}
+
+/** Instance status: 1 running, 2 failed, 3 interrupted (w-data), 9 succeeded. */
+export const instanceStatusLabels: Record<
+  string,
+  { label: string; variant: 'default' | 'destructive' | 'outline' | 'secondary' }
+> = {
+  '1': { label: '运行中', variant: 'default' },
+  '2': { label: '失败', variant: 'destructive' },
+  '3': { label: '已中断', variant: 'outline' },
+  '9': { label: '成功', variant: 'secondary' }
+}
+
+export type ScopeInput = {
+  dbName: string
+  schemaName: string | null
+}
+
+export type TaskScope = {
+  id: string
+  dbName: string
+  schemaName: string | null
+}
+
+export type TaskInput = {
+  name: string
+  datasourceId: string
+  collectionScope: CollectionScope
+  scopes: ScopeInput[] | null
+  leaderUserId: string | null
+  description: string | null
+  remark: string | null
+}
+
+export type CollectionTask = {
+  id: string
+  name: string
+  datasourceId: string
+  dbType: string
+  leaderUserId: string
+  collectionScope: CollectionScope
+  scopes: TaskScope[]
+  description: string | null
+  remark: string | null
+  createBy: string | null
+  createTime: string
+  updateBy: string | null
+  updateTime: string
+}
+
+export type TaskListQuery = {
+  page: number
+  size: number
+  name?: string
+  sort?: 'id,asc' | 'id,desc' | 'createTime,asc' | 'createTime,desc' | 'updateTime,asc' | 'updateTime,desc'
+}
+
+export function listCollectionTasks(query: TaskListQuery, signal?: AbortSignal) {
+  return http.get<Page<CollectionTask>>('/wdata/metadata/collection-tasks', { ...metadataRequest, query, signal })
+}
+
+export function getCollectionTask(id: string, signal?: AbortSignal) {
+  return http.get<CollectionTask>(`/wdata/metadata/collection-tasks/${encodeURIComponent(id)}`, {
+    ...metadataRequest,
+    signal
+  })
+}
+
+export function createCollectionTask(input: TaskInput, projectId: string) {
+  return http.post<{ id: string }>('/wdata/metadata/collection-tasks', input, {
+    ...metadataRequest,
+    query: { projectId }
+  })
+}
+
+export function updateCollectionTask(id: string, input: TaskInput, projectId: string) {
+  return http.put<void>(`/wdata/metadata/collection-tasks/${encodeURIComponent(id)}`, input, {
+    ...metadataRequest,
+    query: { projectId }
+  })
+}
+
+export function runCollectionTask(id: string, projectId: string) {
+  return http.post<{ id: string }>(
+    `/wdata/metadata/collection-tasks/${encodeURIComponent(id)}/run`,
+    {},
+    {
+      ...metadataRequest,
+      query: { projectId }
+    }
+  )
+}
+
+/** The datasources the caller may discover in the project; the task form's source picker. */
+export function listDiscoverables(projectId: string, signal?: AbortSignal) {
+  return http
+    .get<{ id: number | string; name: string; type: string; database: string }[]>(
+      '/wdata/metadata/collection-discoverables',
+      { ...metadataRequest, query: { projectId }, signal }
+    )
+    .then(items =>
+      items.map(item => ({ id: String(item.id), name: item.name, type: item.type, database: item.database }))
+    )
+}
+
+export type CollectionInstance = {
+  id: string
+  taskId: string
+  taskName: string
+  collectionScope: CollectionScope
+  triggerBy: string
+  projectId: string
+  totalCount: number
+  successCount: number | null
+  failCount: number | null
+  failCause: string | null
+  addCount: number | null
+  delCount: number | null
+  updateCount: number | null
+  startTime: string
+  endTime: string | null
+  durationSeconds: number | null
+  status: string
+}
+
+export type InstanceQuery = {
+  page: number
+  size: number
+  taskId?: string
+}
+
+export function listCollectionInstances(query: InstanceQuery, signal?: AbortSignal) {
+  return http.get<Page<CollectionInstance>>('/wdata/metadata/collection-instances', {
+    ...metadataRequest,
+    query,
+    signal
+  })
+}
+
+export type InstanceLog = {
+  id: string
+  instanceId: string
+  time: string
+  content: string
+}
+
+export function listInstanceLogs(instanceId: string, signal?: AbortSignal) {
+  return http.get<InstanceLog[]>(`/wdata/metadata/collection-instances/${encodeURIComponent(instanceId)}/logs`, {
+    ...metadataRequest,
+    signal
+  })
+}

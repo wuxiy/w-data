@@ -565,6 +565,66 @@ public class DatasourceService {
         SelectRules.requireFilterFragment(fragment);
     }
 
+    /** What an asynchronous run needs to discover one datasource without a caller. */
+    public record InternalDatabase(long datasourceId, String name, String type, String database, String schema,
+        List<String> schemas) {}
+
+    /**
+     * Discovery without a caller, for in-process asynchronous runs that carry no access token: an
+     * async run passes the tenant recorded on its instance row and the datasource must be enabled
+     * and still assigned to the recorded project. That is the whole check — nothing is relaxed
+     * beyond dropping the caller, and this is not an HTTP endpoint.
+     */
+    public InternalDatabase discoverSchemasInternal(long tenantId, long datasourceId, long projectId) {
+        Source current = sourceInternal(tenantId, datasourceId);
+        if (!"1".equals(current.validFlag()) || !assignedToProject(tenantId, projectId, datasourceId)) {
+            throw notFound();
+        }
+        String password;
+        try {
+            password = secrets.decrypt(tenantId, datasourceId, secretBytesInternal(tenantId, datasourceId));
+        } catch (IllegalArgumentException ex) {
+            throw conflict("数据源凭据不可用");
+        }
+        List<String> found = connectorFor(current.type()).schemas(current.connection(), password);
+        return new InternalDatabase(datasourceId, current.name(), current.type(), current.database(),
+            current.schema(), found.stream().filter(current.schema()::equals).toList());
+    }
+
+    private Source sourceInternal(long tenantId, long id) {
+        if (id <= 0) throw bad("数据源编号无效");
+        try {
+            return jdbc.queryForObject("SELECT d.*, d.datasource_config->>'dbname' AS dbname, "
+                + "d.datasource_config->>'sid' AS schema_name, d.datasource_config->>'username' AS db_user, "
+                + "d.datasource_config->>'sslMode' AS ssl_mode, (s.secret_bytes IS NOT NULL) AS has_secret "
+                + "FROM da_datasource d LEFT JOIN wdata_datasource_secret s "
+                + "ON s.tenant_id=d.tenant_id AND s.datasource_id=d.id "
+                + "WHERE d.tenant_id=:tenant AND d.id=:id AND d.del_flag='0'",
+                new MapSqlParameterSource("tenant", tenantId).addValue("id", id),
+                (rs, row) -> readSource(rs, row));
+        } catch (EmptyResultDataAccessException ex) {
+            throw notFound();
+        }
+    }
+
+    private byte[] secretBytesInternal(long tenantId, long id) {
+        try {
+            return jdbc.queryForObject("SELECT secret_bytes FROM wdata_datasource_secret "
+                + "WHERE tenant_id=:tenant AND datasource_id=:id",
+                new MapSqlParameterSource("tenant", tenantId).addValue("id", id), byte[].class);
+        } catch (EmptyResultDataAccessException ex) {
+            throw conflict("数据源凭据不可用");
+        }
+    }
+
+    private boolean assignedToProject(long tenantId, long projectId, long id) {
+        Long count = jdbc.queryForObject("SELECT count(*) FROM da_datasource_project_rel "
+            + "WHERE tenant_id=:tenant AND project_id=:project AND datasource_id=:id AND valid_flag='1'",
+            new MapSqlParameterSource("tenant", tenantId).addValue("project", projectId).addValue("id", id),
+            Long.class);
+        return count != null && count > 0;
+    }
+
     private Prepared prepareEdit(Principal principal, long id, Input input) {
         SecretSnapshot snapshot = secretSnapshot(principal, id);
         Source current = snapshot.source();

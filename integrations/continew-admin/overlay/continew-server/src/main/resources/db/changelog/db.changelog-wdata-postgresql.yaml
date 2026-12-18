@@ -21,3 +21,5 @@ databaseChangeLog:
       file: db/changelog/wdata/datasource-menu.sql
   - include:
       file: db/changelog/wdata/modeling-menu.sql
+  - include:
+      file: db/changelog/wdata/governance-menu.sql

@@ -50,4 +50,7 @@
   <changeSet id="016-modeling-materialization" author="wdata">
     <sqlFile path="db/migration/016-modeling-materialization.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="017-metadata-collection" author="wdata">
+    <sqlFile path="db/migration/017-metadata-collection.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>
