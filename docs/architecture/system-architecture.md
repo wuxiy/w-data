@@ -67,13 +67,13 @@ flowchart LR
 | 平台与项目 | `system`、`att` 用户/项目/目录等 | Admin 管用户、角色、菜单；w-data 管项目、成员关系及数据域，按租户和项目授权。 |
 | 数据源与采集 | `da` 数据源/发现，`dpp` ETL | 数据连接模块保存连接和凭据引用；任务设计模块定义源、转换、目标，SeaTunnel 执行集成。 |
 | 数据研发 | `dpp` 任务、节点、SQL、日志、调度 | 保存任务版本、SQL 和 DAG；DS 承担可验证的任务编排，运行模块呈现统一状态。 |
-| 元数据与血缘 | `mc` 表、列、任务；原 Neo4j 血缘能力 | 发现和版本化技术元数据；维护表、列、任务关系。血缘来源、完整性与图存储按原功能逐项验证。 |
+| 元数据与血缘 | `mc` 表、列、任务；原 Neo4j 血缘能力 | 发现和版本化技术元数据；维护表、列、任务关系。血缘存储由业务库 PostgreSQL 的 `lineage_edge` 承接（一跳与带深度上限的多跳查询，见替代原型验证），来源与完整性随任务域接入逐项验证。 |
 | 数仓与模型 | `dm` 主题域/分层，`dp` 模型/物化 | 管理主题域、分层、模型、DDL 与物化；Doris 承载已发布的目标表及分析数据。 |
-| 标准、质量与治理 | `dg` 标准、分级、脱敏；`dpp` 质量任务 | 管数据标准、质量规则/结果、分级及脱敏策略；质量执行与错误明细保存方案另行核验。 |
+| 标准、质量与治理 | `dg` 标准、分级、脱敏；`dpp` 质量任务 | 管数据标准、质量规则/结果、分级及脱敏策略。质量问题数据由业务库 PostgreSQL 的 `dpp_evaluate_error_data` 承接（JSONB 行数据加按核对记录的索引，见替代原型验证），不引入 MongoDB。 |
 | 资产与服务 | `da` 资产、申请，`ds` API 与认证 | 目录、资产、申请审批、共享和数据 API；使用独立授权、审计及调用限制。 |
 | AI | `qdata-service-ai`、`qdata-module-ai` | AgentScope 承接问数及已确认的对话/研发辅助能力；每项对照原服务验收。 |
 
-原 qData 的 RabbitMQ、MongoDB、Neo4j、Hadoop、Spark、Flink、kkFileView 等仍列入[组件盘点](../references/qdata-component-inventory.md)。w-data 现阶段不新增消息队列；原 qData 对 RabbitMQ 的其他用途仍须逐项梳理和验收，不以本次 DS / Zeta 测试认定全部用途已替代。其他组件的版本与替代策略尚未逐项确定；过渡期保留原有能力和配置。
+原 qData 的 RabbitMQ、MongoDB、Neo4j、Hadoop、Spark、Flink、kkFileView 等仍列入[组件盘点](../references/qdata-component-inventory.md)。w-data 现阶段不新增消息队列；原 qData 对 RabbitMQ 的其他用途仍须逐项梳理和验收，不以本次 DS / Zeta 测试认定全部用途已替代。其他组件的版本与替代策略尚未逐项确定；过渡期保留原有能力和配置。质量明细与血缘两项已定：MongoDB 的 `quality_error_data` 与 Neo4j 血缘由 PostgreSQL 替代（表形状、访问路径、数据量与耗时的原型证据见 `docs/analysis/2026-12-18-1500-quality-detail-and-lineage-postgres-prototype.md`），其余组件仍按上句处理。
 
 ## 4. 模块、接口和数据依赖
 
@@ -251,5 +251,5 @@ CDC 停止的候选顺序是：落停止意图 → 在引擎侧完成保存/停�
 2. DolphinScheduler、PostgreSQL、AgentScope 的最终版本和实际硬件预算；用户要求最新的 SeaTunnel/Doris 在实施前再次核对。
 3. 跨应用身份/菜单/权限的可行方案，DS 工作流和 Worker 的隔离程度；该项是实施门槛，不在本文中假定已通过。
 4. 要接入的源数据库、批/CDC 表、敏感数据范围，及任务目标表之间实际物理身份与可见性证明方式。
-5. 原 qData 的消息用途及 MongoDB、Neo4j、Hadoop、Spark、Flink、kkFileView 等能力的迁移方案与优先级；w-data 现阶段不新增消息队列，过渡期保持原功能可回退。
+5. 原 qData 的消息用途及 Hadoop、Spark、Flink、kkFileView 等能力的迁移方案与优先级（MongoDB 与 Neo4j 已由 PostgreSQL 替代，见 §3）；w-data 现阶段不新增消息队列，过渡期保持原功能可回退。
 6. qData 和 ContiNew 的许可证及保留声明要求按实际使用和分发方式核对；个人研究用途不自动消除许可义务。
