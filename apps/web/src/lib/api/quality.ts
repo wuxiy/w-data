@@ -190,3 +190,69 @@ export function getQualityLog(id: string, signal?: AbortSignal) {
     signal
   })
 }
+
+export type ProblemRow = {
+  id: string
+  ruleCode: string | null
+  rowData: Record<string, unknown>
+  ignoredFlag: '0' | '1'
+  remark: string | null
+}
+
+export type ProblemPage = {
+  list: ProblemRow[]
+  total: number
+  columns: string[]
+}
+
+export function listProblems(
+  logId: string,
+  evaluateLogId: string,
+  query: { page: number; size: number },
+  signal?: AbortSignal
+) {
+  return http.get<ProblemPage>(
+    `/wdata/quality/logs/${encodeURIComponent(logId)}/evaluates/${encodeURIComponent(evaluateLogId)}/problems`,
+    { ...qualityRequest, query, signal }
+  )
+}
+
+/** A reader's note on one problem row; a field left out keeps its stored value. */
+export function updateProblem(problemId: string, input: { remark?: string | null; ignoredFlag?: '0' | '1' }) {
+  return http.patch<void>(`/wdata/quality/problems/${encodeURIComponent(problemId)}`, input, qualityRequest)
+}
+
+export type SpotCheck = {
+  columns: { name: string; type: string }[]
+  rows: (string | null)[][]
+  truncated: boolean
+}
+
+/** The failing rows (`error`) or the passing rows (`pass`) of one checked rule. */
+export function spotCheck(
+  logId: string,
+  evaluateLogId: string,
+  projectId: string,
+  kind: 'error' | 'pass',
+  signal?: AbortSignal
+) {
+  return http.get<SpotCheck>(
+    `/wdata/quality/logs/${encodeURIComponent(logId)}/evaluates/${encodeURIComponent(evaluateLogId)}/spot-check`,
+    { ...qualityRequest, query: { projectId, kind }, signal }
+  )
+}
+
+export type AssetQualityResult = {
+  task: QualityTask
+  latestLog: QualityLog | null
+  evaluates: EvaluateLog[]
+}
+
+/** The quality tasks created for an asset, each with its latest execution. */
+export function listAssetQualityResults(assetId: string, signal?: AbortSignal) {
+  return http.get<AssetQualityResult[]>('/wdata/quality/asset-results', {
+    ...qualityRequest,
+    query: { assetId },
+    signal
+  })
+}

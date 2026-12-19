@@ -68,4 +68,7 @@
   <changeSet id="022-quality-execution" author="wdata">
     <sqlFile path="db/migration/022-quality-execution.sql" splitStatements="true"/>
   </changeSet>
+  <changeSet id="023-quality-evaluate-context" author="wdata">
+    <sqlFile path="db/migration/023-quality-evaluate-context.sql" splitStatements="true"/>
+  </changeSet>
 </databaseChangeLog>

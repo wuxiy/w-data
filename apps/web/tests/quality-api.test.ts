@@ -7,7 +7,11 @@ import {
   listQualityLogs,
   listQualityTasks,
   runQualityTask,
-  updateQualityTask
+  updateQualityTask,
+  listAssetQualityResults,
+  listProblems,
+  spotCheck,
+  updateProblem
 } from '@/lib/api/quality'
 import { setForbiddenHandler } from '@/lib/http'
 import { defaultRule, timeOrderColumns } from '@/lib/quality-rule-form'
@@ -157,5 +161,39 @@ describe('quality execution api requests', () => {
     fetch.mockImplementation(async () => ok({ list: [], total: 0 }))
     await expect(listQualityLogs({ page: 1, size: 10, taskId: '8' })).resolves.toEqual({ list: [], total: 0 })
     expect(String(fetch.mock.calls[1][0])).toBe('/wdata/quality/logs?page=1&size=10&taskId=8')
+  })
+})
+
+describe('quality problem data and spot check api requests', () => {
+  it('pages the problem rows of one rule and patches a note on one row', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async () => ok({ list: [], total: 0, columns: ['id', 'name'] }))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(listProblems('31', '77', { page: 2, size: 10 })).resolves.toEqual({
+      list: [],
+      total: 0,
+      columns: ['id', 'name']
+    })
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/quality/logs/31/evaluates/77/problems?page=2&size=10')
+
+    fetch.mockImplementation(async () => ok(null))
+    await expect(updateProblem('9', { remark: '已核对', ignoredFlag: '1' })).resolves.toBeNull()
+    const [url, init] = fetch.mock.calls[1]
+    expect(String(url)).toBe('/wdata/quality/problems/9')
+    expect(init!.method).toBe('PATCH')
+    expect(JSON.parse(String(init!.body))).toEqual({ remark: '已核对', ignoredFlag: '1' })
+  })
+
+  it('reads the spot check with the project and the kind, and the asset quality results', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => ok([]))
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(spotCheck('31', '77', '5', 'pass')).resolves.toEqual([])
+    expect(String(fetch.mock.calls[0][0])).toBe('/wdata/quality/logs/31/evaluates/77/spot-check?projectId=5&kind=pass')
+
+    await expect(listAssetQualityResults('4')).resolves.toEqual([])
+    expect(String(fetch.mock.calls[1][0])).toBe('/wdata/quality/asset-results?assetId=4')
   })
 })

@@ -86,3 +86,10 @@ INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,
 VALUES
 (900000000000000121,'质量任务日志',900000000000000115,2,'/asset/quality/log','AssetQualityLog',NULL,NULL,'history',false,false,false,'da:qualityLog:index',11,1,1,NOW()),
 (900000000000000122,'质量任务日志详情',900000000000000121,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:qualityLog:edit',1,1,1,NOW());
+
+-- changeset wdata:governance-menu-008
+-- Batch B slice 14: the spot check of a quality task log. qData's seed has no permission string for
+-- it; it is registered here in the same naming style as the log's own strings.
+INSERT INTO sys_menu (id,title,parent_id,type,path,name,component,redirect,icon,is_external,is_cache,is_hidden,permission,sort,status,create_user,create_time)
+VALUES
+(900000000000000123,'质量任务日志抽查',900000000000000121,3,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'da:qualityLog:spotCheck',2,1,1,NOW());

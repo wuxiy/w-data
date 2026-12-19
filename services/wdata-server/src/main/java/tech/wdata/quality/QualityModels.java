@@ -3,6 +3,7 @@ package tech.wdata.quality;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import tech.wdata.datasource.Selection;
 
 /** Shapes of the quality domain; qData menus 2565 (数据质量任务), 2563 (质量任务日志) and 2322's quality use. */
 public record QualityModels() {
@@ -50,4 +51,20 @@ public record QualityModels() {
         long problemTotal, String successFlag, String failCause, Instant checkDate) {}
 
     public record QualityLogDetail(QualityLog log, List<EvaluateLog> evaluates) {}
+
+    /** One problem row of a rule's check: the stored row data, and what a reader noted about it. */
+    public record ProblemRow(String id, String ruleCode, Map<String, Object> rowData, String ignoredFlag,
+        String remark) {}
+
+    /** A page of problem rows with the columns' order, so the rows render in the table's order. */
+    public record ProblemPage(List<ProblemRow> list, long total, List<String> columns) {}
+
+    /** A reader's note on one problem row; a null field is left as it was. */
+    public record RemarkInput(String remark, String ignoredFlag) {}
+
+    /** The rows a spot check read: the failing rows or the passing ones of one rule. */
+    public record SpotCheck(List<Selection.SelectionColumn> columns, List<List<String>> rows, boolean truncated) {}
+
+    /** A quality task created for an asset, with its latest execution and that execution's results. */
+    public record AssetResult(Task task, QualityLog latestLog, List<EvaluateLog> evaluates) {}
 }

@@ -19,15 +19,17 @@ import {
 import { useProjectContext } from '@/stores/project-context'
 import { reportError } from '@/lib/http'
 
+import { AssetQualityPanel } from './asset-quality'
+
 /**
- * The asset detail drawer: 概览 and 字段 tabs. 预览 and 质量 tabs land with their slices; the
- * column edit dialog edits 中文名、是否必填、主键、关联数据元、描述 behind da:assetColumn:edit.
+ * The asset detail drawer: 概览, 字段, 预览 and 质量 tabs. The column edit dialog edits 中文名、是否必填、
+ * 主键、关联数据元、描述 behind da:assetColumn:edit. The lineage tab arrives with the first lineage source.
  */
 export function AssetDetailDrawer(props: { readonly assetId: string; readonly onClose: () => void }) {
   const { hasPermission } = usePermission()
   const canEdit = hasPermission('da:asset:edit')
   const canEditColumns = hasPermission('da:assetColumn:edit')
-  const [tab, setTab] = React.useState<'overview' | 'columns' | 'preview'>('overview')
+  const [tab, setTab] = React.useState<'overview' | 'columns' | 'preview' | 'quality'>('overview')
   const projectId = useProjectContext(state => state.projectId)
   const queryClient = useQueryClient()
 
@@ -55,7 +57,7 @@ export function AssetDetailDrawer(props: { readonly assetId: string; readonly on
     >
       <div className="space-y-3 px-1 pb-4">
         <div className="flex gap-2 text-sm">
-          {(['overview', 'columns', 'preview'] as const).map(value => (
+          {(['overview', 'columns', 'preview', 'quality'] as const).map(value => (
             <Button
               key={value}
               type="button"
@@ -63,7 +65,7 @@ export function AssetDetailDrawer(props: { readonly assetId: string; readonly on
               size="sm"
               onClick={() => setTab(value)}
             >
-              {value === 'overview' ? '概览' : value === 'columns' ? '字段' : '预览'}
+              {value === 'overview' ? '概览' : value === 'columns' ? '字段' : value === 'preview' ? '预览' : '质量'}
             </Button>
           ))}
         </div>
@@ -100,8 +102,10 @@ export function AssetDetailDrawer(props: { readonly assetId: string; readonly on
             isLoading={columns.isPending}
             canEdit={canEditColumns}
           />
-        ) : (
+        ) : tab === 'preview' ? (
           <PreviewPanel assetId={props.assetId} projectId={projectId ?? ''} active={tab === 'preview'} />
+        ) : (
+          <AssetQualityPanel assetId={props.assetId} />
         )}
       </div>
     </EntityDrawer>

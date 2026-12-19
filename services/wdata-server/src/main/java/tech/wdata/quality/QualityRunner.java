@@ -61,14 +61,18 @@ public class QualityRunner {
         }
     }
 
-    /** What one rule's check came to: the counts when it was checked, else the fixed reason it was not. */
-    private record Outcome(long total, long problems, String cause, List<Map<String, Object>> rows) {
+    /**
+     * What one rule's check came to: the counts when it was checked, else the fixed reason it was not;
+     * with what a later spot check needs to rebuild the statements (the datasource and the filter).
+     */
+    private record Outcome(long total, long problems, String cause, List<Map<String, Object>> rows,
+        Long datasourceId, String filter) {
 
-        static final Outcome NONE = new Outcome(0, 0, null, List.of());
+        static final Outcome NONE = new Outcome(0, 0, null, List.of(), null, null);
 
         /** A rule that was not checked, for the given fixed reason. */
         Outcome with(String reason) {
-            return new Outcome(0, 0, reason, List.of());
+            return new Outcome(0, 0, reason, List.of(), datasourceId, filter);
         }
 
         boolean checked() {
@@ -159,6 +163,7 @@ public class QualityRunner {
         }
         String filter = evaluate.whereClause() == null || evaluate.whereClause().isBlank() ? null
             : evaluate.whereClause().strip();
+        Long datasourceId = object.datasourceId();
         if (filter != null) {
             try {
                 datasources.requireFilterFragment(filter);
@@ -171,27 +176,27 @@ public class QualityRunner {
         List<String> quoted = columns.stream().map(column -> QualityRules.quote(dialect, column)).toList();
         Map<String, Object> rule = json.readValue(evaluate.ruleJson(), OBJECT);
         String failing = QualityRules.errorCondition(dialect, evaluate.ruleType(), columns, quoted, rule);
-        long datasourceId = object.datasourceId();
 
         SelectExecution count = query(tenantId, projectId, datasourceId,
             QualityRules.countStatement(quotedTable, failing, filter), 1);
-        if (count == null) return Outcome.NONE.with("核对语句未被接受");
+        Outcome unchecked = new Outcome(0, 0, null, List.of(), datasourceId, filter);
+        if (count == null) return unchecked.with("核对语句未被接受");
         if (count.outcome() != SelectOutcome.COMPLETED || count.selection() == null
             || count.selection().rows().isEmpty()) {
-            return Outcome.NONE.with("核对未能完成：" + count.reason());
+            return unchecked.with("核对未能完成：" + count.reason());
         }
         List<String> counted = count.selection().rows().get(0);
         long total = whole(counted.get(0));
         long problems = whole(counted.get(1));
-        if (problems == 0) return new Outcome(total, 0, null, List.of());
+        if (problems == 0) return new Outcome(total, 0, null, List.of(), datasourceId, filter);
 
         SelectExecution detail = query(tenantId, projectId, datasourceId,
             QualityRules.failingStatement(quotedTable, failing, filter), DETAIL_ROWS);
-        if (detail == null) return Outcome.NONE.with("问题数据未能取回");
+        if (detail == null) return unchecked.with("问题数据未能取回");
         if (detail.outcome() != SelectOutcome.COMPLETED || detail.selection() == null) {
-            return Outcome.NONE.with("问题数据未能取回：" + detail.reason());
+            return unchecked.with("问题数据未能取回：" + detail.reason());
         }
-        return new Outcome(total, problems, null, rows(detail.selection()));
+        return new Outcome(total, problems, null, rows(detail.selection()), datasourceId, filter);
     }
 
     /** Null when the datasource domain refused the statement before running it (a rule or an authorization). */
@@ -224,9 +229,11 @@ public class QualityRunner {
             long evaluateLogId = jdbc.queryForObject("INSERT INTO dpp_evaluate_log (tenant_id, task_id, "
                 + "quality_log_id, evaluate_id, table_name, column_name, rule_code, rule_name, rule_type, "
                 + "rule_description, rule, total_count, problem_total, success_flag, fail_cause, row_columns, "
-                + "check_date, create_by, creator_id, update_by, updater_id) VALUES (:tenant, :task, :log, "
-                + ":evaluate, :table, :column, :ruleCode, :ruleName, :ruleType, :ruleDescription, :rule::jsonb, "
-                + ":total, :problems, :flag, :cause, :rowColumns::jsonb, CURRENT_TIMESTAMP, 'system', 0, 'system', 0) "
+                + "check_date, datasource_id, where_clause, rule_columns, create_by, creator_id, update_by, "
+                + "updater_id) "
+                + "VALUES (:tenant, :task, :log, :evaluate, :table, :column, :ruleCode, :ruleName, :ruleType, "
+                + ":ruleDescription, :rule::jsonb, :total, :problems, :flag, :cause, :rowColumns::jsonb, "
+                + "CURRENT_TIMESTAMP, :datasource::bigint, :filter, :ruleColumns::jsonb, 'system', 0, 'system', 0) "
                 + "RETURNING id", params(tenantId).addValue("task", taskId).addValue("log", logId)
                 .addValue("evaluate", evaluate.id()).addValue("table", object == null ? null : object.tableName())
                 .addValue("column", String.join(", ", columns)).addValue("ruleCode", evaluate.ruleCode())
@@ -234,7 +241,9 @@ public class QualityRunner {
                 .addValue("ruleDescription", evaluate.ruleDescription()).addValue("rule", evaluate.ruleJson())
                 .addValue("total", outcome.total()).addValue("problems", outcome.problems())
                 .addValue("flag", outcome.checked() ? "0" : "1").addValue("cause", outcome.cause())
-                .addValue("rowColumns", rowColumns.isEmpty() ? null : json.writeValueAsString(rowColumns)), Long.class);
+                .addValue("rowColumns", rowColumns.isEmpty() ? null : json.writeValueAsString(rowColumns))
+                .addValue("datasource", outcome.datasourceId()).addValue("filter", outcome.filter())
+                .addValue("ruleColumns", json.writeValueAsString(columns)), Long.class);
             for (Map<String, Object> row : outcome.rows()) {
                 jdbc.update("INSERT INTO dpp_evaluate_error_data (tenant_id, task_id, quality_log_id, "
                     + "evaluate_log_id, rule_code, row_data, create_by, creator_id, update_by, updater_id) "
