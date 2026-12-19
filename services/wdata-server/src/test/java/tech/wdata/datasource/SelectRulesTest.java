@@ -15,6 +15,29 @@ import org.springframework.web.server.ResponseStatusException;
  */
 class SelectRulesTest {
 
+    /**
+     * Round 2 of the closure audit: a quote inside what both engines read as a comment, then the
+     * wrapper's closing parenthesis after the comment ends. A scan that read {@code --x} as code, or
+     * ended the block comment at the first close, was in literal mode across the engine's comment
+     * end and hid the second statement.
+     */
+    private static final List<String> COMMENT_DRIFT_STATEMENTS = List.of(
+        "SELECT 1 --x'a\n) w; DROP TABLE t; --'",
+        "SELECT 1 --'a\n) w; DROP TABLE t; --'",
+        "SELECT 1 ---'a\n) w; DROP TABLE t; --'",
+        "SELECT 1 --1'a\n) w; DROP TABLE t; --'",
+        "SELECT 1 --x'a\r\n) w; DROP TABLE t; --'",
+        "SELECT 1 /* /* */ 'a */ ) w; DROP TABLE t; --'");
+
+    /** The same shape with separators and controls the rules refuse rather than rely on an engine's reading of. */
+    private static final List<String> REFUSED_SEPARATORS = List.of("\r", "\u2028", "\u2029", "\u0085", "\u000b", "\u000c");
+
+    private static final List<String> COMMENT_DRIFT_FRAGMENTS = List.of(
+        "a = 1 --x'a\n) OR 1=1; DROP TABLE t; --'",
+        "a = 1 --x'a\n) OR sleep(5) > 0; --'",
+        "a = 1 --x'a\n) OR 1=1 UNION SELECT 1; --'",
+        "a = 1 /* /* */ 'a */ ) OR 1=1; DROP TABLE t; --'");
+
     private static ResponseStatusException bad(Runnable action) {
         return assertThrows(ResponseStatusException.class, action::run);
     }
@@ -111,6 +134,15 @@ class SelectRulesTest {
         refused("SELECT 1 /* ' */ DELETE FROM t /* ' */");
     }
 
+    @Test
+    void aQuoteInsideACommentCannotPutTheScanIntoLiteralModeAcrossTheCommentsEnd() {
+        for (String payload : COMMENT_DRIFT_STATEMENTS) refused(payload);
+        for (String separator : REFUSED_SEPARATORS) {
+            refused("SELECT 1 --x'a" + separator + ") w; DROP TABLE t; --'");
+        }
+        for (String fragment : COMMENT_DRIFT_FRAGMENTS) assertFragmentRefused(fragment);
+    }
+
     /** A backslash before a quote extends a literal on Doris and in PostgreSQL's E'' strings; a dollar sign opens dollar quotes or a parameter. */
     @Test
     void refusesABackslashAndADollarSignWhereverTheyAppear() {
@@ -149,6 +181,38 @@ class SelectRulesTest {
         accepted("SELECT '\ud83d\ude00'");
     }
 
+    /**
+     * Both engines end a line comment at a carriage return and do not end it at the Unicode line
+     * separators or at the other control characters (measured on the isolated stack). The rules rely
+     * on none of those readings and refuse the characters instead.
+     */
+    @Test
+    void refusesControlCharactersAndUnusualLineSeparatorsWhereverTheyAppear() {
+        for (char character : new char[] {'\u0001', '\u000b', '\u000c', '\u001f', '\u007f', '\u0085', '\u2028', '\u2029'}) {
+            refused("SELECT 1 -- x" + character + "\n, 2");
+            refused("SELECT '" + character + "' AS v");
+            refused("SELECT 1" + character + " AS v");
+            assertFragmentRefused("a = 1 -- x" + character + "\n");
+        }
+        // A tab, a line feed and a CRLF pair are text.
+        accepted("SELECT 1 -- x\t\n, 2");
+        accepted("SELECT 'a\tb\nc' AS v");
+        accepted("SELECT 1 -- c\r\n, 2");
+    }
+
+    /** Both engines end a line comment at a lone carriage return as well: it is refused rather than modelled. */
+    @Test
+    void aLineCommentEndsAtALineFeedOrACrlfPairAndALoneCarriageReturnIsRefused() {
+        accepted("SELECT 1 -- comment\r\n");
+        accepted("SELECT 1 -- c\r\n, 2");
+        accepted("SELECT 1\r\n -- c\r\n");
+        refused("SELECT 1 -- c\r; DROP TABLE t");
+        refused("SELECT 1 AS x) AS wdata_sel -- c\r; DROP TABLE t; --'");
+        refused("SELECT 'a\rb'");
+        refused("SELECT 1\r");
+        assertFragmentRefused("a > 1 -- c\r; DROP TABLE t");
+    }
+
     /** A quote inside a backtick-quoted identifier desynchronises a scan that does not know backticks (Doris). */
     @Test
     void readsBackticksAsIdentifierQuotesAndRefusesTheOnesThatNeverClose() {
@@ -162,42 +226,39 @@ class SelectRulesTest {
         assertFragmentOk("`col` = `a'b`");
     }
 
-    /** MySQL reads a double minus followed by anything but whitespace or a control character as two minus signs. */
+    /** Any two dashes start a line comment on both engines, whatever follows; the line feed ends it. */
     @Test
-    void twoDashesAreACommentOnlyBeforeWhitespaceAControlCharacterOrTheEnd() {
-        refused("SELECT 1--1; DROP TABLE x; --");
-        refused("SELECT 1--1) AS wdata_sel; DROP TABLE x; --");
-        refused("SELECT 1--\u00a0x\n; DROP TABLE x");
+    void twoDashesAlwaysStartALineComment() {
+        accepted("SELECT 1 --x");
+        accepted("SELECT 1--1");
         accepted("SELECT 1 -- comment");
+        accepted("SELECT 1 -- don't\n, 2");
+        accepted("-- don't\nSELECT 1");
         accepted("SELECT 1 --\n, 2");
         accepted("SELECT 1 --\t, 2");
-        accepted("SELECT 1 --\r\n, 2");
-        accepted("SELECT 1 --\u0001, 2");
         accepted("SELECT 1 - -1");
-        accepted("SELECT 1 - 1");
-        assertFragmentRefused("a > 1--1; DROP TABLE x");
+        // To the end of the text there is only the comment, for the engines as well: nothing is hidden.
+        accepted("SELECT 1--1; DROP TABLE t; --");
+        assertFragmentOk("a > 1--1; DROP TABLE x");
+        // What follows the line feed is code, whoever opened the comment before it.
+        refused("--x'\nDELETE FROM t");
         assertFragmentOk("a > 1 -- union\n");
         assertFragmentOk("a > 1 - -1");
     }
 
-    /** PostgreSQL and Doris end a line comment at a carriage return too; after it there is code. */
+    /** Both engines nest block comments; the scan ends one at its first close, so an opener inside is refused. */
     @Test
-    void aCarriageReturnEndsALineComment() {
-        refused("SELECT 1 AS x) AS wdata_sel -- c\r; DROP TABLE x; --'");
-        accepted("SELECT 1 -- comment\r\n");
-        assertFragmentRefused("a > 1 -- c\r; DROP TABLE x");
-    }
-
-    @Test
-    void refusesExecutableAndHintCommentsAndCommentsThatNeverClose() {
+    void refusesANestedBlockCommentAndTheCommentsThatNeverClose() {
+        refused("SELECT 1 /* /* */");
+        refused("SELECT 1 /* a /* b */ c */");
+        assertFragmentRefused("a /* /* */");
         refused("SELECT 1 /*! ; DROP TABLE x */ */");
         refused("SELECT /*+ SET_VAR(query_timeout=60) */ 1");
         refused("SELECT 1 /* a");
         refused("SELECT 1 /*");
-        // Both engines nest block comments; ending at the first close only leaves more text examined as code.
-        accepted("SELECT 1 /* /* nested */ still a comment to PostgreSQL and Doris */");
-        assertFragmentRefused("a /*! OR 1=1 */");
-        assertFragmentRefused("a /* x");
+        accepted("SELECT /* a */ 1");
+        accepted("SELECT 1 /**/ /* delete or update */ FROM t");
+        assertFragmentOk("a /* x */ > 1");
     }
 
     /** FOR UPDATE and FOR SHARE take locks; a read-only entry has no use for them. */
@@ -252,6 +313,82 @@ class SelectRulesTest {
         // Comments and literals inside a fragment are not keywords either.
         assertFragmentOk("name = 'select from where' -- union\n");
         assertFragmentOk("note = 'a;b' AND (a = 1)");
+    }
+
+    /**
+     * The principle as a check: for every text the scan accepts, a model of the two engines' lexers
+     * (as measured on the isolated stack: any two dashes comment to the line end, block comments
+     * nest, a doubled delimiter is an escaped one, a backslash escapes inside a literal) reads
+     * exactly the code the scan reads. A scan stricter than that in a state-changing way, such as
+     * reading {@code --x} as code, fails here.
+     */
+    @Test
+    void whateverTheScanAcceptsTheEnginesReadAsTheSameCode() {
+        java.util.Random random = new java.util.Random(20261219L);
+        String alphabet = "ab'\"`-/*+! ;\n\r(),=\\$#x01";
+        int accepted = 0;
+        for (int sample = 0; sample < 20000; sample++) {
+            int length = 1 + random.nextInt(18);
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < length; i++) text.append(alphabet.charAt(random.nextInt(alphabet.length())));
+            String scanned;
+            try {
+                scanned = SelectRules.scan(text.toString());
+            } catch (ResponseStatusException ex) {
+                // Refused text never reaches an engine.
+                continue;
+            }
+            accepted++;
+            assertEquals(engineCode(text.toString()), scanned, text.toString());
+        }
+        assertTrue(accepted >= 1000, String.valueOf(accepted));
+    }
+
+    private static String engineCode(String text) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < text.length()) {
+            char current = text.charAt(i);
+            if (current == '\'' || current == '"' || current == '`') {
+                i++;
+                while (i < text.length()) {
+                    if (text.charAt(i) == '\\' && i + 1 < text.length()) {
+                        i += 2;
+                    } else if (text.charAt(i) == current) {
+                        if (i + 1 < text.length() && text.charAt(i + 1) == current) i += 2;
+                        else {
+                            i++;
+                            break;
+                        }
+                    } else {
+                        i++;
+                    }
+                }
+                out.append(' ');
+            } else if (current == '-' && i + 1 < text.length() && text.charAt(i + 1) == '-') {
+                i += 2;
+                while (i < text.length() && text.charAt(i) != '\n' && text.charAt(i) != '\r') i++;
+            } else if (current == '/' && i + 1 < text.length() && text.charAt(i + 1) == '*') {
+                int depth = 1;
+                i += 2;
+                while (i < text.length() && depth > 0) {
+                    if (text.charAt(i) == '/' && i + 1 < text.length() && text.charAt(i + 1) == '*') {
+                        depth++;
+                        i += 2;
+                    } else if (text.charAt(i) == '*' && i + 1 < text.length() && text.charAt(i + 1) == '/') {
+                        depth--;
+                        i += 2;
+                    } else {
+                        i++;
+                    }
+                }
+                out.append(' ');
+            } else {
+                out.append(current);
+                i++;
+            }
+        }
+        return out.toString();
     }
 
     /** The one literal builder of generated statements and the rules agree: whatever the value, the statement passes. */

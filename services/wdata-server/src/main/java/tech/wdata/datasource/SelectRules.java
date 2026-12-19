@@ -11,24 +11,32 @@ import org.springframework.web.server.ResponseStatusException;
  * callers pass text, this class decides. The filter-fragment rules are stricter versions for the
  * WHERE fragments another domain embeds into its own generated statements.
  *
- * <p>The scan does not try to be a lexer. Wherever PostgreSQL and MySQL/Doris can read the same
- * text differently, the rule refuses the text instead of modelling either reading, so it is never
- * laxer than the database the statement finally runs on:
+ * <p>The safety argument is that the scan and the target engine are always in the same state: the
+ * text the engine treats as a comment, a literal or a quoted identifier is exactly the text the scan
+ * ignores, so nothing the engine executes is hidden from the keyword checks. A quote inside what
+ * only one of them reads as a comment would put them into different states, and the text after the
+ * engine's comment would run unchecked. So the scan may be stricter than an engine only where that
+ * cannot separate the two; wherever PostgreSQL and MySQL/Doris could read the same text differently,
+ * the text is refused instead of the strictest reading being picked.
  *
  * <ul>
- *   <li>a backslash, a dollar sign, a hash mark or a NUL is refused wherever it appears, comments
- *       and literals included: a backslash before a quote extends a literal on Doris and in
- *       PostgreSQL's {@code E''} strings, dollar quotes are a second literal syntax on PostgreSQL,
- *       and {@code #} is a comment on MySQL but an operator on PostgreSQL;</li>
+ *   <li>a backslash, a dollar sign or a hash mark is refused wherever it appears, comments and
+ *       literals included: a backslash before a quote extends a literal on Doris and in PostgreSQL's
+ *       {@code E''} strings, dollar quotes are a second literal syntax on PostgreSQL, and {@code #}
+ *       is a comment on MySQL but an operator on PostgreSQL;</li>
+ *   <li>NUL, every other control character below U+0020 but TAB, LF and CR, DEL, U+0085, U+2028 and
+ *       U+2029 are refused wherever they appear: no engine's reading of them as the end of a comment
+ *       is relied on, and a carriage return is allowed only as the first half of a CRLF pair, because
+ *       both engines also end a line comment at a lone one;</li>
+ *   <li>{@code --} always starts a line comment, on both engines, whatever follows it, and the comment
+ *       ends at the line feed (or at the CRLF pair);</li>
+ *   <li>{@code /*} always starts a block comment that ends at its first {@code *}{@code /}; both
+ *       engines nest block comments, so a {@code /*} inside one is refused, as are the executable
+ *       ({@code /*!}) and hint ({@code /*+}) forms;</li>
  *   <li>a backtick delimits an identifier the way a double quote does, a doubled delimiter being an
- *       escaped one; a literal, a quoted identifier or a block comment that never closes is refused
- *       rather than swallowed;</li>
- *   <li>{@code --} starts a line comment only when whitespace, a control character or the end of the
- *       text follows it (MySQL's reading; PostgreSQL and Doris 4.1.5 comment at every {@code --});
- *       otherwise it is two minus signs;</li>
- *   <li>a line comment ends at a carriage return as well as a line feed, a block comment ends at its
- *       first {@code *}{@code /} although both engines nest block comments, and the executable
- *       ({@code /*!}) and hint ({@code /*+}) forms are refused.</li>
+ *       escaped one (PostgreSQL reads a backtick as an operator character no operator uses, so there
+ *       such a statement fails before anything runs); a literal, a quoted identifier or a block
+ *       comment that never closes is refused rather than swallowed.</li>
  * </ul>
  */
 final class SelectRules {
@@ -111,14 +119,31 @@ final class SelectRules {
         }
     }
 
-    /** The four characters no reading of the text can make inert, and text that is not valid UTF-16. */
+    /**
+     * The scan the two rules share, on its own: what is left of the text once comments, literals
+     * and quoted identifiers are removed. Package-private so a test can compare it with the engines'
+     * reading; any text the scan refuses is a 400 here too.
+     */
+    static String scan(String text) {
+        requireCleanText(text, STATEMENT_MESSAGE);
+        return stripped(text, STATEMENT_MESSAGE);
+    }
+
+    /**
+     * The characters no reading of the text can make inert, and text that is not valid UTF-16. A
+     * carriage return survives only as the first half of a CRLF pair.
+     */
     private static void requireCleanText(String text, String message) {
-        for (int i = 0; i < text.length(); i++) {
+        int length = text.length();
+        for (int i = 0; i < length; i++) {
             char current = text.charAt(i);
-            if (current == '\\' || current == '$' || current == '#' || current == '\0') throw invalid(message);
+            if (current == '\\' || current == '$' || current == '#' || isRefusedCharacter(current)) {
+                throw invalid(message);
+            }
+            if (current == '\r' && (i + 1 >= length || text.charAt(i + 1) != '\n')) throw invalid(message);
             // An unpaired surrogate becomes a question mark on the way to either driver.
             if (Character.isHighSurrogate(current)) {
-                if (i + 1 >= text.length() || !Character.isLowSurrogate(text.charAt(i + 1))) {
+                if (i + 1 >= length || !Character.isLowSurrogate(text.charAt(i + 1))) {
                     throw invalid(message);
                 }
                 i++;
@@ -129,9 +154,19 @@ final class SelectRules {
     }
 
     /**
+     * NUL and the other control characters but TAB, LF and CR, DEL, and the Unicode line and paragraph
+     * separators: the engines' readings of them as the end of a comment are not relied on.
+     */
+    private static boolean isRefusedCharacter(char current) {
+        return (current < 0x20 && current != '\t' && current != '\n' && current != '\r')
+            || current == 0x7f || current == '\u0085' || current == '\u2028' || current == '\u2029';
+    }
+
+    /**
      * One scan that removes line comments, block comments, string literals and quoted identifiers
-     * (double quotes and backticks), so a keyword can hide in none of them, and a quote inside a
-     * comment cannot smuggle the text after it.
+     * (double quotes and backticks), each starting and ending where the target engines start and end
+     * it, so neither a quote inside a comment nor a comment inside a literal can move what follows
+     * out of the keyword checks.
      */
     private static String stripped(String text, String message) {
         StringBuilder out = new StringBuilder(text.length());
@@ -145,20 +180,17 @@ final class SelectRules {
                 out.append(' ');
                 i = end;
             } else if (current == '-' && i + 1 < length && text.charAt(i + 1) == '-') {
-                if (i + 2 == length || startsComment(text.charAt(i + 2))) {
-                    // The line end stays in the text: it separates the comment from what follows.
-                    i += 2;
-                    while (i < length && !endsLine(text.charAt(i))) i++;
-                } else {
-                    out.append(current);
-                    i++;
-                }
+                // The line end stays in the text: it separates the comment from what follows.
+                i += 2;
+                while (i < length && text.charAt(i) != '\n' && text.charAt(i) != '\r') i++;
             } else if (current == '/' && i + 1 < length && text.charAt(i + 1) == '*') {
                 if (i + 2 < length && (text.charAt(i + 2) == '!' || text.charAt(i + 2) == '+')) {
                     throw invalid(message);
                 }
                 int end = text.indexOf("*/", i + 2);
                 if (end < 0) throw invalid(message);
+                int nested = text.indexOf("/*", i + 2);
+                if (nested >= 0 && nested < end) throw invalid(message);
                 out.append(' ');
                 i = end + 2;
             } else {
@@ -182,16 +214,6 @@ final class SelectRules {
             }
         }
         return -1;
-    }
-
-    /** MySQL reads {@code --} as a comment only before whitespace or a control character; PostgreSQL and Doris always do. */
-    private static boolean startsComment(char next) {
-        return next <= ' ' || next == 0x7f;
-    }
-
-    /** Both engines end a line comment at a line feed or a carriage return; the others are treated alike to stay strict. */
-    private static boolean endsLine(char current) {
-        return current == '\n' || current == '\r' || current == '\u0085' || current == '\u2028' || current == '\u2029';
     }
 
     private static boolean forbiddenWord(String lowered, Set<String> words) {

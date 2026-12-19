@@ -57,11 +57,16 @@ class PgDatasourceSelectLiveTest {
             "SELECT $$a'$$; DROP TABLE " + table + "; --'",               // dollar quotes
             "SELECT $tag$a'$tag$; DROP TABLE " + table + "; --'",
             "SELECT `a'`; DROP TABLE " + table + "; --'",                 // a quote inside a backtick identifier
-            "SELECT 1--1; DROP TABLE " + table + "; --",                  // two dashes without whitespace after them
-            "SELECT 1--1) AS wdata_sel; DROP TABLE " + table + "; --",
             "SELECT 1 AS x) AS wdata_sel -- c\r; DROP TABLE " + table + "; --'",  // a carriage return ends the comment
             "SELECT 1 AS x) AS wdata_sel # don't\n; DROP TABLE " + table + "; --'", // a hash mark
             "SELECT 1 /*! ; DROP TABLE " + table + "; */ */",            // an executable comment
+            // Round 2: a quote inside what the engine reads as a comment, closing the wrapper after the comment ends.
+            "SELECT 1 --x'a\n) w; DROP TABLE " + table + "; --'",
+            "SELECT 1 --'a\n) w; DROP TABLE " + table + "; --'",
+            "SELECT 1 ---'a\n) w; DROP TABLE " + table + "; --'",
+            "SELECT 1 --1'a\n) w; DROP TABLE " + table + "; --'",
+            "SELECT 1 --x'a\r\n) w; DROP TABLE " + table + "; --'",
+            "SELECT 1 /* /* */ 'a */ ) w; DROP TABLE " + table + "; --'",
             "SELECT 'a", "SELECT \"a", "SELECT `a", "SELECT 1 /* a");     // never closed
     }
 
@@ -69,7 +74,10 @@ class PgDatasourceSelectLiveTest {
         "name = 'x\\'y' OR 1=1",
         "name = $$x$$",
         "name = `a'`; DROP TABLE x; --'",
-        "a > 1--1; DROP TABLE x",
+        "a = 1 --x'a\n) OR 1=1; DROP TABLE x; --'",
+        "a = 1 --x'a\n) OR sleep(5) > 0; --'",
+        "a = 1 --x'a\n) OR 1=1 UNION SELECT 1; --'",
+        "a = 1 /* /* */ 'a */ ) OR 1=1; DROP TABLE x; --'",
         "a # b",
         "a = 'x",
         "a /*! OR 1=1 */");
@@ -235,40 +243,94 @@ class PgDatasourceSelectLiveTest {
             assertEquals("a'b", scalar(connection, "SELECT E'a\\'b'"));           // a backslash extends an E string
             assertEquals("3", scalar(connection, "SELECT 1 # 2"));               // the hash mark is an operator
             assertEquals("1|2", scalar(connection, "SELECT 1 -- x\r, 2"));        // a carriage return ends the comment
+            assertEquals("1", scalar(connection, "SELECT 1 -- x\u2028, 2"));      // a Unicode line separator does not
             assertEquals("1", scalar(connection, "SELECT 1 /* /* a */ , 2 */")); // block comments nest
             // In a standard string the backslash is an ordinary character: the second quote is never closed.
             assertThrows(SQLException.class, () -> scalar(connection, "SELECT 'a\\'b'"));
         }
     }
 
-    /** The line of defence behind the rules: with the connector's transaction settings the server refuses the hidden statement. */
+    /**
+     * The line of defence behind the rules, measured without them: on a read-write connection the
+     * engine runs the hidden statement of every payload shape; with the connector's transaction
+     * settings the server refuses it.
+     */
     @Test
-    void theReadOnlyTransactionRefusesAHiddenStatementThatReachesTheDatabase() throws SQLException {
-        String table = "select_hidden_" + Long.toHexString(ThreadLocalRandom.current().nextLong());
-        String payload = "SELECT * FROM (SELECT $$a'$$ AS x) AS wdata_sel; DROP TABLE fixture.\"" + table
-            + "\"; --') AS wdata_sel LIMIT 11";
+    void theHiddenStatementsRunOnAReadWriteConnectionAndTheReadOnlyTransactionRefusesThem() throws SQLException {
+        List<String> payloads = List.of(
+            "SELECT $$a'$$ AS x) AS wdata_sel; DROP TABLE fixture.\"%s\"; --'",       // a quote inside dollar quotes
+            "SELECT 1 --x'a\n) w; DROP TABLE fixture.\"%s\"; --'",                    // a quote inside a line comment
+            "SELECT 1 /* /* */ 'a */ ) w; DROP TABLE fixture.\"%s\"; --'");          // inside a nested block comment
+        for (String template : payloads) {
+            String table = "select_hidden_" + Long.toHexString(ThreadLocalRandom.current().nextLong());
+            String wrapped = "SELECT * FROM (" + String.format(template, table) + ") AS wdata_sel LIMIT 11";
+            String exists = "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'fixture' "
+                + "AND table_name = '" + table + "'";
+            createThrowaway(table);
+            try (Connection writer = raw()) {
+                writer.setAutoCommit(false);
+                executeAll(writer, wrapped);
+                writer.commit();
+                // The first statement is a query, the hidden one dropped the table.
+                assertEquals("0", scalar(writer, exists), wrapped);
+            }
+            createThrowaway(table);
+            try (Connection reader = raw()) {
+                reader.setAutoCommit(false);
+                reader.setReadOnly(true);
+                SQLException ex = assertThrows(SQLException.class, () -> executeAll(reader, wrapped));
+                assertEquals("25006", ex.getSQLState(), String.valueOf(ex.getMessage()));
+                reader.rollback();
+            }
+            try (Connection writer = raw()) {
+                writer.setAutoCommit(false);
+                assertEquals("1", scalar(writer, exists), wrapped);
+                writer.createStatement().execute("DROP TABLE fixture.\"" + table + "\"");
+                writer.commit();
+            }
+        }
+    }
+
+    private void createThrowaway(String table) throws SQLException {
         try (Connection writer = raw()) {
             writer.setAutoCommit(false);
             writer.createStatement().execute("CREATE TABLE fixture.\"" + table + "\" (id int PRIMARY KEY)");
             writer.commit();
         }
-        try (Connection reader = raw()) {
-            reader.setAutoCommit(false);
-            reader.setReadOnly(true);
-            SQLException ex = assertThrows(SQLException.class, () -> {
-                try (Statement statement = reader.createStatement()) {
-                    statement.execute(payload);
-                }
-            });
-            assertEquals("25006", ex.getSQLState(), String.valueOf(ex.getMessage()));
-            reader.rollback();
-        }
+    }
+
+    /**
+     * The one place the two engines still read differently: Doris quotes an identifier with
+     * backticks, PostgreSQL reads a backtick as an operator character no operator uses. A payload the
+     * scan ignores as one backtick identifier fails on PostgreSQL before anything runs.
+     */
+    @Test
+    void aBacktickPayloadTheScanIgnoresFailsOnPostgresqlBeforeAnythingRuns() throws SQLException {
+        String table = "select_hidden_" + Long.toHexString(ThreadLocalRandom.current().nextLong());
+        String statement = "SELECT 1 `a; DROP TABLE fixture.\"" + table + "\"; --` AS x";
+        // The scan reads the backtick pair as one identifier: the hidden statement is inside it.
+        assertEquals("SELECT 1   AS x", SelectRules.scan(statement));
+        createThrowaway(table);
+        String wrapped = "SELECT * FROM (" + statement + ") AS wdata_sel LIMIT 11";
         try (Connection writer = raw()) {
             writer.setAutoCommit(false);
+            SQLException ex = assertThrows(SQLException.class, () -> executeAll(writer, wrapped));
+            assertEquals("42601", ex.getSQLState(), String.valueOf(ex.getMessage()));
+            writer.rollback();
             assertEquals("1", scalar(writer, "SELECT count(*) FROM information_schema.tables "
                 + "WHERE table_schema = 'fixture' AND table_name = '" + table + "'"));
             writer.createStatement().execute("DROP TABLE fixture.\"" + table + "\"");
             writer.commit();
+        }
+    }
+
+    /** Runs every statement of a multi-statement text, as the driver would when no rule stood in the way. */
+    private static void executeAll(Connection connection, String sql) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            boolean result = statement.execute(sql);
+            while (result || statement.getUpdateCount() != -1) {
+                result = statement.getMoreResults(Statement.CLOSE_CURRENT_RESULT);
+            }
         }
     }
 

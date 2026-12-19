@@ -177,11 +177,17 @@ class DorisDatasourceSelectLiveTest {
         return List.of(
             "SELECT 'a\\'b'); DROP TABLE " + table + "; --",              // a backslash before the quote
             "SELECT 1 AS `a'`) AS wdata_sel; DROP TABLE " + table + "; --'",   // a quote inside a backtick identifier
-            "SELECT 1--1) AS wdata_sel; DROP TABLE " + table + "; --",   // two dashes without whitespace after them
             "SELECT 1 AS x) AS wdata_sel -- c\r; DROP TABLE " + table + "; --'",  // a carriage return ends the comment
             "SELECT 1 AS x) AS wdata_sel # don't\n; DROP TABLE " + table + "; --'", // a hash mark
             "SELECT $$a'$$; DROP TABLE " + table + "; --'",               // dollar quotes, refused the same way
             "SELECT 1 /*! ; DROP TABLE " + table + "; */ */",            // an executable comment
+            // Round 2: a quote inside what the engine reads as a comment, closing the wrapper after the comment ends.
+            "SELECT 1 --x'a\n) w; DROP TABLE " + table + "; --'",
+            "SELECT 1 --'a\n) w; DROP TABLE " + table + "; --'",
+            "SELECT 1 ---'a\n) w; DROP TABLE " + table + "; --'",
+            "SELECT 1 --1'a\n) w; DROP TABLE " + table + "; --'",
+            "SELECT 1 --x'a\r\n) w; DROP TABLE " + table + "; --'",
+            "SELECT 1 /* /* */ 'a */ ) w; DROP TABLE " + table + "; --'",
             "SELECT 'a", "SELECT \"a", "SELECT `a", "SELECT 1 /* a");     // never closed
     }
 
@@ -210,7 +216,8 @@ class DorisDatasourceSelectLiveTest {
             assertEquals("无法连接数据源，查询未执行", control.reason());
             fx.reconnect(datasource, port);
             for (String fragment : List.of("name = 'x\\'y' OR 1=1", "name = `a'`; DROP TABLE x; --'", "a # b",
-                "a > 1--1; DROP TABLE x")) {
+                "a = 1 --x'a\n) OR 1=1; DROP TABLE x; --'", "a = 1 --x'a\n) OR sleep(5) > 0; --'",
+                "a = 1 --x'a\n) OR 1=1 UNION SELECT 1; --'", "a = 1 /* /* */ 'a */ ) OR 1=1; DROP TABLE x; --'")) {
                 ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                     () -> fx.datasources.requireFilterFragment(fragment), fragment);
                 assertEquals(400, ex.getStatusCode().value(), fragment);
@@ -246,54 +253,71 @@ class DorisDatasourceSelectLiveTest {
         assertEquals(SelectOutcome.REFUSED,
             connector().executeSelect(source(), password(), "", "SELECT 1 # c\n", 10).outcome());
         // Two dashes are a comment even without whitespace after them on this engine (MySQL reads a double minus).
+        // A Unicode line separator does not end the comment on this engine either.
+        assertEquals(2, columns("SELECT 1 AS a, 2 AS b -- x\u2028, 3 AS c"));
         try (Connection connection = raw()) {
             assertEquals("1", scalar(connection, "SELECT 1--1"));
             assertEquals("1", scalar(connection, "SELECT 1 --x"));
         }
     }
 
+    /** The column count of a single statement run without the connector's wrapper. */
+    private int columns(String sql) throws SQLException {
+        try (Connection connection = raw(); Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery(sql)) {
+            return rows.getMetaData().getColumnCount();
+        }
+    }
+
     /**
      * Why the rules, not the driver, are the defence on Doris: with the connector's own driver
      * settings (multi-queries off) a hidden second statement still runs once the text reaches the
-     * engine, and the driver only stops reading. The table is the test's own, in the database where
-     * the runner's writer account may create tables.
+     * engine, whatever hid it from a scan. The table is the test's own, in the database where the
+     * runner's writer account may create tables.
      */
     @Test
     @EnabledIfEnvironmentVariable(named = "WDATA_E2E_DORIS_WRITER_PASSWORD", matches = ".+")
     void withoutTheRulesAHiddenStatementRunsEvenWithTheDriversMultiQueriesOff() throws SQLException {
-        String table = "select_hidden_" + Long.toHexString(ThreadLocalRandom.current().nextLong());
-        String full = "wi18_modeling." + table;
-        String exists = "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'wi18_modeling' "
-            + "AND table_name = '" + table + "'";
+        List<String> statements = List.of(
+            "SELECT 'a\\'b' AS x) AS wdata_sel; DROP TABLE wi18_modeling.%s; --'",   // a backslash extends the literal
+            "SELECT 1 --x'a\n) w; DROP TABLE wi18_modeling.%s; --'",                 // a quote inside a line comment
+            "SELECT 1 /* /* */ 'a */ ) w; DROP TABLE wi18_modeling.%s; --'");        // inside a nested block comment
         try {
-            try (Connection writer = doris(false, "WDATA_E2E_DORIS_WRITER_", 45000); Statement statement = writer.createStatement()) {
-                statement.execute("CREATE TABLE " + full + " (id INT NOT NULL) DUPLICATE KEY(id) "
-                    + "DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES (\"replication_num\"=\"1\")");
-            }
-            try (Connection payload = doris(false, "WDATA_E2E_DORIS_WRITER_", 3000);
-                 Statement statement = payload.createStatement()) {
-                try {
-                    statement.execute("SELECT * FROM (SELECT 'a\\'b' AS x) AS wdata_sel; DROP TABLE " + full
-                        + "; --') AS wdata_sel LIMIT 11");
-                } catch (SQLException ex) {
-                    // Expected: the driver waits for a result the engine never sends and times out.
+            for (String template : statements) {
+                String table = "select_hidden_" + Long.toHexString(ThreadLocalRandom.current().nextLong());
+                String full = "wi18_modeling." + table;
+                String exists = "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'wi18_modeling' "
+                    + "AND table_name = '" + table + "'";
+                try (Connection writer = doris(false, "WDATA_E2E_DORIS_WRITER_", 45000);
+                     Statement statement = writer.createStatement()) {
+                    statement.execute("CREATE TABLE " + full + " (id INT NOT NULL) DUPLICATE KEY(id) "
+                        + "DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES (\"replication_num\"=\"1\")");
                 }
-            }
-            try (Connection observer = doris(false, "WDATA_E2E_DORIS_WRITER_", 45000)) {
-                String left = "1";
-                for (int i = 0; i < 40 && !"0".equals(left); i++) {
-                    left = scalar(observer, exists);
-                    if (!"0".equals(left)) Thread.sleep(500);
+                try (Connection payload = doris(false, "WDATA_E2E_DORIS_WRITER_", 3000);
+                     Statement statement = payload.createStatement()) {
+                    try {
+                        statement.execute("SELECT * FROM (" + String.format(template, table) + ") AS wdata_sel LIMIT 11");
+                    } catch (SQLException ex) {
+                        // The driver may wait for a result the engine never sends and time out: the statement has run by then.
+                    }
                 }
-                assertEquals("0", left, "the hidden DROP TABLE ran although the driver had multi-queries off");
+                try (Connection observer = doris(false, "WDATA_E2E_DORIS_WRITER_", 45000)) {
+                    String left = "1";
+                    for (int i = 0; i < 40 && !"0".equals(left); i++) {
+                        left = scalar(observer, exists);
+                        if (!"0".equals(left)) Thread.sleep(500);
+                    }
+                    assertEquals("0", left, "the hidden DROP TABLE ran although the driver had multi-queries off: "
+                        + template);
+                }
+                try (Connection cleanup = doris(false, "WDATA_E2E_DORIS_WRITER_", 45000);
+                     Statement statement = cleanup.createStatement()) {
+                    statement.execute("DROP TABLE IF EXISTS " + full);
+                }
             }
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(ex);
-        } finally {
-            try (Connection cleanup = doris(false, "WDATA_E2E_DORIS_WRITER_", 45000); Statement statement = cleanup.createStatement()) {
-                statement.execute("DROP TABLE IF EXISTS " + full);
-            }
         }
     }
 }
