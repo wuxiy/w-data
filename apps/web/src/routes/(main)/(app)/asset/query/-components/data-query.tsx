@@ -8,7 +8,7 @@ import { toast } from '@/components/ui/toast'
 import { usePermission } from '@/hooks/use-permission'
 import { runDataQuery, type QueryResult } from '@/lib/api/asset'
 import { listDiscoverables } from '@/lib/api/metadata'
-import { listDataSourceColumns, listDataSourceTables } from '@/lib/api/datasource'
+import { listDataSourceColumns, listDataSourceSchemas, listDataSourceTables } from '@/lib/api/datasource'
 import { reportError } from '@/lib/http'
 import { useProjectContext } from '@/stores/project-context'
 
@@ -48,12 +48,18 @@ export function DataQuery() {
     enabled: canList && projectId !== null && projectId !== ''
   })
   const selected = discoverables.data?.find(item => item.id === datasourceId)
-  const schema = selected?.database ?? ''
+  // Discovery is scoped to the registered schema: on PostgreSQL it is not the database name.
+  const schemas = useQuery({
+    queryKey: ['data-query-schemas', datasourceId, projectId],
+    queryFn: ({ signal }) => listDataSourceSchemas(datasourceId, projectId ?? '', signal),
+    enabled: datasourceId !== ''
+  })
+  const schema = schemas.data?.[0] ?? ''
 
   const tables = useQuery({
     queryKey: ['data-query-tables', datasourceId, projectId, schema],
     queryFn: ({ signal }) => listDataSourceTables(datasourceId, projectId ?? '', schema, signal),
-    enabled: canList && datasourceId !== '' && projectId !== null
+    enabled: canList && datasourceId !== '' && schema !== '' && projectId !== null
   })
 
   const columnsOf = (table: string) => ({
@@ -122,6 +128,8 @@ export function DataQuery() {
               <p className="text-muted-foreground">选择数据源后显示库 → 表 → 字段。</p>
             ) : tables.isPending ? (
               <p className="text-muted-foreground">加载中…</p>
+            ) : tables.isError || schemas.isError ? (
+              <p className="text-muted-foreground">表加载失败，请确认当前项目与数据源查询权限。</p>
             ) : (
               <>
                 <p className="font-medium">{schema}</p>

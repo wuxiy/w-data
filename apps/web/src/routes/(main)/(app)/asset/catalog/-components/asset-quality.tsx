@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -20,6 +20,7 @@ export function AssetQualityPanel(props: { readonly assetId: string }) {
   const canRead = hasPermission('da:qualityTask:index')
   const canAdd = hasPermission('da:qualityTask:add')
   const [wizard, setWizard] = React.useState(false)
+  const queryClient = useQueryClient()
 
   const results = useQuery({
     queryKey: ['asset-quality-results', props.assetId],
@@ -72,7 +73,11 @@ export function AssetQualityPanel(props: { readonly assetId: string }) {
           projectId={projectId}
           detail={null}
           assetId={props.assetId}
-          onClose={() => setWizard(false)}
+          onClose={() => {
+            setWizard(false)
+            // The wizard refreshes the task list; this tab's results are its own query.
+            void queryClient.invalidateQueries({ queryKey: ['asset-quality-results', props.assetId] })
+          }}
         />
       ) : null}
     </div>

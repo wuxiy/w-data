@@ -172,6 +172,7 @@ const commandLines = {
     + ' && cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'],
   doris: ['bash', '-c', 'cd apps/web && pnpm exec playwright test -c playwright.doris.config.ts'],
   modeling: ['bash', '-c', 'cd apps/web && pnpm exec playwright test -c playwright.modeling.config.ts'],
+  governance: ['bash', '-c', 'cd apps/web && pnpm exec playwright test -c playwright.governance.config.ts'],
   schedulerContract: ['bash', '-c', schedulerContract]
 }
 
@@ -190,6 +191,12 @@ test('plan admits one backend test-class pattern and the modeling browser suite'
   const edge = 'Model*,Data#[$].test,pg$Test'
   assert.equal(plan(['--backend-tests', edge])?.backendTests, edge)
   assert.equal(plan(['--backend-tests', 'a'.repeat(80)])?.backendTests, 'a'.repeat(80))
+})
+
+test('plan admits the governance browser suite and refuses a pattern one character too long', () => {
+  assert.deepEqual(plan(commandLines.governance),
+    { backend: false, backendTests: null, probe: null, playwright: 'playwright.governance.config.ts' })
+  assert.equal(plan(['--backend-tests', 'a'.repeat(81)]), null)
 })
 
 for (const bad of ['', 'a'.repeat(81), 'A B', 'A-B', 'A/B', 'A@B', 'A:B', 'A(B)', 'A\nB', 'A=B']) {
@@ -252,6 +259,7 @@ const childrenOf = {
     ['pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.permissions.config.ts'], 'apps/web']],
   doris: [['pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.doris.config.ts'], 'apps/web']],
   modeling: [['pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.modeling.config.ts'], 'apps/web']],
+  governance: [['pnpm', ['exec', 'playwright', 'test', '-c', 'playwright.governance.config.ts'], 'apps/web']],
   schedulerContract: [['node', ['scripts/verify-project-scheduler-contract.mjs'], '.']]
 }
 for (const [name, children] of Object.entries(childrenOf)) {

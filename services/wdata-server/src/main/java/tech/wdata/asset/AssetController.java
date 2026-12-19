@@ -20,9 +20,9 @@ import tech.wdata.asset.AssetModels.ColumnInput;
 import tech.wdata.asset.AssetModels.Id;
 import tech.wdata.asset.AssetModels.Lineage;
 import tech.wdata.asset.AssetModels.Page;
+import tech.wdata.asset.AssetModels.QueryResult;
 import tech.wdata.asset.AssetModels.RegisterInput;
 import org.springframework.web.bind.annotation.PostMapping;
-import tech.wdata.datasource.SelectExecution;
 import tech.wdata.project.ProjectModels.Result;
 import tech.wdata.security.IdentityClient.Principal;
 import tech.wdata.security.IdentityFilter;
@@ -81,9 +81,9 @@ public class AssetController {
     }
 
     @PostMapping("/query")
-    public Result<SelectExecution> query(HttpServletRequest request, @Valid @RequestBody QueryBody body) {
-        return Result.ok(service.query(principal(request), Long.parseLong(body.projectId()),
-            Long.parseLong(body.datasourceId()), body.statement(), body.maxRows() == null ? 200 : body.maxRows()));
+    public Result<QueryResult> query(HttpServletRequest request, @Valid @RequestBody QueryBody body) {
+        return Result.ok(QueryResult.of(service.query(principal(request), Long.parseLong(body.projectId()),
+            Long.parseLong(body.datasourceId()), body.statement(), body.maxRows() == null ? 200 : body.maxRows())));
     }
 
     /** One hop each way for the asset's table; the page tab itself lands with the first lineage source. */

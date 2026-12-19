@@ -54,8 +54,15 @@ const SKELETON_WIDTHS: Record<string, string> = {
 
 type Ctx = CellContext<DataTableFeatures, TableInfo, unknown>
 
+/** Timestamps arrive as ISO strings from the API; the table shows them in local time like the other lists. */
+function TimeCell({ row, column }: Ctx) {
+  const value = row.original[column.id as 'createTime' | 'updateTime']
+  return <span>{value ? new Date(value).toLocaleString() : '—'}</span>
+}
+
 interface LatestTableContextValue {
   readonly canEdit: boolean
+  readonly canRead: boolean
   readonly onToggle: (table: TableInfo, next: '0' | '1') => void
   readonly onEdit: (table: TableInfo) => void
   readonly onDetail: (id: string) => void
@@ -81,18 +88,27 @@ function StatusCell({ row }: Ctx) {
   )
 }
 
+/** 详情 is there for anyone who may read the table; 处理 (manual edit) only for editors, never on a published row. */
 function ActionsCell({ row }: Ctx) {
   const context = React.useContext(LatestTableContext)
-  if (!context?.canEdit) return null
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      disabled={row.original.status === '1'}
-      onClick={() => context.onEdit(row.original)}
-    >
-      处理
-    </Button>
+    <div className="flex gap-1">
+      {context?.canRead ? (
+        <Button variant="ghost" size="sm" onClick={() => context.onDetail(row.original.id)}>
+          详情
+        </Button>
+      ) : null}
+      {context?.canEdit ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={row.original.status === '1'}
+          onClick={() => context.onEdit(row.original)}
+        >
+          处理
+        </Button>
+      ) : null}
+    </div>
   )
 }
 
@@ -103,7 +119,7 @@ const LATEST_TABLE_COLUMNS: ColumnDef<DataTableFeatures, TableInfo>[] = [
   { accessorKey: 'version', header: '版本' },
   { accessorKey: 'columnCount', header: '字段数' },
   { id: 'status', header: '已定版', cell: StatusCell },
-  { accessorKey: 'updateTime', header: '更新时间' },
+  { accessorKey: 'updateTime', header: '更新时间', cell: TimeCell },
   { id: 'actions', header: '操作', enableHiding: false, cell: ActionsCell }
 ]
 
@@ -120,6 +136,7 @@ export function LatestMetadataList() {
   const { hasPermission } = usePermission()
   const canList = hasPermission('mc:metadata:table:list')
   const canEdit = hasPermission('mc:metadata:table:edit')
+  const canRead = hasPermission('mc:metadata:table:detail')
   const canAdd = hasPermission('mc:metadata:table:add')
   const projectId = useProjectContext(state => state.projectId)
   const queryClient = useQueryClient()
@@ -168,11 +185,12 @@ export function LatestMetadataList() {
   const tableContext = React.useMemo<LatestTableContextValue>(
     () => ({
       canEdit,
+      canRead,
       onToggle: (target, next) => setStatusConfirm({ table: target, next }),
       onEdit: target => setFormTarget({ table: target }),
       onDetail: id => setDetailId(id)
     }),
-    [canEdit]
+    [canEdit, canRead]
   )
 
   const statusMutation = useMutation({

@@ -72,6 +72,12 @@ function useTableContext(): CollectionTaskTableContextValue {
 
 type Ctx = CellContext<DataTableFeatures, CollectionTask, unknown>
 
+/** Timestamps arrive as ISO strings from the API; the table shows them in local time like the other lists. */
+function TimeCell({ row, column }: Ctx) {
+  const value = row.original[column.id as 'createTime' | 'updateTime']
+  return <span>{value ? new Date(value).toLocaleString() : '—'}</span>
+}
+
 function ScopeCell({ row }: Ctx) {
   return <span>{collectionScopeLabels[row.original.collectionScope]}</span>
 }
@@ -112,7 +118,7 @@ const COLLECTION_TASK_COLUMNS: ColumnDef<DataTableFeatures, CollectionTask>[] = 
   { accessorKey: 'dbType', header: '数据源类型' },
   { id: 'scope', header: '采集范围', cell: ScopeCell },
   { id: 'leaderUserId', header: '负责人', cell: LeaderCell },
-  { accessorKey: 'createTime', header: '创建时间' },
+  { accessorKey: 'createTime', header: '创建时间', cell: TimeCell },
   { id: 'actions', header: '操作', enableHiding: false, cell: ActionsCell }
 ]
 

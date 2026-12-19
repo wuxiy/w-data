@@ -2,6 +2,9 @@ package tech.wdata.asset;
 
 import java.time.Instant;
 import java.util.List;
+import tech.wdata.datasource.SelectExecution;
+import tech.wdata.datasource.SelectOutcome;
+import tech.wdata.datasource.Selection;
 
 /** Shapes of the asset catalog (table assets only), qData menus 2329 (资产地图) and 2322 (字段). */
 public record AssetModels() {
@@ -36,6 +39,25 @@ public record AssetModels() {
     public record ProjectRef(String id, String projectId, String code) {}
 
     public record Page<T>(List<T> list, long total) {}
+
+    /**
+     * The data query page's answer: the datasource domain's read-only result flattened, so the page
+     * reads the columns and the rows of a completed query from the top level and, for the other two
+     * outcomes, only the fixed reason.
+     */
+    public record QueryResult(String outcome, List<Selection.SelectionColumn> columns, List<List<String>> rows,
+        boolean truncated, String reason, Integer vendorCode) {
+
+        public static QueryResult of(SelectExecution execution) {
+            boolean completed = execution.outcome() == SelectOutcome.COMPLETED && execution.selection() != null;
+            Selection selection = completed ? execution.selection() : null;
+            return new QueryResult(execution.outcome().name(),
+                selection == null ? null : selection.columns(),
+                selection == null ? null : selection.rows(),
+                selection != null && selection.truncated(),
+                execution.reason(), execution.vendorCode());
+        }
+    }
 
     /** A table as lineage labels it: never its node identity, which stays inside the storage. */
     public record LineageTable(String datasourceName, String datasourceType, String database, String schema,

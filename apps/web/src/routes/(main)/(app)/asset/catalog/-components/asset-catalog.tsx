@@ -38,6 +38,12 @@ const SKELETON_WIDTHS: Record<string, string> = {
 
 type Ctx = CellContext<DataTableFeatures, Asset, unknown>
 
+/** Timestamps arrive as ISO strings from the API; the table shows them in local time like the other lists. */
+function TimeCell({ row, column }: Ctx) {
+  const value = row.original[column.id as 'createTime' | 'updateTime']
+  return <span>{value ? new Date(value).toLocaleString() : '—'}</span>
+}
+
 function TextCell({ row, column }: Ctx) {
   const value = row.original[column.id as keyof Asset]
   return <span>{value === null || value === undefined || value === '' ? '—' : String(value)}</span>
@@ -63,7 +69,8 @@ const ASSET_COLUMNS: ColumnDef<DataTableFeatures, Asset>[] = [
       </Badge>
     )
   },
-  { accessorKey: 'updateTime', header: '更新时间', cell: TextCell },
+  { accessorKey: 'createTime', header: '创建时间', cell: TimeCell },
+  { accessorKey: 'updateTime', header: '更新时间', cell: TimeCell },
   {
     id: 'actions',
     header: '操作',

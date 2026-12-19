@@ -7,10 +7,11 @@ import { resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
-// WI18 disposable stack. `plan` is the single allow-list of what may run here: `--backend`, the
-// datasource association probe (alone or with the permissions Playwright suite), the Doris Playwright
-// suite, and the project scheduler contract probe (alone, without Playwright). Everything else is
-// refused before Docker is touched, and `expectedSummary` is the only source of a probe's summary line.
+// WI18 disposable stack. `plan` is the single allow-list of what may run here: `--backend`,
+// `--backend-tests <pattern>`, the datasource association probe (alone or with the permissions
+// Playwright suite), the Doris, the modeling and the governance Playwright suites, and the project
+// scheduler contract probe (alone, without Playwright). Everything else is refused before Docker is
+// touched, and `expectedSummary` is the only source of a probe's summary line.
 
 const loopback = '127.0.0.1'
 const hex = (n = 16) => randomBytes(n).toString('hex')
@@ -19,6 +20,7 @@ const probe = 'node scripts/verify-datasource-association.mjs'
 const permissions = 'cd apps/web && pnpm exec playwright test -c playwright.permissions.config.ts'
 const doris = 'cd apps/web && pnpm exec playwright test -c playwright.doris.config.ts'
 const modeling = 'cd apps/web && pnpm exec playwright test -c playwright.modeling.config.ts'
+const governance = 'cd apps/web && pnpm exec playwright test -c playwright.governance.config.ts'
 const schedulerContract = 'node scripts/verify-project-scheduler-contract.mjs'
 
 const modes = [
@@ -29,6 +31,7 @@ const modes = [
     playwright: 'playwright.permissions.config.ts' },
   { args: ['bash', '-c', doris], playwright: 'playwright.doris.config.ts' },
   { args: ['bash', '-c', modeling], playwright: 'playwright.modeling.config.ts' },
+  { args: ['bash', '-c', governance], playwright: 'playwright.governance.config.ts' },
   { args: ['bash', '-c', schedulerContract], probe: 'scripts/verify-project-scheduler-contract.mjs' }
 ]
 
