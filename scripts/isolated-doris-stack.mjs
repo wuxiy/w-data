@@ -368,7 +368,13 @@ GRANT SELECT ON ALL TABLES IN SCHEMA fixture TO wi18_ro;
           + ' DUPLICATE KEY(row_id) DISTRIBUTED BY HASH(row_id) BUCKETS 1 PROPERTIES ("replication_num"="1");',
         'INSERT INTO `wi18_doris`.`doris_select_rows` VALUES '
           + Array.from({ length: 1200 }, (_, i) => `(${i}, 'r${i}')`).join(',') + ';',
+        'CREATE TABLE `wi18_doris`.`doris_char_rows` (id INT NOT NULL, name VARCHAR(40))'
+          + ' DUPLICATE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES ("replication_num"="1");',
+        // Names with spaces, a tab, an empty string and a null: what the whitespace class of a quality rule matches.
+        "INSERT INTO `wi18_doris`.`doris_char_rows` VALUES (1, 'ab cd'), (2, 'abcd'), (3, 'a-b'), (4, NULL),"
+          + " (5, ''), (6, ' cd'), (7, CONCAT('ab', CHAR(9), 'cd')), (8, 'a1b'), (9, 'ab1'), (10, '7');",
         "GRANT SELECT_PRIV ON `wi18-alt`.`doris_orders` TO 'wi18_reader';",
+        "GRANT SELECT_PRIV ON `wi18_doris`.`doris_char_rows` TO 'wi18_reader';",
         "GRANT SELECT_PRIV ON `wi18_doris`.`doris``quoted` TO 'wi18_reader';",
         "GRANT SELECT_PRIV ON `wi18_doris`.`doris_select_rows` TO 'wi18_reader';"
       ].join('\n'))

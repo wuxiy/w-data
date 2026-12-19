@@ -175,6 +175,12 @@ public class DorisDatasourceConnector implements DatasourceConnector {
     }
 
     private static final int SELECT_TIMEOUT_SECONDS = PgDatasourceConnector.SELECT_TIMEOUT_SECONDS;
+    /**
+     * The engine's own timer is only the backstop for a lost connection, so it sits above the driver's
+     * statement timeout: a slow query is always reported by the driver as unknown, never as an engine
+     * refusal, whichever timer would have fired first. Still below the socket timeout.
+     */
+    private static final int SESSION_TIMEOUT_SECONDS = SELECT_TIMEOUT_SECONDS + 5;
     private static final int SELECT_SOCKET_TIMEOUT_SECONDS = 40;
 
     /**
@@ -189,7 +195,7 @@ public class DorisDatasourceConnector implements DatasourceConnector {
         try {
             return policy.withQueryConnection(info, password, DorisDatasourceConnector::openQuery, connection -> {
                 try (Statement session = connection.createStatement()) {
-                    session.execute("SET SESSION query_timeout=" + SELECT_TIMEOUT_SECONDS);
+                    session.execute("SET SESSION query_timeout=" + SESSION_TIMEOUT_SECONDS);
                 } catch (SQLException ex) {
                     return classifyFailure(ex);
                 }

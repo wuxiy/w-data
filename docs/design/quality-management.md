@@ -36,21 +36,21 @@
 
 空值语义沿用 qData：带「忽略空值」的规则在忽略时空值不算错误、不忽略时空值算错误；数值范围与枚举是比较，空值参与比较既不算错误也不算通过，所以永不算错误；字段组完整性只看是否为空，空串算已填写。
 
-表达式按数据源类型各一份（`QualityRules`），字段与表名都是元数据发现取得的标识符并按方言加引号（PostgreSQL 双引号、Doris 反引号），字符串字面量里单引号写成两个，Doris 的字面量里反斜杠再写一次（它的字面量把反斜杠当转义）：
+表达式按数据源类型各一份（`QualityRules`），字段与表名都是元数据发现取得的标识符并按方言加引号（PostgreSQL 双引号、Doris 反引号），字符串字面量一律由数据源域的 `SqlLiterals.text(方言, 值)` 产生：单引号写成两个；`\`、`$`、`#` 三个字符在语句文本里被只读查询入口整段拒绝，所以由语句运行时的 `CHR(n)`（PostgreSQL）或 `CHAR(n)`（Doris）拼出，数据库看到的模式或值仍是原文本：
 
 | 规则 | 通过条件（`S` 为转成文本的字段：PostgreSQL `CAST(字段 AS text)`，Doris `CAST(字段 AS STRING)`；`DOT` 为小数点位置：PostgreSQL `POSITION('.' IN S)`，Doris `INSTR(S, '.')`） |
 | --- | --- |
 | 小数位数 | `(LENGTH(S) - DOT = scale AND DOT > 0)`；`skipInteger` 时为 `(DOT = 0 OR …)` |
-| 字符校验 | PostgreSQL `S ~ '模式'`，Doris `REGEXP(S, '模式')`；字符类拼成 `^[类]+$`，依次为 `0-9`、`a-zA-Z`、`\s`、`[:punct:]` |
+| 字符校验 | PostgreSQL `S ~ 模式`，Doris `REGEXP(S, 模式)`；字符类拼成 `^[类]+$`，依次为 `0-9`、`a-zA-Z`、`\s`、`[:punct:]`。模式的结尾锚点 `$` 不出现在语句文本里：数字与字母两类是 PostgreSQL 的 `('^[0-9a-zA-Z]+' || CHR(36))`、Doris 的 `CONCAT('^[0-9a-zA-Z]+', CHAR(36))`，带空格的一类再由 `CHR(92)` / `CHAR(92)` 拼出 `\s`；用户填写的正则同理 |
 | 长度范围 | `LENGTH(S) >= minLength AND LENGTH(S) <= maxLength`（只写表单给了的一侧）；长度按 `LENGTH` 计，Doris 上是字节数，与 qData 一致 |
 | 数值范围 | `字段 >= minValue AND 字段 <= maxValue`，不含边界时为 `>`、`<`；数值不带多余零 |
-| 枚举 | `S IN ('值', …)`；`ignoreCase` 时为 `UPPER(S) IN ('大写的值', …)` |
+| 枚举 | `S IN ('值', …)`；`ignoreCase` 时为 `UPPER(S) IN ('大写的值', …)`；值里含 `\`、`$`、`#` 时同样由 `CHR(n)` / `CHAR(n)` 拼出 |
 | 字段组完整性 | 策略 1：`字段1 IS NOT NULL AND …`；策略 2：`(全部 IS NULL) OR (全部 IS NOT NULL)` |
 | 时间顺序 | 每条 `左 比较符 右`，通过条件用 `AND` 连接、失败条件用 `OR` 连接 |
 
 忽略空值的单字段规则，通过条件是 `字段 IS NULL OR 通过片段`，失败条件是 `NOT (通过片段)`；不忽略时通过条件就是通过片段，失败条件是 `字段 IS NULL OR NOT (通过片段)`。时间顺序规则忽略空值时每条通过条件带 `左 IS NULL OR 右 IS NULL OR …`、失败条件是 `NOT (比较)`；不忽略时失败条件是 `左 IS NULL OR 右 IS NULL OR NOT (比较)`。其余类型的失败条件都是 `NOT (通过片段)`。
 
-语句的形状：核对语句 `SELECT COUNT(*) AS wdata_total, SUM(CASE WHEN 失败条件 THEN 1 ELSE 0 END) AS wdata_problems FROM 表 [WHERE (过滤条件)]`；明细语句 `SELECT * FROM 表 WHERE (失败条件) [AND (过滤条件)]`；正常数据语句把失败条件换成通过条件。语句一律经只读查询入口执行，入口的语句规则照常适用——标识符或字面量之外出现禁用词（例如 Doris 上一个名叫 `update` 的反引号字段）时整条被拒。
+语句的形状：核对语句 `SELECT COUNT(*) AS wdata_total, SUM(CASE WHEN 失败条件 THEN 1 ELSE 0 END) AS wdata_problems FROM 表 [WHERE (过滤条件)]`；明细语句 `SELECT * FROM 表 WHERE (失败条件) [AND (过滤条件)]`；正常数据语句把失败条件换成通过条件。语句一律经只读查询入口执行，入口的语句规则照常适用——标识符或字面量之外出现禁用词或禁用函数（例如 Doris 上一个名叫 `update` 的反引号字段）时整条被拒。过滤条件是用户填写的原文（WHERE 片段），不是字面量：片段里出现 `\`、`$` 或 `#` 时保存任务即返回 400「过滤条件无效」，过滤条件不能使用反斜杠转义、美元引号或含这三个字符的值；片段的其余规则见 `docs/design/datasource-management.md`。
 
 ## 执行与日志
 
@@ -79,7 +79,7 @@
 
 ## 表与列
 
-迁移 `db/migration/021-quality-task.sql` 登记 `dpp_quality_task`、`dpp_quality_task_obj`、`dpp_quality_task_evaluate`。`dpp_quality_task_evaluate.rule` 存类型专属表单（JSONB），`eva_column` 存检查字段的 JSON 数组（qData 是逗号分隔的字符串，字段名本身可能含逗号）。不迁的列逐表记录在批次单 Execution 的决定记录里。
+迁移 `db/migration/021-quality-task.sql` 登记 `dpp_quality_task`、`dpp_quality_task_obj`、`dpp_quality_task_evaluate`。迁移 `db/migration/022-quality-execution.sql` 登记 `dpp_quality_log`、`dpp_evaluate_log`、`dpp_evaluate_error_data`；迁移 `db/migration/023-quality-evaluate-context.sql` 给 `dpp_evaluate_log` 追加三列：`datasource_id`（BIGINT）、`where_clause`（VARCHAR(2000)）、`rule_columns`（JSONB），抽查按它们重建语句。`dpp_quality_task_evaluate.rule` 存类型专属表单（JSONB），`eva_column` 存检查字段的 JSON 数组（qData 是逗号分隔的字符串，字段名本身可能含逗号）。不迁的列逐表记录在批次单 Execution 的决定记录里。
 
 ## 限制与未验证边界
 

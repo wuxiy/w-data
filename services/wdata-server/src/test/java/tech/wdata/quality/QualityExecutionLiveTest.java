@@ -424,6 +424,72 @@ class QualityExecutionLiveTest {
             + "ON l.id=e.evaluate_log_id WHERE l.rule_code='LEN'"));
     }
 
+    /**
+     * The character rules whose pattern ends in a dollar anchor and carries a backslash class, and a
+     * user-typed pattern with both. The read-only query entry refuses those characters in the
+     * statement text, so the literal builder produces them when the statement runs; the rules must
+     * still tell valid rows from invalid ones, and the rules without such literals are unaffected.
+     */
+    private List<EvaluateInput> characterEvaluates() {
+        return List.of(
+            evaluate("CHAR_SPACE", "CHARACTER_VALIDATION", List.of("name"),
+                rule("allowedChars", List.of("2", "3"), "ignoreNullValue", true), null),
+            evaluate("CHAR_PATTERN", "CHARACTER_VALIDATION", List.of("name"),
+                rule("useRegexFlag", true, "regex", "^[a-z]+\\d$", "ignoreNullValue", true), null),
+            evaluate("CHAR_DIGIT", "CHARACTER_VALIDATION", List.of("name"),
+                rule("useRegexFlag", true, "regex", "^\\d$", "ignoreNullValue", true), null),
+            evaluate("ENUM", "ENUM_VALIDATION", List.of("name"), rule("validValues", List.of("ab cd", "a-b")), null),
+            evaluate("RANGE", "NUMERIC_RANGE_VALIDATION", List.of("id"), rule("minValue", 5), null));
+    }
+
+    /** Rows: 1 'ab cd', 2 'abcd', 3 'a-b', 4 NULL, 5 '', 6 ' cd', 7 'ab<TAB>cd', 8 'a1b', 9 'ab1', 10 '7'. */
+    private void assertCharacterCounts(QualityLogDetail detail) {
+        assertEquals("0", detail.log().successFlag(), detail.log().failCause());
+        Map<String, Long> expected = new LinkedHashMap<>();
+        expected.put("CHAR_SPACE", 5L);   // 'ab cd', 'abcd', ' cd' and the tabbed name are letters and whitespace; the null passes
+        expected.put("CHAR_PATTERN", 8L); // 'ab1' alone is letters then a digit
+        expected.put("CHAR_DIGIT", 8L);   // '7' alone is a digit
+        expected.put("ENUM", 7L);         // the null is never an error
+        expected.put("RANGE", 5L);        // ids 1 to 5
+        for (Map.Entry<String, Long> entry : expected.entrySet()) {
+            EvaluateLog row = result(detail, entry.getKey());
+            assertEquals("0", row.successFlag(), entry.getKey() + ": " + row.failCause());
+            assertEquals(10, row.totalCount(), entry.getKey());
+            assertEquals(entry.getValue().longValue(), row.problemTotal(), entry.getKey());
+        }
+    }
+
+    @Test
+    void characterRulesWithAnchorsAndBackslashClassesStillCheckRowsOnRealPostgreSQL() throws Exception {
+        String table = "quality_chars" + suffix;
+        try (Connection connection = source(); Statement statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE fixture.\"" + table + "\" (id INT PRIMARY KEY, name VARCHAR(40))");
+            statement.execute("INSERT INTO fixture.\"" + table + "\" VALUES (1,'ab cd'),(2,'abcd'),(3,'a-b'),"
+                + "(4,NULL),(5,''),(6,' cd'),(7,'ab' || CHR(9) || 'cd'),(8,'a1b'),(9,'ab1'),(10,'7')");
+        }
+        createdTables.add(table);
+        assertCharacterCounts(runAndAwait(task(pgDatasource, table, characterEvaluates())));
+        // A filter is the user's text, not a literal: one with a backslash, a dollar sign or a hash mark is refused when the task is saved.
+        for (String filter : List.of("name ~ '^\\d+$'", "name = $$ab cd$$", "name LIKE '#%'")) {
+            assertEquals(400, status(() -> task(pgDatasource, table, List.of(evaluate("F", "LENGTH_VALIDATION",
+                List.of("name"), rule("maxLength", 5), filter)))), filter);
+        }
+    }
+
+    /** The same rules on real Doris, on the runner's read-only fixture of names with spaces, a tab, an empty string and a null. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "WDATA_E2E_DORIS_PASSWORD", matches = ".+")
+    void characterRulesWithAnchorsAndBackslashClassesStillCheckRowsOnRealDoris() throws Exception {
+        String dorisHost = env("WDATA_E2E_DORIS_HOST");
+        int dorisPort = Integer.parseInt(env("WDATA_E2E_DORIS_PORT"));
+        String dorisDatabase = env("WDATA_E2E_DORIS_DATABASE");
+        long dorisDatasource = Long.parseLong(datasources.create(owner, new DatasourceModels.Input(null,
+            "质量字符 Doris 源", "Doris", dorisHost, dorisPort, dorisDatabase, dorisDatabase,
+            env("WDATA_E2E_DORIS_USERNAME"), env("WDATA_E2E_DORIS_PASSWORD"), "disable", "synthetic", null, "1",
+            List.of(Long.toString(project)))));
+        assertCharacterCounts(runAndAwait(task(dorisDatasource, "doris_char_rows", characterEvaluates())));
+    }
+
     private static Principal principal(long user, long owner, Set<String> permissions) {
         return new Principal(user, owner, "test-user", false, permissions, "Bearer test", Long.toString(owner));
     }

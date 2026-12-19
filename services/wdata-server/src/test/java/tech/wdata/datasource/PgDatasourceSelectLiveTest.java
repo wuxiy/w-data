@@ -3,53 +3,34 @@ package tech.wdata.datasource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-import java.util.Base64;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.transaction.support.TransactionTemplate;
-import tech.wdata.datasource.DatasourceModels.Input;
+import org.postgresql.ds.PGSimpleDataSource;
+import org.springframework.web.server.ResponseStatusException;
 import tech.wdata.datasource.PgDatasourceConnector.ConnectionInfo;
-import tech.wdata.linkage.SchedulerProjectLinks;
-import tech.wdata.project.ProjectAccess;
-import tech.wdata.security.IdentityClient;
-import tech.wdata.security.IdentityClient.Person;
 import tech.wdata.security.IdentityClient.Principal;
 
 /**
  * The read-only query entry against the isolated stack's real PostgreSQL: rows, caps, result
- * classification and the authorization parity with discovery. Every account comes from the runner
- * through the environment; the fixture rows are the runner's synthetic ones.
+ * classification and the authorization parity with discovery; then the statement rules on the text
+ * this database reads differently from a scan that knows no escapes. Every account comes from the
+ * runner through the environment; the fixture rows are the runner's synthetic ones.
  */
 @EnabledIfEnvironmentVariable(named = "WDATA_TEST_SOURCE_PASSWORD", matches = ".+")
 class PgDatasourceSelectLiveTest {
-    private static final Set<String> PLATFORM = Set.of("att:project:add", "att:project:query",
-        "att:projectUserRel:edit", "att:project:role:list", "att:project:role:add",
-        "da:dataSource:list", "da:dataSource:query", "da:dataSource:add", "da:dataSource:edit", "da:dataSource:test",
-        "da:dataSource:assign");
-
-    private final long tenant = ThreadLocalRandom.current().nextLong(1_000_000_000_000L, Long.MAX_VALUE - 1);
     private ConnectionInfo source;
     private String sourcePassword;
     private PgDatasourceConnector connector;
-    private NamedParameterJdbcTemplate jdbc;
-    private TransactionTemplate transactions;
-    private DatasourceService datasources;
-    private long project;
-    private long datasource;
 
     private static String required(String name) {
         String value = System.getenv(name);
@@ -65,43 +46,33 @@ class PgDatasourceSelectLiveTest {
         return connector;
     }
 
-    private void prepareServiceFixture() {
-        PgDatasourceConnector connector = connector();
-        password();
-        String url = required("WDATA_TEST_DB_URL");
-        url += (url.contains("?") ? "&" : "?") + "ApplicationName=wdata-select-test";
-        DriverManagerDataSource ds = new DriverManagerDataSource(url, required("WDATA_TEST_DB_USER"),
-            required("WDATA_TEST_DB_PASSWORD"));
-        jdbc = new NamedParameterJdbcTemplate(ds);
-        transactions = new TransactionTemplate(new DataSourceTransactionManager(ds));
-        ProjectAccess access = new ProjectAccess(jdbc, new tech.wdata.scheduler.JdbcSchedulerProjectLinks(jdbc));
-        IdentityClient identity = mock(IdentityClient.class);
-        when(identity.getUser(any(), anyLong())).thenAnswer(call -> new Person(
-            Long.toString(call.getArgument(1)), "test-user", "测试用户", null));
-        tech.wdata.project.ProjectService projects = new tech.wdata.project.ProjectService(jdbc, identity, access,
-            new tech.wdata.project.ProjectRoleService(jdbc, access, identity),
-            new tech.wdata.scheduler.JdbcSchedulerProjectLinks(jdbc));
-        datasources = new DatasourceService(jdbc, transactions, access,
-            new DatasourceSecrets(Base64.getEncoder().encodeToString(
-                "0123456789abcdef0123456789abcdef".getBytes(java.nio.charset.StandardCharsets.UTF_8))),
-            connector, new DorisDatasourceConnector(connector));
-        project = Long.parseLong(transactions.execute(status -> projects.create(principal(11),
-            new tech.wdata.project.ProjectModels.ProjectInput("查询测试", "11", null, "1", null))));
-        datasource = Long.parseLong(datasources.create(principal(11), new Input(null, "查询源-11", "PostgreSQL",
-            source.host(), source.port(), source.database(), "fixture", source.username(), sourcePassword,
-            "disable", "synthetic", null, "1", List.of(Long.toString(project)))));
+    /**
+     * Statements that hide a second statement from a scan which does not read escapes, quoting and
+     * comments the way the database does; the fixture's table is the hidden statement's target.
+     */
+    private static List<String> hiddenStatements(String table) {
+        return List.of(
+            "SELECT 'a\\'b'); DROP TABLE " + table + "; --",              // a backslash before the quote
+            "SELECT E'a\\'b'); DROP TABLE " + table + "; --",             // the escape-string prefix
+            "SELECT $$a'$$; DROP TABLE " + table + "; --'",               // dollar quotes
+            "SELECT $tag$a'$tag$; DROP TABLE " + table + "; --'",
+            "SELECT `a'`; DROP TABLE " + table + "; --'",                 // a quote inside a backtick identifier
+            "SELECT 1--1; DROP TABLE " + table + "; --",                  // two dashes without whitespace after them
+            "SELECT 1--1) AS wdata_sel; DROP TABLE " + table + "; --",
+            "SELECT 1 AS x) AS wdata_sel -- c\r; DROP TABLE " + table + "; --'",  // a carriage return ends the comment
+            "SELECT 1 AS x) AS wdata_sel # don't\n; DROP TABLE " + table + "; --'", // a hash mark
+            "SELECT 1 /*! ; DROP TABLE " + table + "; */ */",            // an executable comment
+            "SELECT 'a", "SELECT \"a", "SELECT `a", "SELECT 1 /* a");     // never closed
     }
 
-    @AfterEach
-    void cleanup() {
-        if (jdbc == null) return;
-        MapSqlParameterSource tenants = new MapSqlParameterSource("tenants", List.of(tenant, tenant + 1));
-        for (String table : List.of("wdata_datasource_secret", "da_datasource_project_rel", "da_datasource",
-            "att_project_user_rel", "att_project", "wdata_project_member_role", "wdata_project_role_permission",
-            "wdata_project_role")) {
-            jdbc.update("DELETE FROM " + table + " WHERE tenant_id IN (:tenants)", tenants);
-        }
-    }
+    private static final List<String> HIDDEN_FRAGMENTS = List.of(
+        "name = 'x\\'y' OR 1=1",
+        "name = $$x$$",
+        "name = `a'`; DROP TABLE x; --'",
+        "a > 1--1; DROP TABLE x",
+        "a # b",
+        "a = 'x",
+        "a /*! OR 1=1 */");
 
     @Test
     void returnsRowsWithTheirColumnsAndAppliesTheRowCap() {
@@ -183,26 +154,148 @@ class PgDatasourceSelectLiveTest {
 
     @Test
     void theServiceEnforcesDiscoveryAuthorizationAndTheStatementRules() {
-        prepareServiceFixture();
-        Principal owner = principal(11);
-        SelectExecution ok = datasources.select(owner, project, datasource,
-            "SELECT id FROM \"customer_%\" ORDER BY id", 10);
-        assertEquals(SelectOutcome.COMPLETED, ok.outcome(), ok.reason());
-        assertEquals(3, ok.selection().rows().size());
-        // The statement rules run inside the domain, before any connection is opened.
-        for (String statement : List.of("SELECT 1; DROP TABLE t", "DELETE FROM t", "SELECT 1 INTO out_table",
-            "WITH w AS (INSERT INTO t VALUES (1)) SELECT * FROM w", "SET search_path TO public", "")) {
-            assertEquals(400, status(() -> datasources.select(owner, project, datasource, statement, 10)), statement);
+        try (SelectServiceFixture fx = SelectServiceFixture.open()) {
+            Principal owner = fx.principal(11);
+            SelectExecution ok = fx.datasources.select(owner, fx.project, fx.pgDatasource,
+                "SELECT id FROM \"customer_%\" ORDER BY id", 10);
+            assertEquals(SelectOutcome.COMPLETED, ok.outcome(), ok.reason());
+            assertEquals(3, ok.selection().rows().size());
+            // The statement rules run inside the domain, before any connection is opened.
+            for (String statement : List.of("SELECT 1; DROP TABLE t", "DELETE FROM t", "SELECT 1 INTO out_table",
+                "WITH w AS (INSERT INTO t VALUES (1)) SELECT * FROM w", "SET search_path TO public", "")) {
+                assertEquals(400,
+                    status(() -> fx.datasources.select(owner, fx.project, fx.pgDatasource, statement, 10)), statement);
+            }
+            assertEquals(400, status(() -> fx.datasources.select(owner, fx.project, fx.pgDatasource, "SELECT 1", 0)));
+            assertEquals(400, status(() -> fx.datasources.select(owner, fx.project, fx.pgDatasource, "SELECT 1", 1001)));
+            // Same authorization verdicts as the discovery endpoints: a member without the project
+            // permission is 403, a non-member 404, everything else out of reach 404.
+            assertEquals(403,
+                status(() -> fx.datasources.select(fx.principal(22), fx.project, fx.pgDatasource, "SELECT 1", 10)));
+            assertEquals(404, status(
+                () -> fx.datasources.select(fx.principal(33, false), fx.project, fx.pgDatasource, "SELECT 1", 10)));
+            assertEquals(404,
+                status(() -> fx.datasources.select(owner, fx.project + 1, fx.pgDatasource, "SELECT 1", 10)));
+            assertEquals(400, status(() -> fx.datasources.requireFilterFragment("a UNION SELECT 1")));
+            fx.datasources.requireFilterFragment("amount > 10");
         }
-        assertEquals(400, status(() -> datasources.select(owner, project, datasource, "SELECT 1", 0)));
-        assertEquals(400, status(() -> datasources.select(owner, project, datasource, "SELECT 1", 1001)));
-        // Same authorization verdicts as the discovery endpoints: a member without the project
-        // permission is 403, a non-member 404, everything else out of reach 404.
-        assertEquals(403, status(() -> datasources.select(principal(22), project, datasource, "SELECT 1", 10)));
-        assertEquals(404, status(() -> datasources.select(principal(33, false), project, datasource, "SELECT 1", 10)));
-        assertEquals(404, status(() -> datasources.select(owner, project + 1, datasource, "SELECT 1", 10)));
-        assertEquals(400, status(() -> datasources.requireFilterFragment("a UNION SELECT 1")));
-        datasources.requireFilterFragment("amount > 10");
+    }
+
+    @Test
+    void hiddenSecondStatementsAreRefusedBeforeTheDatabaseAndTheFixtureStaysIntact() {
+        try (SelectServiceFixture fx = SelectServiceFixture.open()) {
+            Principal owner = fx.principal(11);
+            long datasource = fx.pgDatasource;
+            String fixtureRows = "SELECT count(*) AS n FROM \"customer_%\"";
+            assertEquals(List.of("3"), fixtureCount(fx, owner, fixtureRows));
+            // Cut off from the database, the datasource can only answer through the rules: a 400 here
+            // is the rules, before a connection is even attempted.
+            fx.cutOff(datasource);
+            for (String payload : hiddenStatements("\"customer_%\"")) {
+                ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                    () -> fx.datasources.select(owner, fx.project, datasource, payload, 10), payload);
+                assertEquals(400, ex.getStatusCode().value(), payload);
+                assertEquals("只接受一条只读查询语句", ex.getReason(), payload);
+            }
+            // The control: a statement the rules accept does reach the connector, which answers with
+            // its own refusal instead of a 400.
+            SelectExecution control = fx.datasources.select(owner, fx.project, datasource, "SELECT 1", 10);
+            assertEquals(SelectOutcome.REFUSED, control.outcome(), control.reason());
+            assertEquals("无法连接数据源，查询未执行", control.reason());
+            fx.reconnect(datasource, source().port());
+            for (String fragment : HIDDEN_FRAGMENTS) {
+                ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                    () -> fx.datasources.requireFilterFragment(fragment), fragment);
+                assertEquals(400, ex.getStatusCode().value(), fragment);
+                assertEquals("过滤条件无效", ex.getReason(), fragment);
+            }
+            // A closed backtick identifier with a quote inside is a plain identifier.
+            fx.datasources.requireFilterFragment("name = `a'` OR 1=1");
+            // The same payloads against the reachable source, and the fixture is as it was.
+            for (String payload : hiddenStatements("\"customer_%\"")) {
+                assertEquals(400,
+                    status(() -> fx.datasources.select(owner, fx.project, datasource, payload, 10)), payload);
+            }
+            assertEquals(List.of("3"), fixtureCount(fx, owner, fixtureRows));
+        }
+    }
+
+    private static List<String> fixtureCount(SelectServiceFixture fx, Principal owner, String statement) {
+        SelectExecution execution = fx.datasources.select(owner, fx.project, fx.pgDatasource, statement, 1);
+        assertEquals(SelectOutcome.COMPLETED, execution.outcome(), execution.reason());
+        return execution.selection().rows().get(0);
+    }
+
+    /** What this PostgreSQL does with the text: each line is a reading a scan without escapes gets wrong. */
+    @Test
+    void postgresqlReadsTheTextDifferentlyFromAScanThatKnowsNoEscapes() throws SQLException {
+        try (Connection connection = raw()) {
+            assertEquals("1", scalar(connection, "SELECT 1--1"));                 // two dashes are always a comment
+            assertEquals("a'", scalar(connection, "SELECT $$a'$$"));              // a quote inside dollar quotes is no delimiter
+            assertEquals("a'b", scalar(connection, "SELECT E'a\\'b'"));           // a backslash extends an E string
+            assertEquals("3", scalar(connection, "SELECT 1 # 2"));               // the hash mark is an operator
+            assertEquals("1|2", scalar(connection, "SELECT 1 -- x\r, 2"));        // a carriage return ends the comment
+            assertEquals("1", scalar(connection, "SELECT 1 /* /* a */ , 2 */")); // block comments nest
+            // In a standard string the backslash is an ordinary character: the second quote is never closed.
+            assertThrows(SQLException.class, () -> scalar(connection, "SELECT 'a\\'b'"));
+        }
+    }
+
+    /** The line of defence behind the rules: with the connector's transaction settings the server refuses the hidden statement. */
+    @Test
+    void theReadOnlyTransactionRefusesAHiddenStatementThatReachesTheDatabase() throws SQLException {
+        String table = "select_hidden_" + Long.toHexString(ThreadLocalRandom.current().nextLong());
+        String payload = "SELECT * FROM (SELECT $$a'$$ AS x) AS wdata_sel; DROP TABLE fixture.\"" + table
+            + "\"; --') AS wdata_sel LIMIT 11";
+        try (Connection writer = raw()) {
+            writer.setAutoCommit(false);
+            writer.createStatement().execute("CREATE TABLE fixture.\"" + table + "\" (id int PRIMARY KEY)");
+            writer.commit();
+        }
+        try (Connection reader = raw()) {
+            reader.setAutoCommit(false);
+            reader.setReadOnly(true);
+            SQLException ex = assertThrows(SQLException.class, () -> {
+                try (Statement statement = reader.createStatement()) {
+                    statement.execute(payload);
+                }
+            });
+            assertEquals("25006", ex.getSQLState(), String.valueOf(ex.getMessage()));
+            reader.rollback();
+        }
+        try (Connection writer = raw()) {
+            writer.setAutoCommit(false);
+            assertEquals("1", scalar(writer, "SELECT count(*) FROM information_schema.tables "
+                + "WHERE table_schema = 'fixture' AND table_name = '" + table + "'"));
+            writer.createStatement().execute("DROP TABLE fixture.\"" + table + "\"");
+            writer.commit();
+        }
+    }
+
+    private Connection raw() throws SQLException {
+        ConnectionInfo info = source();
+        PGSimpleDataSource ds = new PGSimpleDataSource();
+        ds.setServerNames(new String[] {info.host()});
+        ds.setPortNumbers(new int[] {info.port()});
+        ds.setDatabaseName(info.database());
+        ds.setUser(info.username());
+        ds.setPassword(password());
+        ds.setSslMode("disable");
+        ds.setConnectTimeout(5);
+        ds.setSocketTimeout(30);
+        ds.setCurrentSchema("fixture");
+        return ds.getConnection();
+    }
+
+    /** The single row of a query, its columns joined; a second row fails the test. */
+    private static String scalar(Connection connection, String sql) throws SQLException {
+        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(sql)) {
+            assertTrue(rows.next(), sql);
+            List<String> values = new ArrayList<>();
+            for (int i = 1; i <= rows.getMetaData().getColumnCount(); i++) values.add(rows.getString(i));
+            assertFalse(rows.next(), sql);
+            return String.join("|", values);
+        }
     }
 
     private ConnectionInfo source() {
@@ -217,21 +310,6 @@ class PgDatasourceSelectLiveTest {
     private String password() {
         if (sourcePassword == null) sourcePassword = required("WDATA_TEST_SOURCE_PASSWORD");
         return sourcePassword;
-    }
-
-    private Principal principal(long user) {
-        return principal(user, true);
-    }
-
-    private Principal principal(long user, boolean member) {
-        Principal principal = new Principal(user, tenant, "test-user", false, PLATFORM, "Bearer test",
-            Long.toString(tenant));
-        if (member && user != 11) {
-            jdbc.update("INSERT INTO att_project_user_rel (tenant_id,project_id,user_id,valid_flag,del_flag) "
-                + "VALUES (:tenant,:project,:user,'1','0') ON CONFLICT DO NOTHING",
-                new MapSqlParameterSource("tenant", tenant).addValue("project", project).addValue("user", user));
-        }
-        return principal;
     }
 
     private interface Action {

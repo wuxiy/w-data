@@ -189,11 +189,15 @@ final class QualityRules {
             : '`' + identifier.replace("`", "``") + '`';
     }
 
-    /** A string literal: a quote is doubled in both dialects; Doris also reads a backslash as an escape. */
+    /**
+     * A string literal, built by the datasource domain's one literal builder: the value's quotes are
+     * doubled, and a backslash, a dollar sign or a hash mark is built when the statement runs, because
+     * the read-only query entry refuses those characters in the statement text. The pattern or value
+     * the database compares is the rule's text, unchanged.
+     */
     static String literal(String dialect, String value) {
         requireDialect(dialect);
-        String doubled = value.replace("'", "''");
-        return POSTGRESQL.equals(dialect) ? "'" + doubled + "'" : "'" + doubled.replace("\\", "\\\\") + "'";
+        return tech.wdata.datasource.SqlLiterals.text(dialect, value);
     }
 
     /** The rule's own condition for the single-column types and the group rule, before null handling. */
@@ -204,7 +208,8 @@ final class QualityRules {
         boolean pg = POSTGRESQL.equals(dialect);
         return switch (type) {
             case "DECIMAL_PRECISION_VALIDATION" -> {
-                String dot = pg ? "POSITION('.' IN " + text + ")" : "INSTR(" + text + ", '.')";
+                String point = literal(dialect, ".");
+                String dot = pg ? "POSITION(" + point + " IN " + text + ")" : "INSTR(" + text + ", " + point + ")";
                 String exact = "(LENGTH(" + text + ") - " + dot + " = " + requireInteger(rule, "scale", 0, 30)
                     + " AND " + dot + " > 0)";
                 yield flag(rule, "skipInteger") ? "(" + dot + " = 0 OR " + exact + ")" : exact;

@@ -81,32 +81,40 @@ class QualityRulesTest {
     @Test
     void characterValidationBuildsThePatternFromTheClassesOrTakesTheRegex() {
         Map<String, Object> classes = rule("allowedChars", List.of("1", "2"), "ignoreNullValue", true);
-        String pgPattern = "(CAST(\"amount\" AS text) ~ '^[0-9a-zA-Z]+$')";
+        // The pattern's end anchor is a dollar sign, which the read-only query entry refuses in a
+        // statement: the literal builder produces it when the statement runs instead.
+        String pgPattern = "(CAST(\"amount\" AS text) ~ ('^[0-9a-zA-Z]+' || CHR(36)))";
         assertEquals("(\"amount\" IS NULL OR " + pgPattern + ")", valid(POSTGRESQL, CHARACTER, classes));
         assertEquals("NOT (" + pgPattern + ")", error(POSTGRESQL, CHARACTER, classes));
-        assertEquals("(`amount` IS NULL OR REGEXP(CAST(`amount` AS STRING), '^[0-9a-zA-Z]+$'))",
+        assertEquals("(`amount` IS NULL OR REGEXP(CAST(`amount` AS STRING), CONCAT('^[0-9a-zA-Z]+', CHAR(36))))",
             valid(DORIS, CHARACTER, classes));
-        assertEquals("REGEXP(CAST(`amount` AS STRING), '^[0-9a-zA-Z]+$')", valid(DORIS, CHARACTER,
+        assertEquals("REGEXP(CAST(`amount` AS STRING), CONCAT('^[0-9a-zA-Z]+', CHAR(36)))", valid(DORIS, CHARACTER,
             rule("allowedChars", List.of("1", "2"))));
 
-        // A backslash in the pattern is escaped once more for Doris, whose literals read it as an escape.
+        // A backslash in the pattern is built the same way: the engine sees \s, the statement text does not.
         Map<String, Object> withSpace = rule("allowedChars", List.of("1", "3"));
-        assertEquals("(CAST(\"amount\" AS text) ~ '^[0-9\\s]+$')", valid(POSTGRESQL, CHARACTER, withSpace));
-        assertEquals("REGEXP(CAST(`amount` AS STRING), '^[0-9\\\\s]+$')", valid(DORIS, CHARACTER, withSpace));
-        assertEquals("REGEXP(CAST(`amount` AS STRING), '^[0-9[:punct:]]+$')",
+        assertEquals("(CAST(\"amount\" AS text) ~ ('^[0-9' || CHR(92) || 's]+' || CHR(36)))",
+            valid(POSTGRESQL, CHARACTER, withSpace));
+        assertEquals("REGEXP(CAST(`amount` AS STRING), CONCAT('^[0-9', CHAR(92), 's]+', CHAR(36)))",
+            valid(DORIS, CHARACTER, withSpace));
+        assertEquals("REGEXP(CAST(`amount` AS STRING), CONCAT('^[0-9[:punct:]]+', CHAR(36)))",
             valid(DORIS, CHARACTER, rule("allowedChars", List.of("1", "4"))));
 
         Map<String, Object> regex = rule("useRegexFlag", true, "regex", "^[A-Z]{3}-\\d{2}$");
-        assertEquals("(CAST(\"amount\" AS text) ~ '^[A-Z]{3}-\\d{2}$')", valid(POSTGRESQL, CHARACTER, regex));
-        assertEquals("REGEXP(CAST(`amount` AS STRING), '^[A-Z]{3}-\\\\d{2}$')", valid(DORIS, CHARACTER, regex));
+        String pgRegex = "('^[A-Z]{3}-' || CHR(92) || 'd{2}' || CHR(36))";
+        String dorisRegex = "CONCAT('^[A-Z]{3}-', CHAR(92), 'd{2}', CHAR(36))";
+        assertEquals("(CAST(\"amount\" AS text) ~ " + pgRegex + ")", valid(POSTGRESQL, CHARACTER, regex));
+        assertEquals("REGEXP(CAST(`amount` AS STRING), " + dorisRegex + ")", valid(DORIS, CHARACTER, regex));
         // Not ignoring nulls: a null is an error.
-        assertEquals("(\"amount\" IS NULL OR NOT ((CAST(\"amount\" AS text) ~ '^[A-Z]{3}-\\d{2}$')))",
+        assertEquals("(\"amount\" IS NULL OR NOT ((CAST(\"amount\" AS text) ~ " + pgRegex + ")))",
             error(POSTGRESQL, CHARACTER, regex));
-        // A quote inside a pattern is doubled in the literal.
+        // A quote inside a pattern is doubled in the literal; the three refused characters are built at run time.
         assertEquals("'it''s'", QualityRules.literal(POSTGRESQL, "it's"));
         assertEquals("'it''s'", QualityRules.literal(DORIS, "it's"));
-        assertEquals("'a\\\\b'", QualityRules.literal(DORIS, "a\\b"));
-        assertEquals("'a\\b'", QualityRules.literal(POSTGRESQL, "a\\b"));
+        assertEquals("CONCAT('a', CHAR(92), 'b')", QualityRules.literal(DORIS, "a\\b"));
+        assertEquals("('a' || CHR(92) || 'b')", QualityRules.literal(POSTGRESQL, "a\\b"));
+        assertEquals("CHAR(35)", QualityRules.literal(DORIS, "#"));
+        assertEquals("('''' || CHR(35))", QualityRules.literal(POSTGRESQL, "'#"));
     }
 
     @Test
